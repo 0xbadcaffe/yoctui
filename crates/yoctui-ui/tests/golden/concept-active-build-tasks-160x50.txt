@@ -1,5 +1,5 @@
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│yoctui v0.1.369 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                 D:✓ Connected/Local • Local 19:28 • BB:✓ Running│
+│yoctui v0.1.370 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                 D:✓ Connected/Local • Local 19:28 • BB:✓ Running│
 │⣧ Build running · 1 active                                                                                                                                    │
 │Workspace: /workspace/yocto  |  Build: core-image-minimal  |  Task: 4 / 10  |  Elapsed: 00:16:18  |  Workers: 1                                               │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘

@@ -1,5 +1,5 @@
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│yoctui v0.1.369 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                  D:✓ Connected/Local • Local 19:28 • BB:– Exited│
+│yoctui v0.1.370 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                  D:✓ Connected/Local • Local 19:28 • BB:– Exited│
 │Daemon health: ✓ Connected/Local · BitBake: – Exited                                                                                                          │
 │Workspace: /workspace/yocto  |  Build: core-image-minimal  |  Task: 0 / —  |  Elapsed: --:--:--  |  Workers: 0                                                │
 └──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
