@@ -268,6 +268,7 @@ pub enum WorkbenchAction {
     Menu,
     MenuSelect(isize),
     MenuActivate,
+    MenuActivateAt(usize),
     Changes,
     TogglePanel,
     Terminal,
@@ -335,6 +336,10 @@ pub const WORKBENCH_MENU: &[&str] = &[
     "Find in current file… · Ctrl+f",
     "Next search match · Ctrl+g / Alt+n",
     "Previous search match · Alt+p",
+    "Focus explorer",
+    "Focus editor",
+    "Save current file · Ctrl+s",
+    "Close saved tab · Ctrl+w",
     "Back to sessions",
 ];
 

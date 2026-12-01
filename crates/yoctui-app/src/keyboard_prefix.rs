@@ -24,6 +24,7 @@ pub enum PrefixCommand {
     Kill,
     Zoom,
     RestoreEditor,
+    WorkbenchActions,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -60,6 +61,19 @@ impl PrefixState {
     }
 
     pub fn feed(&mut self, input: Input, now: Instant) -> PrefixEvent {
+        self.feed_in_scope(input, now, false)
+    }
+
+    pub fn feed_workbench_terminal(&mut self, input: Input, now: Instant) -> PrefixEvent {
+        self.feed_in_scope(input, now, true)
+    }
+
+    fn feed_in_scope(
+        &mut self,
+        input: Input,
+        now: Instant,
+        workbench_terminal: bool,
+    ) -> PrefixEvent {
         if self.pending && self.deadline.is_some_and(|deadline| now >= deadline) {
             self.reset();
         }
@@ -73,6 +87,12 @@ impl PrefixState {
             }
         } else {
             self.reset();
+            if workbench_terminal {
+                return match input {
+                    Input::Char('m') => PrefixEvent::Command(PrefixCommand::WorkbenchActions),
+                    other => PrefixEvent::Literal(other),
+                };
+            }
             match input {
                 Input::Char('c') => PrefixEvent::Command(PrefixCommand::CreateSession),
                 Input::Char('n') => PrefixEvent::Command(PrefixCommand::NextSession),

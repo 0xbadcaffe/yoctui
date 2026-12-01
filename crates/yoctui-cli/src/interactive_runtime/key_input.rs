@@ -243,6 +243,9 @@ impl InteractiveRuntime {
                         }
                     }
                     runtime.app.notification = Some(match command {
+                        PrefixCommand::WorkbenchActions => {
+                            "Open a Workbench to use its Actions menu".into()
+                        }
                         PrefixCommand::CommandPalette => {
                             let _ = compatibility_workspace_action(
                                 &mut runtime.app,

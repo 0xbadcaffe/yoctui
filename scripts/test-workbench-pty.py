@@ -23,6 +23,14 @@ def paste(terminal, text):
     send(terminal, b"\x1b[200~" + text.encode() + b"\x1b[201~")
 
 
+def click(terminal, label):
+    row, column = next(
+        (row, line.index(label)) for row, line in enumerate(terminal.screen.text().splitlines(), 1)
+        if label in line
+    )
+    send(terminal, f"\x1b[<0;{column + 1};{row}M\x1b[<0;{column + 1};{row}m".encode())
+
+
 def wait_line(terminal, text):
     deadline = time.monotonic() + 8
     while time.monotonic() < deadline:
@@ -42,7 +50,7 @@ def open_workbench(terminal):
     # Global navigation preserves the caller's pane focus; enter the workspace.
     if "h/l groups" in terminal.screen.text():
         send(terminal, b"\t")
-        terminal.wait_for("Alt+m actions")
+        terminal.wait_for("n new")
 
 
 def main():
@@ -87,9 +95,18 @@ def main():
             terminal.wait_for("original_marker")
             paste(terminal, "# edited\n")
             terminal.wait_for("# edited")
-            send(terminal, b"\x13")
+            terminal.resize(80, 24)
+            terminal.wait_for("[ Actions ]")
+            send(terminal, b"\x10")  # Ctrl+p, without a host Alt chord.
+            terminal.wait_for("Devtool & workspace actions")
+            send(terminal, b"\x1b[F")  # Scroll to the last page of menu items.
+            terminal.wait_for("▶ Back to sessions")
+            assert script.read_text() == "#!/bin/sh\necho original_marker\n"
+            click(terminal, "Save current file")
             terminal.wait_for("Saved ")
             assert script.read_text().startswith("# edited\n")
+            terminal.resize(160, 50)
+            terminal.wait_for("[ Actions ]")
             # A completed save notification is dismissed before the next action.
             if "Notice" in terminal.screen.text():
                 send(terminal, b"\x1b")
@@ -99,7 +116,9 @@ def main():
             terminal.wait_for("file-099.txt")
             send(terminal, b"\x1b[H")
             terminal.wait_for("000-script.sh")
-            send(terminal, b"\x1ba")
+            click(terminal, "[ Actions ]")
+            terminal.wait_for("Devtool & workspace actions")
+            click(terminal, "Add folder")
             terminal.wait_for("Add folder · browse filesystem")
             send(terminal, b"\x15")
             paste(terminal, str(browse_root))
@@ -120,6 +139,22 @@ def main():
             terminal.wait_for("draft.txt")
             send(terminal, b"\r")
             terminal.wait_for("draft_original")
+            send(terminal, b"\x10")
+            terminal.wait_for("Devtool & workspace actions")
+            click(terminal, "Switch editor tab")
+            terminal.wait_for("Delete close saved tab")
+            send(terminal, b"\x1b[H")
+            terminal.wait_for("▶ 1")
+            send(terminal, b"\r")
+            terminal.wait_for("original_marker", absent="draft_original")
+            send(terminal, b"\x10")
+            terminal.wait_for("Devtool & workspace actions")
+            click(terminal, "Switch editor tab")
+            terminal.wait_for("Delete close saved tab")
+            send(terminal, b"\x1b[F")
+            terminal.wait_for("▶ 2")
+            send(terminal, b"\r")
+            terminal.wait_for("draft_original", absent="original_marker")
             paste(terminal, "unsaved_")
             terminal.wait_for("unsaved_▏draft_original")
             send(terminal, b"\x1bo")
@@ -140,7 +175,7 @@ def main():
             if capture is not None:
                 capture.mkdir(parents=True, exist_ok=True)
                 (capture / "workbench.cells").write_text(terminal.screen.cell_golden())
-                send(terminal, b"\x1bm")
+                send(terminal, b"\x10")
                 terminal.wait_for("Devtool & workspace actions")
                 (capture / "workbench-menu.cells").write_text(terminal.screen.cell_golden())
                 send(terminal, b"\x1b")
@@ -152,17 +187,55 @@ def main():
                 terminal.wait_for("WRITER")
                 send(terminal, b"printf 'WORKBENCH_SHELL_OK\\n'\r")
                 wait_line(terminal, "WORKBENCH_SHELL_OK")
+                send(terminal, b"\x02")
+                terminal.wait_for("twice sends Ctrl+b")
+                send(terminal, b"m")
+                terminal.wait_for("Devtool & workspace actions")
+                send(terminal, b"\x1b")
+                terminal.wait_for("WRITER", absent="Devtool & workspace actions")
+                send(terminal, b"printf 'WAIT_FOR_ARROW\\n'; read -rsn6 keys; printf '%q\\n' \"$keys\"\r")
+                wait_line(terminal, "WAIT_FOR_ARROW")
+                send(terminal, b"\x1b[1;3D")
+                wait_line(terminal, r"$'\E[1;3D'")
+                click(terminal, "[ Actions ]")
+                terminal.wait_for("Devtool & workspace actions")
+                click(terminal, "Show/hide whitespace")
+                terminal.wait_for("WRITER", absent="Devtool & workspace actions")
+                send(terminal, b"printf 'WORKBENCH_MENU_KEPT_WRITER\\n'\r")
+                wait_line(terminal, "WORKBENCH_MENU_KEPT_WRITER")
+                click(terminal, "[ Actions ]")
+                terminal.wait_for("Devtool & workspace actions")
+                click(terminal, "  Focus editor")
+                terminal.wait_for("Ctrl+p Actions", absent="Devtool & workspace actions")
+                send(terminal, b"\x10")
+                terminal.wait_for("Devtool & workspace actions")
+                click(terminal, "Workspace terminal")
+                terminal.wait_for("WRITER", absent="Devtool & workspace actions")
+                send(terminal, b"printf 'WORKBENCH_RESUMED_OK\\n'\r")
+                wait_line(terminal, "WORKBENCH_RESUMED_OK")
+                send(terminal, b"printf 'WAIT_FOR_CTRL_B\\n'; read -rsn1 key; printf '%q\\n' \"$key\"\r")
+                wait_line(terminal, "WAIT_FOR_CTRL_B")
+                send(terminal, b"\x02\x02")
+                wait_line(terminal, r"$'\002'")
                 send(terminal, b"\x1bz")
                 terminal.wait_for("WRITER")
                 send(terminal, b"exit\r")
                 terminal.wait_for("Exited")
+                send(terminal, b"\x1be")
+                terminal.wait_for("Ctrl+p Actions")
+            draft.write_text("external edit\n")
+            send(terminal, b"\x13")
+            terminal.wait_for("the file changed on disk")
+            assert draft.read_text() == "external edit\n"
+            terminal.wait_for("unsaved_▏draft_original")
             send(terminal, b"\x1bo")
             terminal.wait_for("Workbench · Sessions")
             send(terminal, b"\x1b")
             terminal.wait_for("h/l groups")
             terminal.finish()
-            print("Workbench PTY PASS: create, folder browser, multi-folder tree, end/home, edit, atomic save, dirty recovery/reopen")
-            print("Real shell writer/exit: PASS" if live else "Shell validation skipped: fixture environment is not a verified Yocto build; use --live-daemon")
+            print("Workbench PTY PASS: create, folder browser, tree scrolling, edit, keyboard/mouse menu and tab picker, atomic save at 80x24, draft recovery and save-conflict protection")
+            print("Live shell PASS: writer control, Actions prefix, focus switch and resume, literal Alt+Left and Ctrl+b, clean exit" if live
+                  else "Live shell validation skipped; use --live-daemon")
         finally:
             if terminal is not None:
                 terminal.cleanup()

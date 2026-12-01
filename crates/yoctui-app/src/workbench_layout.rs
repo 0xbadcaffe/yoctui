@@ -65,6 +65,32 @@ pub fn workbench_folder_dialog(x: u16, y: u16, width: u16, height: u16) -> [u16;
         popup_height,
     ]
 }
+
+pub const WORKBENCH_ACTIONS_BUTTON: &str = "[ Actions ]";
+
+/// The rectangle and first displayed item are shared by rendering and hit testing.
+pub fn workbench_actions_menu(
+    x: u16,
+    y: u16,
+    width: u16,
+    height: u16,
+    selection: usize,
+) -> ([u16; 4], std::ops::Range<usize>) {
+    let menu_width = width.saturating_sub(4).min(65);
+    let menu_len = yoctui_model::WORKBENCH_MENU.len();
+    let menu_height = (menu_len as u16 + 2).min(height);
+    let visible = usize::from(menu_height.saturating_sub(2));
+    let first = selection.saturating_sub(visible.saturating_sub(1));
+    (
+        [
+            x + width.saturating_sub(menu_width) / 2,
+            y + height.saturating_sub(menu_height) / 2,
+            menu_width,
+            menu_height,
+        ],
+        first..(first + visible).min(menu_len),
+    )
+}
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DevelopmentWorkbenchLayout {
     pub header: [u16; 4],

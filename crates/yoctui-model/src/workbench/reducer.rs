@@ -381,6 +381,7 @@ pub(super) fn reduce(app: &mut App, action: WorkbenchAction) -> Option<Effect> {
             return Some(Effect::CopyToClipboard(text));
         }
         W::Menu => {
+            app.focus = FocusTarget::Workspace;
             app.workbench.menu = Some(0);
         }
         W::MenuSelect(delta) => {
@@ -390,8 +391,12 @@ pub(super) fn reduce(app: &mut App, action: WorkbenchAction) -> Option<Effect> {
                 WORKBENCH_MENU.len(),
             ));
         }
-        W::MenuActivate => {
-            let index = app.workbench.menu.take()?;
+        W::MenuActivate | W::MenuActivateAt(_) => {
+            let selected = app.workbench.menu.take()?;
+            let index = match action {
+                W::MenuActivateAt(index) => index,
+                _ => selected,
+            };
             let command = match index {
                 0 => W::Form(WorkbenchFormKind::AddFolder),
                 1 => W::Form(WorkbenchFormKind::NewFile),
@@ -417,7 +422,12 @@ pub(super) fn reduce(app: &mut App, action: WorkbenchAction) -> Option<Effect> {
                 21 => W::Form(WorkbenchFormKind::Find),
                 22 => W::SearchMatch { backwards: false },
                 23 => W::SearchMatch { backwards: true },
-                _ => W::Sessions,
+                24 => W::Focus(WorkbenchFocus::Files),
+                25 => W::Focus(WorkbenchFocus::Editor),
+                26 => W::Save,
+                27 => W::CloseTab,
+                28 => W::Sessions,
+                _ => return None,
             };
             return reduce(app, command);
         }

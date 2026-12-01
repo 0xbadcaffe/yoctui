@@ -67,6 +67,9 @@ In its source editor, Ctrl+S saves files and Ctrl+B reviews a recipe build.
 Confirming or cancelling the build retains your editor, file and cursor. Building
 does not publish patches or run devtool finish/reset. Save and explicitly close
 the editor when stopping for now; the Devtool source workspace stays on disk.
+GNOME Terminal can reserve Ctrl+Shift+F for its own search. Use Alt+f for
+workspace search in the recipe editor.
+
 Ctrl+V pastes into fields/editors with wl-paste, xclip, or xsel available;
 native terminals retain their own paste behavior.
 
@@ -81,9 +84,12 @@ Open **Build → Workbench** in the navigator or **F12 → Build → Open Workbe
 `n` creates a named session; Enter reopens one, `r` renames, Delete removes its
 saved session metadata only. Folders, source files and processes are not deleted.
 
-In a workspace, `Alt+a` adds an absolute folder, `Alt+m` opens workspace/Devtool
-actions, `Alt+f` focuses the explorer, `Alt+e` the editor, `Alt+t` the workspace
-terminal, `Alt+z` expands/restores the bottom panel, and `Alt+o` returns to sessions.
+Click **Actions** in the Workbench header, or press `Ctrl+p` in the explorer or
+editor. Inside the workspace terminal, use `Ctrl+b` then `m`. Press `Ctrl+b`
+twice to send a literal `Ctrl+b` to the shell. Use arrows or Page Up/Down to
+browse actions and Enter or a click to run one. Home/End jump to the menu ends.
+The menu includes workspace folders, Devtool, build, GDB, editor tabs, find,
+save, and focus controls. `Alt+m` still opens the same menu.
 In **Add folder**, type a path or press Tab/Down to browse directories. Arrows or
 j/k move the selection, Enter opens a directory, Left/Backspace opens its parent,
 and Space adds the selected folder. Enter on `./` adds the current directory.
@@ -91,7 +97,9 @@ Tab returns to path entry; Esc cancels. Mouse clicks and the wheel also navigate
 Explorer arrows/Enter expand directories or open files; `[`/`]` (or Alt+Up/Down)
 switch folders, `.` toggles hidden files, and `r` refreshes. Ctrl+S saves the current
 file, Ctrl+W closes a saved tab, Alt+Left/Right switches tabs, Ctrl+Z/Y undo/redo,
-and Ctrl+F finds text. Unsaved buffers survive tab/session changes and reopening.
+and Ctrl+F finds text. If the host terminal uses Alt+number to switch its own
+tabs, choose **Actions → Switch editor tab**. Unsaved buffers survive tab/session
+changes and reopening.
 Ctrl+A selects all, Shift+arrows extends selection, Ctrl+C copies and Ctrl+X cuts.
 Esc returns editor → explorer → session list → navigator. Inside the terminal,
 Esc, Tab, Ctrl+C and ordinary letters belong to the shell; Alt+e/f/o returns control.

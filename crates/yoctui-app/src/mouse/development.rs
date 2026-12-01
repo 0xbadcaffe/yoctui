@@ -48,6 +48,29 @@ pub(crate) fn development_mouse_action(
         };
         return Some(Action::Workbench(action));
     }
+    if let Some(selection) = app.workbench.menu {
+        let ([x, y, width, height], mut items) =
+            crate::workbench_actions_menu(area.x, area.y, area.width, area.height, selection);
+        let popup = MouseRect {
+            x,
+            y,
+            width,
+            height,
+        };
+        if !popup.contains(mouse) {
+            return None;
+        }
+        let action = match mouse.kind {
+            MouseKind::ScrollUp => W::MenuSelect(-1),
+            MouseKind::ScrollDown => W::MenuSelect(1),
+            MouseKind::Down if (x + 1..popup.right().saturating_sub(1)).contains(&mouse.column) => {
+                let index = items.nth(usize::from(mouse.row.checked_sub(y + 1)?))?;
+                W::MenuActivateAt(index)
+            }
+            _ => return None,
+        };
+        return Some(Action::Workbench(action));
+    }
     if crate::workbench_modal_open(app) {
         return None;
     }
@@ -88,6 +111,14 @@ pub(crate) fn development_mouse_action(
         width: a[2],
         height: a[3],
     };
+    let header = rect(layout.header);
+    if mouse.kind == MouseKind::Down
+        && header.contains(mouse)
+        && mouse.row == header.y
+        && mouse.column < header.x + crate::WORKBENCH_ACTIONS_BUTTON.len() as u16
+    {
+        return Some(Action::Workbench(W::Menu));
+    }
     let tree = rect(layout.explorer);
     if tree.contains(mouse) {
         let folder = session.folders.get(session.folder)?;

@@ -60,9 +60,7 @@ pub fn workbench_action(app: &App, key: Input) -> Option<Action> {
         match key {
             Input::Esc => W::Cancel,
             Input::Enter => W::MenuActivate,
-            Input::Up | Input::Char('k') => W::MenuSelect(-1),
-            Input::Down | Input::Char('j') => W::MenuSelect(1),
-            _ => return None,
+            _ => W::MenuSelect(crate::collection_scroll_delta(key)?),
         }
     } else {
         if app
@@ -78,7 +76,7 @@ pub fn workbench_action(app: &App, key: Input) -> Option<Action> {
         }
         match key {
             Input::Esc => W::Cancel,
-            Input::Alt('m') if app.workbench.current().is_some() => W::Menu,
+            Input::Alt('m') | Input::CtrlP if app.workbench.current().is_some() => W::Menu,
             Input::Alt('a') if app.workbench.current().is_some() => W::Form(Form::AddFolder),
             Input::Alt('o') => W::Sessions,
             Input::Alt('f') => W::Focus(F::Files),

@@ -36,6 +36,48 @@ fn render(app: &App, w: u16, h: u16) -> String {
         .collect::<Vec<_>>()
         .join("\n")
 }
+
+#[test]
+fn workbench_actions_clicks_match_rendered_rows_with_inspector_enabled() {
+    let mut app = fixture();
+    app.preferences.mouse_enabled = true;
+    for (width, height) in [(80, 24), (100, 30), (160, 48), (240, 80)] {
+        app.set_inspector_visible(true);
+        assert!(workbench_editor_rect(&app, width, height).is_some());
+        let click = |app: &App, label: &str| {
+            let text = render(app, width, height);
+            let (row, line) = text
+                .lines()
+                .enumerate()
+                .find(|(_, line)| line.contains(label))
+                .unwrap();
+            let column = line[..line.find(label).unwrap()].chars().count();
+            mouse_action_for_app(
+                MouseInput {
+                    kind: MouseKind::Down,
+                    column: column as u16,
+                    row: row as u16,
+                },
+                app,
+                width,
+                height,
+            )
+        };
+        let open = click(&app, WORKBENCH_ACTIONS_BUTTON);
+        assert_eq!(open, Some(Action::Workbench(WorkbenchAction::Menu)));
+        update(&mut app, open.unwrap());
+        let end = workbench_action(&app, Input::End).unwrap();
+        update(&mut app, end);
+        let back = click(&app, "Back to sessions");
+        assert_eq!(
+            back,
+            Some(Action::Workbench(WorkbenchAction::MenuActivateAt(
+                WORKBENCH_MENU.len() - 1
+            )))
+        );
+        update(&mut app, Action::Workbench(WorkbenchAction::Cancel));
+    }
+}
 #[test]
 fn workbench_whitespace_syntax_and_gutter_mouse_agree_at_all_terminal_sizes() {
     let mut app = fixture();

@@ -62,6 +62,26 @@ impl InteractiveRuntime {
                 }
                 return Ok(true);
             }
+            if let Some(input) = input {
+                match self
+                    .prefix_state
+                    .feed_workbench_terminal(input, Instant::now())
+                {
+                    PrefixEvent::Awaiting => {
+                        self.app.notification = Some(
+                            "Ctrl+b m opens Actions · Ctrl+b twice sends Ctrl+b to the shell"
+                                .into(),
+                        );
+                        return Ok(true);
+                    }
+                    PrefixEvent::Command(PrefixCommand::WorkbenchActions) => {
+                        self.apply_workbench_action(Action::Workbench(W::Menu))
+                            .await;
+                        return Ok(true);
+                    }
+                    _ => {}
+                }
+            }
         }
         let mut action = input.and_then(|i| yoctui_app::workbench_action(&self.app, i));
         use crossterm::event::{KeyCode as K, KeyModifiers as M};
@@ -83,10 +103,10 @@ impl InteractiveRuntime {
                         extend: false,
                     },
                 ))),
-                (K::Left, M::ALT) => Some(Action::Workbench(W::Tab(-1))),
-                (K::Right, M::ALT) => Some(Action::Workbench(W::Tab(1))),
-                (K::Up, M::ALT) => Some(Action::Workbench(W::Folder(-1))),
-                (K::Down, M::ALT) => Some(Action::Workbench(W::Folder(1))),
+                (K::Left, M::ALT) if !terminal => Some(Action::Workbench(W::Tab(-1))),
+                (K::Right, M::ALT) if !terminal => Some(Action::Workbench(W::Tab(1))),
+                (K::Up, M::ALT) if !terminal => Some(Action::Workbench(W::Folder(-1))),
+                (K::Down, M::ALT) if !terminal => Some(Action::Workbench(W::Folder(1))),
                 (K::Char('w'), M::CONTROL) if !terminal => Some(Action::Workbench(W::CloseTab)),
                 (K::Char('a'), M::CONTROL) if !terminal => Some(Action::Workbench(W::SelectAll)),
                 (K::Char('x'), M::CONTROL) if !terminal => Some(Action::Workbench(W::Cut)),
@@ -119,12 +139,7 @@ impl InteractiveRuntime {
             };
         }
         if let Some(action) = action {
-            if terminal && !matches!(action, Action::Workbench(W::Terminal | W::TogglePanel)) {
-                self.release_workbench_writer();
-            }
-            if let Some(effect) = compatibility_workspace_action(&mut self.app, action) {
-                self.dispatch_workbench_effect(effect).await;
-            }
+            self.apply_workbench_action(action).await;
         } else if terminal
             && !modal
             && let Some(effect) = terminal_workspace::terminal_writer_key_effect(&self.app, key)
@@ -132,6 +147,39 @@ impl InteractiveRuntime {
             let _ = submit_daemon_effect(&mut self.daemon_runtime, &mut self.app, &effect);
         }
         Ok(true)
+    }
+
+    pub(super) async fn apply_workbench_action(&mut self, action: Action) {
+        self.prefix_state.reset();
+        let writer = self
+            .app
+            .workbench
+            .current()
+            .filter(|session| {
+                session.focus == F::Terminal
+                    && session.terminal_daemon == self.app.daemon.instance_id
+                    && session.terminal == self.app.selected_terminal_session().map(|pty| pty.id)
+                    && self.app.selected_terminal_is_writer()
+            })
+            .and_then(|session| session.terminal);
+        let effect = compatibility_workspace_action(&mut self.app, action);
+        if let Some(writer) = writer
+            && (self.app.screen != Screen::Workbench
+                || !self.app.workbench.current().is_some_and(|session| {
+                    session.focus == F::Terminal && session.terminal == Some(writer)
+                }))
+            && self
+                .app
+                .selected_terminal_session()
+                .is_some_and(|session| session.id == writer)
+            && let Some(release) =
+                compatibility_workspace_action(&mut self.app, Action::TerminalReleaseControl)
+        {
+            self.dispatch_workbench_effect(release).await;
+        }
+        if let Some(effect) = effect {
+            self.dispatch_workbench_effect(effect).await;
+        }
     }
     pub(super) async fn dispatch_workbench_effect(&mut self, effect: Effect) {
         match effect {

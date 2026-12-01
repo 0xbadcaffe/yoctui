@@ -19,41 +19,41 @@ hint_metrics = "on"
 [[artifact]]
 id = "idle-dashboard"
 source = "crates/yoctui-ui/tests/golden/concept-idle-dashboard-160x50.cells"
-source_sha256 = "27104fa9b92a2e92bda585abe482e6303d553025633b655e1dc6f010fa8c6b5e"
+source_sha256 = "3f901e04d556840e161b76e8142c463752061341d81718c7fda02e495fee705d"
 file = "docs/media/screenshots/07-idle-dashboard.png"
-sha256 = "5ce63a3908ede19f353c369ff0d4f6172f2b06de9f9d9c4606a6fa3d9b007661"
+sha256 = "66cd9570b43dc60de41b0dc95312f4fd73b83217a045bf5938eb99d72c4bd05c"
 
 [[artifact]]
 id = "active-build-tasks"
 source = "crates/yoctui-ui/tests/golden/concept-active-build-tasks-160x50.cells"
-source_sha256 = "a437480e988344980dc04c79613b975aa712ba903d78673526698f3b7f87ad23"
+source_sha256 = "caccbcab3460d57e0d420ac9732eeff315073e2d6da1779f5a268855ea1dee25"
 file = "docs/media/screenshots/01-active-build-tasks.png"
-sha256 = "a8fd844cc94f6f94b4a894ff5d4c0c394ec15ec43a7263ec9f67459597cf32f0"
+sha256 = "b08a157de7450ed483f1ed25cea8b73037760e81eb7fa893247e082370d719a0"
 
 [[artifact]]
 id = "failed-build-errors"
 source = "crates/yoctui-ui/tests/golden/concept-failed-build-errors-160x50.cells"
-source_sha256 = "f37a0566e6ef6351f7c8600b44a0fa7d654d5dd739c40dbabaf57c3a19ea8ba4"
+source_sha256 = "ae22ac178a7b40dbdfcd63fad83f476c1a6cfdd31b9918da8c6b3330429e2649"
 file = "docs/media/screenshots/08-failed-build-errors.png"
-sha256 = "8481a5917523b17f93cbdc918b90d46e3ac52d79c9b2d005369d6beec4d5f555"
+sha256 = "feeb9041570245aa7bd4b7318c4c2908003a00a27b128ca04fb441fd86b4c264"
 
 [[artifact]]
 id = "rootfs-composition"
 source = "crates/yoctui-ui/tests/golden/concept-rootfs-composition-160x50.cells"
-source_sha256 = "94fe4ab3dcfdd62d50bd79d1363a9f8617467b8a3eb73ea8725b2ef060447450"
+source_sha256 = "80943045d7300ce6b19c402cb696881251fcb517ba57b17fe624243cecb9249c"
 file = "docs/media/screenshots/06-rootfs-composition.png"
-sha256 = "2014b108a8d103d42535b0964b75e3dcb0353069bb825c6f69dd637fcd0e6460"
+sha256 = "b765e8c658c1ec3271e920f9285d8ddfbcfe68516a9d4599f8cecb4a61d95e5b"
 
 [[artifact]]
 id = "editor-application-menu"
 source = "crates/yoctui-ui/tests/golden/concept-editor-application-menu-160x50.cells"
-source_sha256 = "f7bc1bc91d9d4e93a550119eeda4cc788a2179e52772434604bbe4b61a4a1b41"
+source_sha256 = "abf1c3a09ed98730b375baae35cffd5955e28000662b9f9db9bf049e0f0f73c2"
 file = "docs/media/screenshots/09-editor-application-menu.png"
-sha256 = "9624f35f4afa0f15ad0de223760f9be9b76560e795166f0a1348d42234e0a0ad"
+sha256 = "f89bb01a1da0153d7a63fee6a0b49298ec79fb747a99003523802fd6f512f8c2"
 
 [[artifact]]
 id = "terminal-sessions"
 source = "crates/yoctui-ui/tests/golden/concept-terminal-sessions-160x50.cells"
-source_sha256 = "0f654efcf0884950fb33eb74d4ffb7dcf5a91e1cd5d0b9fe74c3030ee6045633"
+source_sha256 = "73bc015ff2b9e29c69afcfebccd7fd65144bfc7c30665365cd1dcc5717fb641d"
 file = "docs/media/screenshots/10-terminal-sessions.png"
-sha256 = "806eb1705bb71dfb09418f5cead4ddc54a0bc2b0b44b3b39ea2f1ad441333201"
+sha256 = "c024447076f38630fdd73ffe827aa6e5e66085599e2d77df6f247b1efbec8b9a"

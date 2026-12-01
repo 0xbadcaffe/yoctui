@@ -85,7 +85,28 @@ pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
         rect(layout.explorer),
         rect(layout.status),
     ];
-    frame.render_widget(Paragraph::new(format!(" {} · {} · Alt+m Actions · Alt+a Folder\n Alt+c Compile  Alt+b Build  Alt+d Modify  Alt+g GDB  Alt+i SDK", session.name, session.recipe.as_deref().unwrap_or("Bind recipe in Alt+m"))).style(palette.role(palette.informational, Modifier::empty())), rows[0]);
+    frame.render_widget(
+        Paragraph::new(vec![
+            Line::from(vec![
+                Span::styled(
+                    yoctui_app::WORKBENCH_ACTIONS_BUTTON,
+                    selected_style(app, true),
+                ),
+                Span::raw(format!(
+                    "  {} · {}",
+                    session.name,
+                    session.recipe.as_deref().unwrap_or("No recipe bound")
+                )),
+            ]),
+            Line::from(if session.focus == Focus::Terminal {
+                "Ctrl+b m Actions · choose Focus editor or Focus explorer to leave terminal input"
+            } else {
+                "Ctrl+p Actions · Ctrl+s Save · Ctrl+f Find"
+            }),
+        ])
+        .style(palette.role(palette.informational, Modifier::empty())),
+        rows[0],
+    );
     let right = [rect(layout.tabs), rect(layout.editor), rect(layout.output)];
     let tabs = session
         .tabs
@@ -272,23 +293,13 @@ fn overlay(frame: &mut Frame, app: &App, area: Rect) {
             popup,
         );
     } else if let Some(selection) = app.workbench.menu {
-        let width = area.width.saturating_sub(4).min(65);
-        let height = (WORKBENCH_MENU.len() as u16 + 3).min(area.height);
-        let popup = Rect::new(
-            area.x + area.width.saturating_sub(width) / 2,
-            area.y + area.height.saturating_sub(height) / 2,
-            width,
-            height,
-        );
+        let ([x, y, width, height], visible) =
+            yoctui_app::workbench_actions_menu(area.x, area.y, area.width, area.height, selection);
+        let popup = Rect::new(x, y, width, height);
         frame.render_widget(Clear, popup);
-        let visible = usize::from(height.saturating_sub(2));
-        let first = selection.saturating_sub(visible.saturating_sub(1));
-        let items = WORKBENCH_MENU
-            .iter()
-            .enumerate()
-            .skip(first)
-            .take(visible)
-            .map(|(i, label)| {
+        let items = visible
+            .map(|i| {
+                let label = WORKBENCH_MENU[i];
                 Line::styled(
                     format!("{} {label}", if i == selection { "▶" } else { " " }),
                     if i == selection {

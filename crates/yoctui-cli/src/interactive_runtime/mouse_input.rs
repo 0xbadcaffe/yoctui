@@ -46,10 +46,11 @@ impl InteractiveRuntime {
                 terminal_size.height,
             )
         {
+            if matches!(action, Action::Workbench(_)) {
+                runtime.apply_workbench_action(action).await;
+                return Ok(());
+            }
             match compatibility_workspace_action(&mut runtime.app, action) {
-                Some(effect @ Effect::Workbench(_)) => {
-                    runtime.workbench_io.submit(&mut runtime.app, effect)
-                }
                 Some(effect @ Effect::Terminal(_)) => {
                     let _ = submit_daemon_effect(
                         &mut runtime.daemon_runtime,
