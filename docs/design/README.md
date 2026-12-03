@@ -14,7 +14,7 @@ exact text and keyboard access when charts or optional panes do not fit.
 The inspector is off by default; `Alt+i` toggles it for the session and
 Preferences can change its startup default.
 
-A shared footer shows local CPU, RAM, and network receive and transmit rates
+A shared upper-right header shows local CPU, RAM, and network receive and transmit rates
 across workspaces. Braille bars fit the same row as the numeric readings, with
 ASCII bars available through symbol preferences. Missing readings use `n/a`,
 and zero remains a valid measurement. The two network bars share a scale based

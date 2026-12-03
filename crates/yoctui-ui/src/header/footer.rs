@@ -31,7 +31,7 @@ pub(crate) fn workbench_footer(frame: &mut Frame, app: &App, area: Rect, _now: S
     let palette = ThemePalette::for_app(app);
     let block = Block::default()
         .borders(if area.height >= 3 {
-            Borders::LEFT | Borders::RIGHT | Borders::BOTTOM
+            Borders::ALL
         } else if area.width == LITERAL_REFERENCE_WIDTH && app.screen == Screen::Tasks {
             Borders::LEFT | Borders::RIGHT | Borders::BOTTOM
         } else {
@@ -49,12 +49,8 @@ pub(crate) fn workbench_footer(frame: &mut Frame, app: &App, area: Rect, _now: S
     } else {
         "F1 Help | shortcuts hidden".into()
     };
-    let shortcut_offset = u16::from(inner.height > 1);
     frame.render_widget(
         Paragraph::new(shortcut_rail(app, &shortcuts)).style(palette.base()),
-        Rect::new(inner.x, inner.y + shortcut_offset, inner.width, 1),
+        inner,
     );
-    if shortcut_offset > 0 {
-        render_resource_footer(frame, app, Rect::new(inner.x, inner.y, inner.width, 1));
-    }
 }

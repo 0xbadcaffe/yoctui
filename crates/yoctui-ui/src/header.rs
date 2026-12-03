@@ -305,6 +305,12 @@ pub(crate) fn workbench_header(frame: &mut Frame, app: &App, area: Rect, now: Sy
         Paragraph::new(bounded_cell_text(&context, header_rows[2].width)),
         header_rows[2],
     );
+
+    let meter_width = inner.width.min(78);
+    let meters = Rect::new(inner.right() - meter_width, inner.bottom(), meter_width, 1);
+    frame.render_widget(Clear, meters);
+    frame.render_widget(Block::default().style(palette.base()), meters);
+    render_resource_meters(frame, app, meters);
 }
 
 pub(crate) fn clock_text(now: SystemTime) -> String {

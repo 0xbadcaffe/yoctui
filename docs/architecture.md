@@ -77,7 +77,7 @@ See [Widgets and dependencies](widgets-and-dependencies.md).
 ## Rendering and persistence
 
 Dirty views normally present at 4 Hz; saturated cosmetics/clock use 1 Hz. Input
-is independent. The resource footer samples once a second, and reduced motion limits animation frames.
+is independent. The header resource strip samples once a second, and reduced motion limits animation frames.
 [Performance](performance.md) defines limits.
 
 Startup uses CLI/environment/config/session/defaults. Preferences save atomically,

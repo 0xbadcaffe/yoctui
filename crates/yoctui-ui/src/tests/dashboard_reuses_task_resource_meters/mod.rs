@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn shared_resource_footer_is_visible_once_across_workspaces_and_sizes() {
+fn shared_header_resource_meters_are_visible_once_across_workspaces_and_sizes() {
     let mut app = App::new(10, 1024);
     app.host_telemetry.cpu_utilization_percent = Some(72);
     app.host_telemetry.memory_total_bytes = Some(1_000);
@@ -20,28 +20,28 @@ fn shared_resource_footer_is_visible_once_across_workspaces_and_sizes() {
             let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
             terminal.draw(|frame| render(frame, &app)).unwrap();
             let buffer = terminal.backend().buffer();
-            let footer: String = (0..width)
-                .map(|x| buffer[(x, height - 3)].symbol())
+            let meters: String = (width - 79..width - 1)
+                .map(|x| buffer[(x, 4)].symbol())
                 .collect();
             let full: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
             for expected in ["CPU 72%", "RAM 41%", "RX 2.0 KiB/s", "TX 1.0 KiB/s"] {
                 assert!(
-                    footer.contains(expected),
-                    "{screen:?} {width}x{height}: {footer}"
+                    meters.contains(expected),
+                    "{screen:?} {width}x{height}: {meters}"
                 );
                 assert_eq!(full.matches(expected).count(), 1);
             }
-            assert!(footer.contains('⣿') && footer.contains('⠂'), "{footer}");
+            assert!(meters.contains('⣿') && meters.contains('⠂'), "{meters}");
         }
     }
 }
 
 #[test]
-fn resource_footer_distinguishes_missing_and_zero_in_unicode_and_ascii() {
+fn resource_meters_distinguish_missing_and_zero_in_unicode_and_ascii() {
     let mut app = App::new(10, 1024);
     let draw = |app: &App| {
         rendered_region_rows(78, 1, |frame, area| {
-            render_resource_footer(frame, app, area)
+            render_resource_meters(frame, app, area)
         })
         .concat()
     };

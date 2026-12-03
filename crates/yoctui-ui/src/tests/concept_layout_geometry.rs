@@ -21,9 +21,9 @@ fn dashboard_concept_has_distinct_regions_and_resizes_without_mutation() {
         assert!(region_text(nav, 5, work, 9).contains("Build Overview"));
         assert!(region_text(nav, 14, work, height - 35).contains("Recent Builds"));
         assert!(region_text(nav, height - 15, work, 5).contains("Build cache"));
-        let footer = region_text(0, height - 3, width, 1);
+        let meters = region_text(width - 79, 4, 78, 1);
         for metric in ["CPU 18%", "RAM 42%", "RX", "TX", "⣿", "⠂"] {
-            assert!(footer.contains(metric), "{footer}");
+            assert!(meters.contains(metric), "{meters}");
         }
         assert!(region_text(nav, height - 10, work, 7).contains("Quick Actions"));
         assert!(

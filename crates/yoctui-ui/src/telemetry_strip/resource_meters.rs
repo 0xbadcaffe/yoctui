@@ -1,4 +1,4 @@
-pub(crate) fn render_resource_footer(frame: &mut Frame, app: &App, area: Rect) {
+pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) {
     let telemetry = &app.host_telemetry;
     let history = &app.host_telemetry_history;
     let palette = ThemePalette::for_app(app);
