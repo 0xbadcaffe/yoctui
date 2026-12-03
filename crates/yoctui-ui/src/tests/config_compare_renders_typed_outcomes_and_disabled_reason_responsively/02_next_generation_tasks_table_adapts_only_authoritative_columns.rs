@@ -318,7 +318,7 @@ fn workbench_tasks_reduced_height_prioritizes_the_task_table() {
     let output = rendered_text(&app, 130, 24);
     assert!(output.contains("Tasks: not selected"), "{output}");
     assert!(output.contains("do_compile"), "{output}");
-    assert!(output.contains("Resources"), "{output}");
+    assert!(output.contains("CPU n/a"), "{output}");
     assert!(!output.contains("Log Viewer"), "{output}");
     assert!(!output.contains("Job History"), "{output}");
 }

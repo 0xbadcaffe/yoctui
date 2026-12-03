@@ -148,40 +148,17 @@ fn collection_row_delta(
     (clicked < total).then_some(clicked as isize - selected as isize)
 }
 
-/// Shared table/log/history/telemetry row allocation for rendering and mouse hit testing.
-pub fn task_workspace_panel_heights(app: &yoctui_model::App, width: u16, height: u16) -> [u16; 4] {
-    if width >= 64 && height == 42 {
-        return [12, 12, 10, 8];
-    }
-    if width == 89 && height == 44 {
-        return [17, 14, 9, 4];
-    }
-    if height >= 46 && width >= 64 {
-        let filesystem_known = app.workspace.build_dir.is_some()
-            && matches!((app.host_telemetry.disk_total_bytes, app.host_telemetry.disk_available_bytes),
-                (Some(total), Some(available)) if total > 0 && available <= total);
-        let telemetry_known = filesystem_known
-            || app
-                .host_telemetry_projection()
-                .series
-                .iter()
-                .any(|series| series.is_supported());
-        if telemetry_known {
-            let extra = height - 46;
-            return [14 + extra.div_ceil(2), 14 + extra / 2, 10, 8];
-        }
-    }
-    let telemetry = height.min(4);
-    let content = height - telemetry;
-    if content >= 27 {
-        let main = (u32::from(content) * 45 / 100) as u16;
-        let log = (u32::from(content) * 30 / 100) as u16;
-        [main, log, content - main - log, telemetry]
-    } else if content >= 14 {
-        let log = (content * 38 / 100).max(6);
-        [content - log, log, 0, telemetry]
+/// Shared table, log and history allocation for rendering and mouse hit testing.
+pub fn task_workspace_panel_heights(height: u16) -> [u16; 3] {
+    if height >= 27 {
+        let table = (u32::from(height) * 45 / 100) as u16;
+        let log = (u32::from(height) * 30 / 100) as u16;
+        [table, log, height - table - log]
+    } else if height >= 18 {
+        let log = height * 38 / 100;
+        [height - log, log, 0]
     } else {
-        [content, 0, 0, telemetry]
+        [height, 0, 0]
     }
 }
 
@@ -190,7 +167,7 @@ pub(crate) fn task_row_click(
     area: MouseRect,
     mouse: MouseInput,
 ) -> Option<Action> {
-    let table_height = task_workspace_panel_heights(app, area.width, area.height)[0];
+    let table_height = task_workspace_panel_heights(area.height)[0];
     let summary_height = if app.screen == Screen::Dashboard {
         4
     } else {

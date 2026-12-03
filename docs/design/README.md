@@ -14,11 +14,11 @@ exact text and keyboard access when charts or optional panes do not fit.
 The inspector is off by default; `Alt+i` toggles it for the session and
 Preferences can change its startup default.
 
-Compact Dashboard and Tasks layouts retain CPU, RAM, and build-filesystem
-readings in a four-row fallback. Missing readings stay unavailable and zero
-remains a valid measurement. Rendering and mouse selection share panel heights.
-`compact_resource_meters_remain_visible_across_workspace_sizes` covers this
-behavior across narrow layouts, tiny bounds, ASCII/no-color, and invalid values.
+A shared footer shows local CPU, RAM, and network receive and transmit rates
+across workspaces. Braille bars fit the same row as the numeric readings, with
+ASCII bars available through symbol preferences. Missing readings use `n/a`,
+and zero remains a valid measurement. The two network bars share a scale based
+on the recent peak in either direction.
 
 The daemon owns PTYs, the terminal emulator, scrollback, resize, and writer
 leases. Validated sparse protocol cells expand into one client replica.

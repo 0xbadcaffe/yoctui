@@ -261,17 +261,17 @@ fn compact_resource_meters_remain_visible_across_workspace_sizes() {
     app.host_telemetry.disk_available_bytes = Some(40);
     app.workspace.build_dir = Some("/work/build".into());
     let selected = app.task_progress_scroll;
-    for screen in [Screen::Tasks] {
+    {
+        let screen = Screen::Tasks;
         app.screen = screen;
         for (width, height) in [(181, 43), (160, 48), (130, 40), (100, 30), (80, 24)] {
             let output = rendered_text_at(&app, width, height, literal_now());
             for expected in [
-                "Resources",
                 "CPU 42%",
                 "RAM 75%",
-                "FS 60%",
-                "▪",
-                "▫",
+                "RX n/a",
+                "⣿",
+                "⠂",
                 "do_compile",
             ] {
                 assert!(
@@ -287,62 +287,6 @@ fn compact_resource_meters_remain_visible_across_workspace_sizes() {
             assert_eq!(app.task_progress_scroll, selected);
             assert_eq!(app.focus, FocusTarget::Workspace);
         }
-    }
-}
-
-#[test]
-fn compact_resource_meters_distinguish_unknown_zero_and_accessibility() {
-    let render_strip = |app: &App, width, height| {
-        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-        terminal
-            .draw(|frame| render_compact_telemetry_strip(frame, app, frame.area()))
-            .unwrap();
-        terminal
-            .backend()
-            .buffer()
-            .content
-            .iter()
-            .map(|cell| cell.symbol())
-            .collect::<String>()
-    };
-    let mut app = App::new(10, 1_000);
-    for expected in ["CPU --", "RAM --", "FS --", "unavailable"] {
-        assert!(render_strip(&app, 78, 4).contains(expected));
-    }
-    assert!(!render_strip(&app, 78, 4).contains("0%"));
-    app.workspace.build_dir = Some("/work/build".into());
-    app.host_telemetry.cpu_utilization_percent = Some(0);
-    app.host_telemetry.memory_total_bytes = Some(100);
-    app.host_telemetry.memory_available_bytes = Some(100);
-    app.host_telemetry.disk_total_bytes = Some(100);
-    app.host_telemetry.disk_available_bytes = Some(100);
-    let zero = render_strip(&app, 78, 4);
-    for expected in ["CPU 0%", "RAM 0%", "FS 0%", "▫"] {
-        assert!(zero.contains(expected), "{zero}");
-    }
-    assert!(!zero.contains('▪'));
-    app.host_telemetry.memory_total_bytes = Some(0);
-    app.host_telemetry.disk_available_bytes = Some(101);
-    let invalid = render_strip(&app, 78, 4);
-    assert!(invalid.contains("RAM --") && invalid.contains("FS --"));
-    app.host_telemetry.cpu_utilization_percent = Some(42);
-    app.preferences.symbols = SymbolPreference::Ascii;
-    app.color_enabled = false;
-    app.reduced_motion = true;
-    let accessible = render_strip(&app, 78, 4);
-    for expected in ["CPU 42%", "#", ".", "unavailable"] {
-        assert!(accessible.contains(expected), "{accessible}");
-    }
-    assert!(!accessible.contains('▪') && !accessible.contains('▫'));
-    for width in 1..20 {
-        for height in 1..4 {
-            let _ = render_strip(&app, width, height);
-        }
-    }
-    for (width, height) in [(160, 50), (200, 60)] {
-        app.focus = FocusTarget::Workspace;
-        let full = rendered_text_at(&app, width, height, literal_now());
-        assert!(full.contains("Resource Telemetry"), "{full}");
     }
 }
 
@@ -363,7 +307,7 @@ fn dashboard_renders_host_cpu_and_build_disk_space() {
         .iter()
         .map(|cell| cell.symbol())
         .collect::<String>();
-    assert!(output.contains("CPU: 42%"), "{output}");
+    assert!(output.contains("CPU 42%"), "{output}");
     assert!(output.contains("8.0 GiB free"), "{output}");
 }
 
@@ -411,7 +355,7 @@ fn ux_dashboard_composes_priority_actions_attention_work_artifacts_and_health() 
         "Attention",
         "Job History",
         "core-image-minimal",
-        "Resource Telemetry",
+        "Build cache",
         "Project Inspector",
         "Workspace",
     ] {

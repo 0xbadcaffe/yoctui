@@ -317,7 +317,7 @@ pub(crate) fn tasks_workspace(
     rows: &[TaskRowRef<'_>],
 ) {
     let selected = rows.get(app.task_progress_scroll);
-    let heights = yoctui_app::task_workspace_panel_heights(app, area.width, area.height);
+    let heights = yoctui_app::task_workspace_panel_heights(area.height);
     let panels = Layout::vertical(heights.map(Constraint::Length)).split(area);
     render_task_table(frame, app, panels[0], rows, now);
     if heights[1] > 0 {
@@ -325,10 +325,5 @@ pub(crate) fn tasks_workspace(
     }
     if heights[2] > 0 {
         render_job_history(frame, app, panels[2], now);
-    }
-    if heights[3] == 8 {
-        render_telemetry_strip(frame, app, panels[3]);
-    } else {
-        render_compact_telemetry_strip(frame, app, panels[3]);
     }
 }

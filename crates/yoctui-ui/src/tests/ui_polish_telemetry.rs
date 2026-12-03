@@ -1,49 +1,8 @@
 use super::*;
-use crate::telemetry_strip::{DenseTelemetryMeter, render_dense_telemetry_meter};
 use yoctui_model::{
     BuildPerformanceSettings, BuildResourceTelemetry, ClientDaemonTelemetry, ClientReplicaStatus,
     PressureSample,
 };
-
-#[test]
-fn compact_dashboard_retains_quantity_and_status_when_color_is_disabled() {
-    let mut app = App::new(32, 4096);
-    app.color_enabled = false;
-    app.workspace.build_dir = Some("/fixture/build".into());
-    let render = |app: &App| {
-        rendered_region_rows(78, 4, |frame, area| {
-            render_compact_telemetry_strip(frame, app, area)
-        })
-        .join("\n")
-    };
-    let text = render(&app);
-    assert!(text.contains("unavailable") && !text.contains("0%"));
-    let host = &mut app.host_telemetry;
-    host.cpu_utilization_percent = Some(0);
-    host.memory_total_bytes = Some(100);
-    host.memory_available_bytes = Some(100);
-    host.disk_total_bytes = Some(100);
-    host.disk_available_bytes = Some(100);
-    let text = render(&app);
-    assert!(text.contains("CPU 0%") && text.contains("RAM 0%") && text.contains("FS 0%"));
-    let host = &mut app.host_telemetry;
-    host.cpu_utilization_percent = Some(255);
-    host.memory_available_bytes = Some(21);
-    host.disk_available_bytes = Some(24);
-    let text = render(&app);
-    assert!(
-        text.contains("CPU 100% · critical") && text.contains("FS 76% · high"),
-        "{text}"
-    );
-    assert!(
-        text.contains("RAM 79%") && !text.contains("RAM 79% · high"),
-        "{text}"
-    );
-    app.host_telemetry.memory_available_bytes = Some(20);
-    assert!(render(&app).contains("RAM 80% · high"));
-    app.host_telemetry.memory_available_bytes = Some(101);
-    assert!(render(&app).contains("RAM --"));
-}
 
 #[test]
 fn performance_pressure_uses_observed_avg10_and_actual_configured_limits() {
@@ -120,36 +79,4 @@ fn performance_pressure_uses_observed_avg10_and_actual_configured_limits() {
             .iter()
             .any(|line| line.contains("within 1.51% limit"))
     );
-}
-
-#[test]
-fn dense_meter_graph_contains_only_existing_history() {
-    let app = App::new(32, 4096);
-    let draw = |history: &[u64]| {
-        rendered_region_rows(32, 6, |frame, area| {
-            render_dense_telemetry_meter(
-                frame,
-                &app,
-                area,
-                DenseTelemetryMeter {
-                    title: "CPU Usage",
-                    percent: 72,
-                    detail: "4 cores",
-                    active_style: Style::default(),
-                    warning_percent: RESOURCE_WARNING_PERCENT,
-                    history,
-                },
-            )
-        })
-    };
-    let unknown = draw(&[]);
-    assert!(unknown[1..4].iter().all(|line| line.trim().is_empty()));
-    let sampled = draw(&[40, 50]);
-    assert!(sampled[1..4].iter().any(|line| !line.trim().is_empty()));
-    assert!(
-        sampled[1..4]
-            .iter()
-            .all(|line| line.trim().chars().count() <= 2)
-    );
-    assert!(sampled[0].contains("72%") && sampled[0].contains("high"));
 }

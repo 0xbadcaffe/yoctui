@@ -82,14 +82,13 @@ use yoctui_model::{
     SecurityInventoryState, SecurityOperation, SecurityOutputStream, SecurityReport, SecurityScope,
     SecuritySessionStatus, SecurityView, Severity, SignatureComparisonState,
     SignatureDifferenceCategory, SignatureDumpState, SourceLanguage, SpdxArtifactKind, SplitAxis,
-    SymbolPreference, TaskInspectorRef, TaskRowRef, TaskState, TelemetryMetric,
-    TelemetrySeriesProjection, TestComparisonCategory, TestComparisonState,
-    TestExecutableCapability, TestJunitExportState, TestLaunchDialog, TestLaunchField,
-    TestLaunchPreview, TestResultInventoryState, TestWorkspaceView, Theme, TransientStatusKind,
-    VariableIdentity, WicCapability, WicCompression, WicCreateDialog, WicCreateField,
-    WicCreatePreview, WicDevice, WicDeviceInventoryState, WicDevicePickerDialog, WicKickstart,
-    WicOperation, WicOutputInventoryState, WicSessionId, WicWritePhraseDialog, WicWritePreview,
-    WorkspaceAvailabilityState, WorkspaceDestination,
+    SymbolPreference, TaskInspectorRef, TaskRowRef, TaskState, TestComparisonCategory,
+    TestComparisonState, TestExecutableCapability, TestJunitExportState, TestLaunchDialog,
+    TestLaunchField, TestLaunchPreview, TestResultInventoryState, TestWorkspaceView, Theme,
+    TransientStatusKind, VariableIdentity, WicCapability, WicCompression, WicCreateDialog,
+    WicCreateField, WicCreatePreview, WicDevice, WicDeviceInventoryState, WicDevicePickerDialog,
+    WicKickstart, WicOperation, WicOutputInventoryState, WicSessionId, WicWritePhraseDialog,
+    WicWritePreview, WorkspaceAvailabilityState, WorkspaceDestination,
     compatibility_ui_workspace_destination_action_availability, config_comparison,
     config_edit_disabled_reason, config_source_disabled_reason,
     notification_requires_acknowledgement, selected_config_copy_value,
@@ -179,16 +178,10 @@ mod editor_render;
 use editor_render::{build_completion_popup, recipe_editor};
 
 mod telemetry_gauges;
-use telemetry_gauges::{
-    format_bytes_pair, render_disk_gauge, render_disk_io_projection, render_network_io_projection,
-    render_ram_gauge,
-};
+use telemetry_gauges::{format_bytes_pair, render_disk_gauge};
 
 mod telemetry_strip;
-use telemetry_strip::{
-    render_compact_telemetry_strip, render_dashboard_telemetry, render_tasks_context_zoom,
-    render_telemetry_strip,
-};
+use telemetry_strip::{render_resource_footer, render_tasks_context_zoom};
 
 mod dashboard_render;
 use dashboard_render::{command_center_context_line, dashboard_recent_work_line};

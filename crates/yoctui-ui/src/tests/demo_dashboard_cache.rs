@@ -17,28 +17,15 @@ fn cache_app() -> App {
     app
 }
 
-fn cache_strip(app: &App, width: u16, height: u16, dashboard: bool) -> String {
-    let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
-    terminal
-        .draw(|frame| {
-            if dashboard {
-                render_dashboard_telemetry(frame, app, frame.area());
-            } else {
-                render_telemetry_strip(frame, app, frame.area());
-            }
-        })
-        .unwrap();
-    terminal
-        .backend()
-        .buffer()
-        .content
-        .iter()
-        .map(|cell| cell.symbol())
-        .collect()
+fn cache_panel(app: &App, width: u16, height: u16) -> String {
+    rendered_region_rows(width, height, |frame, area| {
+        crate::dashboard_render::render_dashboard_cache(frame, app, area);
+    })
+    .join("\n")
 }
 
 #[test]
-fn demo_dashboard_cache_retains_resources_and_truthful_policy_observations() {
+fn demo_dashboard_cache_retains_truthful_policy_observations() {
     let mut app = cache_app();
     app.build.cache.summary = Some(yoctui_model::SstateSummary {
         wanted: 10,
@@ -70,14 +57,8 @@ fn demo_dashboard_cache_retains_resources_and_truthful_policy_observations() {
             .variables
             .insert("BB_FETCH_PREMIRRORONLY".into(), premirrors.into());
         for width in [80, 89, 100, 160, 240] {
-            let output = cache_strip(&app, width, 8, true);
+            let output = cache_panel(&app, width, 5);
             for expected in [
-                "42%",
-                "16 cores",
-                "75%",
-                "12.0/16.0 GiB",
-                "60%",
-                "40.0 GiB free",
                 "Sstate: 4 local + 2 mirrors / 10 wanted; 3 current",
                 "Downloads: 7 completed, 1 failed, 1 active",
                 &format!("Network: {policy}; offline readiness: unverified"),
@@ -87,7 +68,6 @@ fn demo_dashboard_cache_retains_resources_and_truthful_policy_observations() {
                     "{width} lost {expected}: {output}"
                 );
             }
-            assert!(output.contains('▪') && output.contains('▫'), "{output}");
             assert!(!output.contains("SSTATE ! unavailable"), "{output}");
         }
     }
@@ -122,15 +102,12 @@ fn demo_dashboard_cache_marks_missing_invalid_offline_and_small_fallbacks() {
         }),
     ] {
         app.build.cache.summary = summary;
-        let output = cache_strip(&app, 89, 8, true);
+        let output = cache_panel(&app, 89, 5);
         assert!(output.contains("Sstate: summary not reported"), "{output}");
         assert!(
             output.contains("Network: unknown; offline readiness: unverified"),
             "{output}"
         );
-        let standalone = cache_strip(&app, 86, 8, false);
-        assert!(standalone.contains("Sstate:"), "{standalone}");
-        assert!(!standalone.contains("SSTATE ! unavailable"), "{standalone}");
     }
     app.build.cache.summary = Some(yoctui_model::SstateSummary {
         wanted: 10,
@@ -139,28 +116,12 @@ fn demo_dashboard_cache_marks_missing_invalid_offline_and_small_fallbacks() {
         missed: 4,
         current: 3,
     });
-    let standalone = cache_strip(&app, 86, 8, false);
-    for expected in ["Sstate: 4 local + 2", "mirrors / 10 wanted;", "3 current"] {
-        assert!(standalone.contains(expected), "{standalone}");
-    }
     app.daemon.status = yoctui_model::ClientReplicaStatus::Disconnected;
-    let output = cache_strip(&app, 89, 8, true);
+    let output = cache_panel(&app, 89, 5);
     if app.is_offline() {
-        assert!(output.contains("cache last observed"), "{output}");
+        assert!(output.contains("Build cache · last observed"), "{output}");
         assert!(output.contains("0 active (last observed)"), "{output}");
     } else {
         panic!("fixture must explicitly represent disconnected observations");
-    }
-    app.preferences.symbols = SymbolPreference::Ascii;
-    app.color_enabled = false;
-    let output = cache_strip(&app, 89, 8, true);
-    assert!(output.contains('#') && output.contains('.'), "{output}");
-    for width in [0, 1, 12, 63, 64, 80] {
-        for height in [0, 1, 3, 4, 7, 8] {
-            let output = cache_strip(&app, width, height, true);
-            if width < 64 || height < 4 {
-                assert!(!output.contains("Downloads:"), "{width}x{height}: {output}");
-            }
-        }
     }
 }

@@ -259,16 +259,14 @@ fn literal_cockpit_uses_reference_tiers_and_typed_history() {
     };
 
     assert!(row(5).contains("Tasks: core-image-minimal"), "{}", row(5));
-    assert_eq!(buffer[(26, 20)].symbol(), "└");
-    assert!(row(21).contains("Log Viewer"), "{}", row(21));
-    assert_eq!(buffer[(26, 30)].symbol(), "└");
-    assert!(row(31).contains("Job History"), "{}", row(31));
-    assert_eq!(buffer[(26, 40)].symbol(), "└");
-    assert!(row(41).contains("Resources"), "{}", row(41));
-    for metric in ["CPU", "RAM", "FS"] {
-        assert!(row(42).contains(metric), "{}", row(42));
+    let [table, log, history] = yoctui_app::task_workspace_panel_heights(40);
+    assert!(row(5 + table).contains("Log Viewer"));
+    assert!(row(5 + table + log).contains("Job History"));
+    assert_eq!(buffer[(26, 5 + table + log + history - 1)].symbol(), "└");
+    let footer = row(LITERAL_HEIGHT - 3);
+    for metric in ["CPU", "RAM", "RX", "TX"] {
+        assert!(footer.contains(metric), "{footer}");
     }
-    assert_eq!(buffer[(26, 44)].symbol(), "└");
 
     assert!(row(5).contains("Inspector: Task"), "{}", row(5));
     assert_eq!(buffer[(115, 14)].symbol(), "└");

@@ -70,15 +70,6 @@ pub(super) fn cpu_meter_style(app: &App, percent: u8) -> Style {
     }
 }
 
-fn cpu_gauge_label(cpu: u8, cores: Option<u16>, width: u16) -> String {
-    match (cores, width) {
-        (Some(cores), 28..) => format!("CPU {cpu:>3}% · {cores} cores"),
-        (Some(cores), 16..) => format!("CPU {cpu}% · {cores}c"),
-        (None, 28..) => format!("CPU {cpu:>3}%"),
-        _ => format!("CPU {cpu}%"),
-    }
-}
-
 pub(super) fn render_dot_meter(
     frame: &mut Frame,
     app: &App,
@@ -134,31 +125,6 @@ pub(super) fn render_resource_track(
             cell.set_symbol(if unicode { "▫" } else { "." })
                 .set_style(palette.role(palette.muted, Modifier::DIM));
         }
-    }
-}
-
-pub(super) fn render_cpu_gauge(frame: &mut Frame, app: &App, area: Rect) {
-    if area.is_empty() {
-        return;
-    }
-    if let Some(cpu) = app.host_telemetry.cpu_utilization_percent {
-        let cpu = cpu.min(100);
-        render_dot_meter(
-            frame,
-            app,
-            area,
-            cpu,
-            resource_meter_label(
-                cpu_gauge_label(cpu, app.host_telemetry.logical_cpu_count, area.width),
-                cpu,
-                RESOURCE_WARNING_PERCENT,
-                area.width,
-            ),
-            cpu_meter_style(app, cpu),
-            RESOURCE_WARNING_PERCENT,
-        );
-    } else {
-        render_unavailable_meter(frame, app, area, "CPU", "CPU");
     }
 }
 

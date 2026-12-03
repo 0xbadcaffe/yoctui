@@ -75,8 +75,9 @@ recursively watched. A workspace change discards stale watcher setup.
 
 ## Rendering and validation
 
-Input/resize is independent of dirty-frame cadence: normally 4 Hz; saturated
-cosmetics/clock 1 Hz. Hidden activity does not redraw. Compact telemetry retains
-numeric CPU/RAM/filesystem values. Tests cover 80x24, larger/below-minimum sizes,
+Input and resize are independent of dirty-frame cadence. The persistent
+resource footer shows local CPU and RAM utilization and live network RX and TX
+rates. Network bars share a scale based on the peak among the last 60 valid
+samples in each direction. Missing readings appear as `n/a`. Tests cover 80x24, larger/below-minimum sizes,
 resize, themes, and ownership. [Six production scenes](design/README.md#ui-regression-scenes)
 have exact cell/style/raster checks; fixtures do not certify live Yocto/boot.

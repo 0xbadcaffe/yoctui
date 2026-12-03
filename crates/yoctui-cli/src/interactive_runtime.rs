@@ -355,7 +355,6 @@ pub(crate) async fn tui(
     }
     let telemetry_sampler = HostTelemetrySampler::default();
     let next_telemetry_sample = Instant::now();
-    let telemetry_was_visible = client_telemetry_visible(&app);
     let next_animation_tick = Instant::now();
     let next_elapsed_refresh = Instant::now();
     let frame_interval = interactive_frame_interval(refresh);
@@ -442,7 +441,6 @@ pub(crate) async fn tui(
         maintenance_coordinator,
         telemetry_sampler,
         next_telemetry_sample,
-        telemetry_was_visible,
         next_animation_tick,
         next_elapsed_refresh,
         frame_interval,

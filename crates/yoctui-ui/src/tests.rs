@@ -75,7 +75,6 @@ use super::security_render::security_session_status_label;
 use super::task_render::{
     TaskTableColumn, task_state_style, task_table_columns, task_table_row_style,
 };
-use super::telemetry_gauges::{render_disk_io, render_network_io};
 use yoctui_app::layer_browser_left_width;
 mod demo_config_details;
 mod demo_dashboard_cache;
@@ -111,8 +110,6 @@ use raw_fixtures::*;
 
 mod concept_layout_geometry;
 mod errors_history;
-
-use super::telemetry_strip::{TelemetryStripMode, telemetry_strip_mode};
 
 mod compact_workspaces;
 mod daemon_manager;

@@ -50,9 +50,7 @@ use std::{
     os::unix::{ffi::OsStrExt, fs::PermissionsExt, process::CommandExt},
 };
 
-use telemetry_scheduler::{
-    client_telemetry_interval, client_telemetry_visible, daemon_telemetry_interval,
-};
+use telemetry_scheduler::{CLIENT_TELEMETRY_INTERVAL, daemon_telemetry_interval};
 
 #[cfg(unix)]
 use tokio::signal::unix::{SignalKind, signal};

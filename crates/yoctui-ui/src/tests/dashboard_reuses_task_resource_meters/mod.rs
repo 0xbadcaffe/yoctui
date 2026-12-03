@@ -1,22 +1,75 @@
 use super::*;
 
 #[test]
-fn dashboard_reuses_task_resource_meters() {
+fn shared_resource_footer_is_visible_once_across_workspaces_and_sizes() {
     let mut app = App::new(10, 1024);
-    app.screen = Screen::Dashboard;
     app.host_telemetry.cpu_utilization_percent = Some(72);
-    app.host_telemetry.memory_total_bytes = Some(1000);
+    app.host_telemetry.memory_total_bytes = Some(1_000);
     app.host_telemetry.memory_available_bytes = Some(590);
-    app.host_telemetry.disk_total_bytes = Some(2000);
-    app.host_telemetry.disk_available_bytes = Some(500);
-    app.workspace.build_dir = Some("/build".into());
+    app.host_telemetry.network_receive_bytes_per_second = Some(2048);
+    app.host_telemetry.network_transmit_bytes_per_second = Some(1024);
+    for screen in [
+        Screen::Dashboard,
+        Screen::Tasks,
+        Screen::Layers,
+        Screen::TerminalSessions,
+        Screen::Help,
+    ] {
+        app.screen = screen;
+        for (width, height) in [(80, 24), (100, 30), (160, 50), (240, 80)] {
+            let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+            terminal.draw(|frame| render(frame, &app)).unwrap();
+            let buffer = terminal.backend().buffer();
+            let footer: String = (0..width)
+                .map(|x| buffer[(x, height - 3)].symbol())
+                .collect();
+            let full: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
+            for expected in ["CPU 72%", "RAM 41%", "RX 2.0 KiB/s", "TX 1.0 KiB/s"] {
+                assert!(
+                    footer.contains(expected),
+                    "{screen:?} {width}x{height}: {footer}"
+                );
+                assert_eq!(full.matches(expected).count(), 1);
+            }
+            assert!(footer.contains('⣿') && footer.contains('⠂'), "{footer}");
+        }
+    }
+}
 
-    let dashboard = rendered_text(&app, 160, 50);
-    assert!(dashboard.contains("Resource Telemetry"), "{dashboard}");
-    assert!(dashboard.contains("CPU Usage") && dashboard.contains("72%"));
-    assert!(dashboard.contains("RAM Usage") && dashboard.contains("41%"));
+#[test]
+fn resource_footer_distinguishes_missing_and_zero_in_unicode_and_ascii() {
+    let mut app = App::new(10, 1024);
+    let draw = |app: &App| {
+        rendered_region_rows(78, 1, |frame, area| {
+            render_resource_footer(frame, app, area)
+        })
+        .concat()
+    };
+    let unknown = draw(&app);
+    for label in ["CPU", "RAM", "RX", "TX"] {
+        assert!(unknown.contains(&format!("{label} n/a")), "{unknown}");
+    }
+    app.host_telemetry.cpu_utilization_percent = Some(0);
+    app.host_telemetry.memory_total_bytes = Some(100);
+    app.host_telemetry.memory_available_bytes = Some(101);
+    app.host_telemetry.network_receive_bytes_per_second = Some(0);
+    let zero = draw(&app);
+    for expected in ["CPU 0%", "RAM n/a", "RX 0 B/s", "TX n/a", "⠂"] {
+        assert!(zero.contains(expected), "{zero}");
+    }
+    assert!(!zero.contains(['⣿', '⡇']), "{zero}");
+    app.host_telemetry.cpu_utilization_percent = Some(50);
+    app.preferences.symbols = SymbolPreference::Ascii;
+    app.color_enabled = false;
+    let ascii = draw(&app);
     assert!(
-        dashboard.contains("Build FS Usage") && dashboard.contains("75%"),
-        "{dashboard}"
+        ascii.contains("CPU 50%") && ascii.contains('#') && ascii.contains('.'),
+        "{ascii}"
+    );
+    assert!(
+        !ascii
+            .chars()
+            .any(|ch| ('\u{2800}'..='\u{28ff}').contains(&ch)),
+        "{ascii}"
     );
 }

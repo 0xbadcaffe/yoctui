@@ -16,7 +16,7 @@ fn semantic_snapshots_cover_required_workspaces_and_dialog_families() {
                 "Current Build : core-image-minimal",
                 "Quick Actions",
                 "Job History",
-                "Resource Telemetry",
+                "Build cache",
             ],
             selected: None,
         },

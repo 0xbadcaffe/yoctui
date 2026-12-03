@@ -33,10 +33,6 @@ pub(crate) fn dashboard_build_details(
                 .map_or_else(|| current.to_string(), |total| format!("{current}/{total}"))
         },
     );
-    let cpu = app
-        .host_telemetry
-        .cpu_utilization_percent
-        .map_or_else(|| "unavailable".into(), |percent| format!("{percent}%"));
     let disk = if projection.health.build_filesystem_sample
         && utilization_percent(
             app.host_telemetry.disk_total_bytes,
@@ -68,7 +64,7 @@ pub(crate) fn dashboard_build_details(
     let sstate = &projection.progress.sstate;
     if width >= 70 {
         format!(
-            "Exit code: {exit}  Status: {status}  Target: {}  Backend: {}\nParse progress: {parse_progress}  Tasks: {}/{total} (active: {})  Warnings: {}  Errors: {}\nMachine: {machine}  Distro: {distro}  Release: {}\nHost CPU: {cpu}  Build disk free: {disk}  Environment: {}\nSstate reuse: {} — {}",
+            "Exit code: {exit}  Status: {status}  Target: {}  Backend: {}\nParse progress: {parse_progress}  Tasks: {}/{total} (active: {})  Warnings: {}  Errors: {}\nMachine: {machine}  Distro: {distro}  Release: {}\nBuild disk free: {disk}  Environment: {}\nSstate reuse: {} — {}",
             app.build.target.as_deref().unwrap_or("none"),
             app.backend,
             app.build.completed,
@@ -82,7 +78,7 @@ pub(crate) fn dashboard_build_details(
         )
     } else {
         format!(
-            "Exit code: {exit}  Status: {status}  Target: {}\nBackend: {}  Parse progress: {parse_progress}\nTasks: {}/{total}  Active: {}  Warnings: {}  Errors: {}\nMachine: {machine}  Distro: {distro}  Release: {}\nCPU: {cpu}  Disk free: {disk}\nEnvironment: {}  Sstate reuse: {}",
+            "Exit code: {exit}  Status: {status}  Target: {}\nBackend: {}  Parse progress: {parse_progress}\nTasks: {}/{total}  Active: {}  Warnings: {}  Errors: {}\nMachine: {machine}  Distro: {distro}  Release: {}\nDisk free: {disk}\nEnvironment: {}  Sstate reuse: {}",
             app.build.target.as_deref().unwrap_or("none"),
             app.backend,
             app.build.completed,

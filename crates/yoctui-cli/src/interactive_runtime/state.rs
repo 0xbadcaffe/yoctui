@@ -79,7 +79,6 @@ pub(super) struct InteractiveRuntime {
 
     pub(super) telemetry_sampler: HostTelemetrySampler,
     pub(super) next_telemetry_sample: Instant,
-    pub(super) telemetry_was_visible: bool,
     pub(super) next_animation_tick: Instant,
     pub(super) next_elapsed_refresh: Instant,
     pub(super) frame_interval: Duration,

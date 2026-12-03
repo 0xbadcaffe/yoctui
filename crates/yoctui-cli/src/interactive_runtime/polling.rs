@@ -382,20 +382,14 @@ impl InteractiveRuntime {
             .render_scheduler
             .invalidate_if(local_operation_active, RenderCause::Presentation);
         let telemetry_now = Instant::now();
-        let telemetry_visible = client_telemetry_visible(&runtime.app);
-        if telemetry_visible != runtime.telemetry_was_visible {
-            runtime.next_telemetry_sample = telemetry_now;
-            runtime.telemetry_was_visible = telemetry_visible;
-        }
         if telemetry_now >= runtime.next_telemetry_sample {
             let telemetry = runtime.telemetry_sampler.sample(&runtime.session_build_dir);
             let telemetry_changed = telemetry != runtime.app.host_telemetry;
             let _ = update(&mut runtime.app, Action::HostTelemetryUpdated(telemetry));
-            runtime.next_telemetry_sample = telemetry_now + client_telemetry_interval(&runtime.app);
-            runtime.render_scheduler.invalidate_if(
-                telemetry_visible && telemetry_changed,
-                RenderCause::Telemetry,
-            );
+            runtime.next_telemetry_sample = telemetry_now + CLIENT_TELEMETRY_INTERVAL;
+            runtime
+                .render_scheduler
+                .invalidate_if(telemetry_changed, RenderCause::Telemetry);
         }
         let presentation_now = Instant::now();
         let visible_animation = has_visible_indeterminate_activity(&runtime.app);

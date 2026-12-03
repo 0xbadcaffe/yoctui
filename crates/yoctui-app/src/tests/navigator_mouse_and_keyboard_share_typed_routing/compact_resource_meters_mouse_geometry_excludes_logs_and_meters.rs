@@ -22,9 +22,8 @@ fn compact_resource_meters_mouse_geometry_excludes_logs_and_meters() {
             (86, 42),
             (116, 56),
         ] {
-            let panels = task_workspace_panel_heights(&app, width, height);
+            let panels = task_workspace_panel_heights(height);
             assert_eq!(panels.iter().sum::<u16>(), height);
-            assert!(panels[3] >= 4);
             let area = MouseRect {
                 x: 0,
                 y: 2,

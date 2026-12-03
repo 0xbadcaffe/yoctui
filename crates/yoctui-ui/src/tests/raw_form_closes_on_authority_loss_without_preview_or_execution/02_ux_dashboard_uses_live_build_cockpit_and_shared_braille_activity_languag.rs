@@ -16,7 +16,7 @@ fn ux_dashboard_uses_live_build_cockpit_and_shared_braille_activity_language() {
         "do_compile",
         "Log Viewer",
         "Job History",
-        "Resource Telemetry",
+        "CPU 42%",
         "Inspector: Task",
     ] {
         assert!(output.contains(anchor), "missing {anchor}: {output}");
@@ -43,7 +43,7 @@ fn ux_progress_production_renderer_keeps_exact_and_unknown_progress_honest() {
 
     let determinate = rendered_text(&app, 160, 50);
     assert!(determinate.contains("Overall  30%  3/10"), "{determinate}");
-    assert!(determinate.contains("CPU Usage"), "{determinate}");
+    assert!(determinate.contains("CPU 72%"), "{determinate}");
     assert!(determinate.contains("72%"), "{determinate}");
     assert!(!determinate.contains("Sstate 0%"), "{determinate}");
 

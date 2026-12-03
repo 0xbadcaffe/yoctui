@@ -248,17 +248,24 @@ pub(crate) fn dashboard(frame: &mut Frame, app: &App, area: Rect, now: SystemTim
         let rows = Layout::vertical([
             Constraint::Length(9),
             Constraint::Min(8),
-            Constraint::Length(8),
+            Constraint::Length(5),
             Constraint::Length(7),
         ])
         .split(area);
         render_dashboard_build(frame, app, projection, rows[0], now);
         render_dashboard_recent_builds(frame, app, rows[1], now);
-        render_dashboard_telemetry(frame, app, rows[2]);
+        render_dashboard_cache(frame, app, rows[2]);
         render_dashboard_quick_actions(frame, app, rows[3]);
         return;
     }
-    let rows = Layout::vertical([Constraint::Min(1), Constraint::Length(4)]).split(area);
-    render_dashboard_compact(frame, app, &center, rows[0], now);
-    render_compact_telemetry_strip(frame, app, rows[1]);
+    render_dashboard_compact(frame, app, &center, area, now);
+}
+
+pub(crate) fn render_dashboard_cache(frame: &mut Frame, app: &App, area: Rect) {
+    let title = if app.is_offline() { "Build cache · last observed" } else { "Build cache" };
+    frame.render_widget(
+        Paragraph::new(app.cache_status_lines().map(Line::from).to_vec())
+            .block(pane_block(app, title, false)),
+        area,
+    );
 }

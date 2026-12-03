@@ -20,35 +20,23 @@ fn dashboard_concept_has_distinct_regions_and_resizes_without_mutation() {
         };
         assert!(region_text(nav, 5, work, 9).contains("Build Overview"));
         assert!(region_text(nav, 14, work, height - 35).contains("Recent Builds"));
-        let telemetry = region_text(nav, height - 18, work, 8);
-        assert!(telemetry.contains("Resource Telemetry"));
-        assert!(telemetry.contains("4 cores"));
-        assert!(telemetry.contains("6.7/16.0 GiB"));
-        assert!(telemetry.contains("55.5 GiB free"));
-        assert!(
-            !telemetry.contains('⣿'),
-            "Dashboard reuses the Tasks segmented bars rather than dotted arcs"
-        );
+        assert!(region_text(nav, height - 15, work, 5).contains("Build cache"));
+        let footer = region_text(0, height - 3, width, 1);
+        for metric in ["CPU 18%", "RAM 42%", "RX", "TX", "⣿", "⠂"] {
+            assert!(footer.contains(metric), "{footer}");
+        }
         assert!(region_text(nav, height - 10, work, 7).contains("Quick Actions"));
         assert!(
             region_text(nav + work, 5, width - nav - work, height - 8)
                 .contains("Project Inspector")
         );
-        assert!(!buffer.content.iter().any(|cell| {
-            cell.symbol()
-                .chars()
-                .any(|ch| ('\u{2801}'..='\u{28ff}').contains(&ch))
-        }));
-        for percent in ["18%", "42%", "63%"] {
-            assert!(telemetry.contains(percent));
-        }
         assert_eq!(app.screen, Screen::Dashboard);
     }
     let mut empty = App::new(16, 4096);
     empty.focus = FocusTarget::Workspace;
     let unavailable = rendered_text_at(&empty, 160, 50, literal_now());
     assert!(unavailable.contains("unavailable"));
-    assert!(!unavailable.contains("CPU Usage 0%"));
+    assert!(!unavailable.contains("CPU 0%"));
     empty.preferences.symbols = SymbolPreference::Ascii;
     let ascii = rendered_text_at(&empty, 160, 50, literal_now());
     assert!(

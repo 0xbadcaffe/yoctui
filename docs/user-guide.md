@@ -269,7 +269,7 @@ completion; inspect status after an ambiguous connection failure before retrying
 
 | View | Purpose |
 | --- | --- |
-| Dashboard / History | State, telemetry, retained builds. |
+| Dashboard / History | Build status and retained builds. |
 | Tasks / Logs / Errors | Progress, output, exact diagnostic context. |
 | Layers / Recipes / Devtool | Source browsing, editing, recipe-scoped work. |
 | Configuration / BBMASK | Values, provenance, reviewed supported edits. |
