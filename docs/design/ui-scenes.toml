@@ -11,13 +11,13 @@ workspace = "Dashboard"
 state = "daemon current; BitBake idle"
 real_yoctui_golden = "crates/yoctui-ui/tests/golden/concept-idle-dashboard-160x50.cells"
 real_yoctui_capture = "crates/yoctui-ui/tests/golden/concept-idle-dashboard-160x50.txt"
-real_yoctui_anchors = ["Build Overview", "build not started · 0%", "Job History", "Resource Telemetry", "Daemon Status : Connected", "Local 19:28"]
+real_yoctui_anchors = ["Build Overview", "build not started · 0%", "Job History", "Build cache", "CPU 18%", "RAM 42%", "Daemon Status : Connected", "Local 19:28"]
 required_features = [
   { id = "next-action", description = "Capability-aware next action", fixture_anchors = ["Next Action", "Build image [Alt+b]"] },
   { id = "persistent-shell", description = "Persistent shell and idle lifecycle", fixture_anchors = ["Build Overview", "Daemon Status : Connected"] },
   { id = "build-cockpit", description = "Idle build overview and explicit current task", fixture_anchors = ["build not started · 0%", "Current Task  : none"] },
   { id = "job-history", description = "Recent and active daemon-owned work", fixture_anchors = ["Job History", "Succeeded"] },
-  { id = "resource-state", description = "Typed telemetry and unavailable cache state", fixture_anchors = ["Resource Telemetry", "CPU Usage", "18%"] },
+  { id = "resource-state", description = "Shared resource footer and cache state", fixture_anchors = ["Build cache", "CPU 18%", "RAM 42%", "RX n/a", "TX n/a"] },
   { id = "discoverability", description = "Navigator and application-menu routes remain visible", fixture_anchors = ["Enter open", "F12 Menu"] },
 ]
 raster_evidence = { status = "verified", artifact = "docs/media/screenshots/07-idle-dashboard.png", sha256 = "d56f443c8c7cb8204553984fa87f549ed64c87f5bf2d4e9baf5b6ac0394aa42d", source = "crates/yoctui-ui/tests/golden/concept-idle-dashboard-160x50.cells", source_sha256 = "18f60ae20f940493b1b1bbacea9058952a07be734fd0f3cfc908cf46cf329c3c", provenance = "docs/design/screenshots/manifest.toml", renderer = "yoctui-cairo-cell-raster-v4" }
