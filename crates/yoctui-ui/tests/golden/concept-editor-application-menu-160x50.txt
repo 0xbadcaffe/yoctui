@@ -1,8 +1,8 @@
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│yoctui v0.1.372 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                  D:✓ Connected/Local • Local 19:28 • BB:– Exited│
-│Daemon health: ✓ Connected/Local · BitBake: – Exited                                                                                                          │
+│yoctui v0.1.373 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                  D:✓ Connected/Local • Local 19:28 • BB:– Exited│
+│Daemon health: ✓ Connected/Local · BitBake: – Exited                             CPU 18% ⣿⡇⠂⠂⠂⠂  RAM 42% ⣿⣿⡇⠂⠂  RX n/a                  TX n/a                │
 │Workspace: /workspace/yocto  |  Build: core-image-minimal  |  Task: 0 / —  |  Elapsed: --:--:--  |  Workers: 0                                                │
-└──────────────────────────────────────────────────────────────────────────────── CPU 18% ⣿⡇⠂⠂⠂⠂  RAM 42% ⣿⣿⡇⠂⠂  RX n/a                  TX n/a                ┘
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ┌Navigator───────────┐┌Recipe editor: bash─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
 │▾ OVERVIEW          ││┌Files 1/2─────────────┐┌▶ bash_5.2.bb — BitBake · INSERT · modified · Ln 10 Col 1───────────────────┐┌Recipe Inspector────────────────┐│
 │  ▱ Dashboard       │││▶ bash_5.2.bb         ││ 1 │ SUMMARY = "GNU Bourne Again Shell"                                     ││Recipe                          ││

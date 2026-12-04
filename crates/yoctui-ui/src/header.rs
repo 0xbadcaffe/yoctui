@@ -278,7 +278,37 @@ pub(crate) fn workbench_header(frame: &mut Frame, app: &App, area: Rect, now: Sy
         primary_columns[1],
     );
 
-    render_header_status(frame, app, header_rows[1], &palette);
+    let status_row = header_rows[1];
+    let status = header_status_line(app, &palette);
+    let status_width = u16::try_from(status.width()).unwrap_or(u16::MAX);
+    let meter_width = status_row
+        .width
+        .saturating_sub(status_width.saturating_add(1))
+        .min(78);
+    let meters = Rect::new(
+        status_row.right() - meter_width,
+        status_row.y,
+        meter_width,
+        1,
+    );
+    let mut status_area = status_row;
+    if render_resource_meters(frame, app, meters) {
+        status_area.width -= meter_width;
+    } else {
+        // A long status can use the full row, with the meters below the context.
+        let meter_width = inner.width.min(78);
+        let meters = Rect::new(inner.right() - meter_width, inner.bottom(), meter_width, 1);
+        frame.render_widget(Clear, meters);
+        frame.render_widget(Block::default().style(palette.base()), meters);
+        render_resource_meters(frame, app, meters);
+    }
+    frame.render_widget(
+        Paragraph::new(Line::from(fit_header_spans(
+            status.spans,
+            status_area.width,
+        ))),
+        status_area,
+    );
     let workspace = app
         .workspace
         .source_dir
@@ -305,12 +335,6 @@ pub(crate) fn workbench_header(frame: &mut Frame, app: &App, area: Rect, now: Sy
         Paragraph::new(bounded_cell_text(&context, header_rows[2].width)),
         header_rows[2],
     );
-
-    let meter_width = inner.width.min(78);
-    let meters = Rect::new(inner.right() - meter_width, inner.bottom(), meter_width, 1);
-    frame.render_widget(Clear, meters);
-    frame.render_widget(Block::default().style(palette.base()), meters);
-    render_resource_meters(frame, app, meters);
 }
 
 pub(crate) fn clock_text(now: SystemTime) -> String {
@@ -355,17 +379,11 @@ pub(crate) fn local_clock_text(now: SystemTime) -> String {
     format!("{:02}:{:02}", local.tm_hour, local.tm_min)
 }
 
-fn render_header_status(frame: &mut Frame, app: &App, area: Rect, palette: &ThemePalette) {
-    if area.is_empty() {
-        return;
-    }
+fn header_status_line(app: &App, palette: &ThemePalette) -> Line<'static> {
     if let Some(status) = app.transient_status() {
         let tone = transient_status_tone(status.kind);
         let style = status_tone_style(palette, tone).add_modifier(Modifier::BOLD);
-        let text = bounded_status_line(
-            status.text.split_whitespace().collect::<Vec<_>>().join(" "),
-            area.width.saturating_sub(2),
-        );
+        let text = status.text.split_whitespace().collect::<Vec<_>>().join(" ");
         let spans = match status.kind {
             TransientStatusKind::Activity => vec![Span::styled(
                 format!("{} {text}", task_activity(app, None)),
@@ -376,8 +394,7 @@ fn render_header_status(frame: &mut Frame, app: &App, area: Rect, palette: &Them
             }
             _ => vec![status_label(tone, text, style)],
         };
-        frame.render_widget(Paragraph::new(Line::from(spans)), area);
-        return;
+        return Line::from(spans);
     }
 
     let metadata_label = match app.daemon.metadata {
@@ -387,17 +404,15 @@ fn render_header_status(frame: &mut Frame, app: &App, area: Rect, palette: &Them
     };
     if let Some(label) = metadata_label {
         let line = format!("{} Daemon connected · {label}", task_activity(app, None));
-        frame.render_widget(
-            Paragraph::new(bounded_cell_text(&line, area.width))
-                .style(palette.role(palette.informational, Modifier::BOLD)),
-            area,
-        );
-        return;
+        return Line::from(Span::styled(
+            line,
+            palette.role(palette.informational, Modifier::BOLD),
+        ));
     }
 
     let daemon_tone = daemon_status_tone(app.daemon.status);
     let (bitbake, bitbake_tone) = header_bitbake_status(app);
-    let spans = vec![
+    Line::from(vec![
         Span::styled(
             "Daemon health: ",
             palette.role(palette.heading, Modifier::BOLD),
@@ -416,8 +431,7 @@ fn render_header_status(frame: &mut Frame, app: &App, area: Rect, palette: &Them
             bitbake,
             status_tone_style(palette, bitbake_tone).add_modifier(Modifier::BOLD),
         ),
-    ];
-    frame.render_widget(Paragraph::new(Line::from(spans)), area);
+    ])
 }
 
 include!("header/footer.rs");

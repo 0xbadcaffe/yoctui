@@ -1,4 +1,4 @@
-pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) {
+pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) -> bool {
     let telemetry = &app.host_telemetry;
     let history = &app.host_telemetry_history;
     let palette = ThemePalette::for_app(app);
@@ -23,28 +23,17 @@ pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) {
         .max()
         .unwrap_or(1)
         .max(1);
-    let columns = Layout::horizontal([
-        Constraint::Ratio(2, 10),
-        Constraint::Ratio(2, 10),
-        Constraint::Ratio(3, 10),
-        Constraint::Ratio(3, 10),
-    ])
-    .split(area);
     let styles = palette.widget_styles();
     let unicode = app.preferences.symbols == SymbolPreference::Unicode;
     let [receive_text, transmit_text] = [receive, transmit]
         .map(|value| value.map_or_else(|| "n/a".into(), crate::telemetry_gauges::format_rate));
-    let network_bar_width = columns[2]
-        .width
-        .min(columns[3].width)
-        .saturating_sub(6 + receive_text.len().max(transmit_text.len()) as u16);
     let percent = |value: Option<u8>, warning| {
         value.map_or_else(
             || "n/a".into(),
             |value| format!("{value}%{}", if value >= warning { " !" } else { "" }),
         )
     };
-    for (index, (label, reading, value, ceiling, style)) in [
+    let meters = [
         (
             "CPU",
             percent(cpu, RESOURCE_WARNING_PERCENT),
@@ -73,10 +62,41 @@ pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) {
             network_peak,
             styles.role(yoctui_model::WidgetRole::NetworkTx),
         ),
-    ]
-    .into_iter()
-    .enumerate()
+    ];
+    let text_widths = meters
+        .each_ref()
+        .map(|(label, reading, ..)| (2 + label.len() + reading.len()) as u16);
+    // Keep measured utilization bars legible at two cells, plus their spacing.
+    let mut minimum_widths = text_widths;
+    minimum_widths[0] += 4 * u16::from(cpu.is_some());
+    minimum_widths[1] += 4 * u16::from(ram.is_some());
+    let Some(extra) = area.width.checked_sub(minimum_widths.iter().sum()) else {
+        return false;
+    };
+    let mut columns = Layout::horizontal([
+        Constraint::Ratio(2, 10),
+        Constraint::Ratio(2, 10),
+        Constraint::Ratio(3, 10),
+        Constraint::Ratio(3, 10),
+    ])
+    .split(area);
+    if columns
+        .iter()
+        .zip(minimum_widths)
+        .any(|(column, width)| column.width < width)
     {
+        columns = Layout::horizontal(std::array::from_fn::<_, 4, _>(|index| {
+            Constraint::Length(
+                minimum_widths[index] + extra / 4 + u16::from(index < (extra % 4).into()),
+            )
+        }))
+        .split(area);
+    }
+    let network_bar_width = columns[2]
+        .width
+        .saturating_sub(text_widths[2] + 1)
+        .min(columns[3].width.saturating_sub(text_widths[3] + 1));
+    for (index, (label, reading, value, ceiling, style)) in meters.into_iter().enumerate() {
         let text = format!(" {label} {reading}");
         let bar_width = if index >= 2 {
             network_bar_width
@@ -114,4 +134,5 @@ pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) {
         }
         frame.render_widget(Line::from(spans), columns[index]);
     }
+    true
 }

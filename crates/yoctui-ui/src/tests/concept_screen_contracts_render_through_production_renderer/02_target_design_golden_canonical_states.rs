@@ -263,7 +263,7 @@ fn literal_cockpit_uses_reference_tiers_and_typed_history() {
     assert!(row(5 + table).contains("Log Viewer"));
     assert!(row(5 + table + log).contains("Job History"));
     assert_eq!(buffer[(26, 5 + table + log + history - 1)].symbol(), "└");
-    let meters = row(4);
+    let meters = row(2);
     for metric in ["CPU", "RAM", "RX", "TX"] {
         assert!(meters.contains(metric), "{meters}");
     }

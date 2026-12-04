@@ -1,8 +1,8 @@
 ┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│yoctui v0.1.372 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                  D:✓ Connected/Local • Local 19:28 • BB:– Exited│
-│Daemon health: ✓ Connected/Local · BitBake: – Exited                                                                                                          │
+│yoctui v0.1.373 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                  D:✓ Connected/Local • Local 19:28 • BB:– Exited│
+│Daemon health: ✓ Connected/Local · BitBake: – Exited                             CPU 18% ⣿⡇⠂⠂⠂⠂  RAM 42% ⣿⣿⡇⠂⠂  RX n/a                  TX n/a                │
 │Workspace: /workspace/yocto  |  Build: core-image-minimal  |  Task: 0 / —  |  Elapsed: --:--:--  |  Workers: 0                                                │
-└──────────────────────────────────────────────────────────────────────────────── CPU 18% ⣿⡇⠂⠂⠂⠂  RAM 42% ⣿⣿⡇⠂⠂  RX n/a                  TX n/a                ┘
+└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
 ┌Navigator────────────────┐┌Images · Rootfs composition──────────────────────────────────────────────────────────┐┌Inspector: Artifact─────────────────────────┐
 │▾ OVERVIEW               ││ 1 Artifacts  │  2 Packages  │  3 Files  │  4 systemd  │  5 D-Bus  │  6 udev         ││▾ PRIMARY FACTS                             │
 │  ▱ Dashboard            ││┌Rootfs packages · installed bytes────────────┐┌Exact composition table · 126400000 ┐││Rootfs composition                          │
