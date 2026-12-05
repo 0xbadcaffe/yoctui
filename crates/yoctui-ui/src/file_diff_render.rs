@@ -29,11 +29,9 @@ pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
         "Mark one file per side with Space, then F5 to compare".into()
     };
     frame.render_widget(
-        Paragraph::new(status).style(palette.base()).block(
-            Block::default()
-                .title("Diff tool · read-only")
-                .borders(Borders::ALL),
-        ),
+        Paragraph::new(status)
+            .style(palette.base())
+            .block(pane_frame(app, false).title("Diff tool · read-only")),
         regions[0],
     );
     let panes = Layout::horizontal([Constraint::Length(area.width / 2), Constraint::Min(0)])

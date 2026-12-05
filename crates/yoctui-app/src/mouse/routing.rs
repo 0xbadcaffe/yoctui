@@ -100,6 +100,9 @@ pub fn mouse_action_for_app(
         return matches!(mouse.kind, MouseKind::Down).then_some(Action::Focus(FocusTarget::Dialog));
     }
     let shell = workbench_shell(app, terminal_width, terminal_height)?;
+    if let Some(action) = workbench_tab_click(app, mouse, terminal_width) {
+        return Some(action);
+    }
     let region = workbench_mouse_region(mouse, app, shell)?;
     if !yoctui_model::focus_target_is_relevant(app, region.target) {
         return None;

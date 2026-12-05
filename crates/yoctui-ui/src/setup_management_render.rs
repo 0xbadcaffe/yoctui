@@ -3,8 +3,7 @@ use yoctui_model::{SetupOperation, SetupOperationDialog};
 
 pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
     let state = &app.bitbake_setup.management;
-    let block = Block::default()
-        .borders(Borders::ALL)
+    let block = pane_frame(app, false)
         .title("Build environment · 3 Fragments / setup details")
         .style(ThemePalette::for_app(app).base());
     let inner = block.inner(area);

@@ -116,9 +116,8 @@ pub(crate) fn build_environment_workspace(frame: &mut Frame, app: &App, area: Re
     frame.render_widget(
         Paragraph::new(text)
             .block(
-                Block::default()
+                pane_frame(app, false)
                     .title("Build environment")
-                    .borders(Borders::ALL)
                     .style(ThemePalette::for_app(app).base()),
             )
             .wrap(Wrap { trim: true }),
@@ -261,16 +260,12 @@ pub(crate) fn build_history(frame: &mut Frame, app: &App, area: Rect, now: Syste
                 Row::new(columns.iter().map(|column| column.header()))
                     .style(Style::default().add_modifier(Modifier::BOLD)),
             )
-            .block(
-                Block::default()
-                    .title(format!(
-                        "Job History / Build history · {} · {} retained · {} jobs pinned",
-                        job_summary_label(app, chunks[0].width),
-                        history.len(),
-                        active
-                    ))
-                    .borders(Borders::ALL),
-            ),
+            .block(pane_frame(app, false).title(format!(
+                "Job History / Build history · {} · {} retained · {} jobs pinned",
+                job_summary_label(app, chunks[0].width),
+                history.len(),
+                active
+            ))),
         chunks[0],
     );
     let detail = selected.map_or_else(
@@ -279,11 +274,7 @@ pub(crate) fn build_history(frame: &mut Frame, app: &App, area: Rect, now: Syste
     );
     frame.render_widget(
         Paragraph::new(detail)
-            .block(
-                Block::default()
-                    .title("Selected job detail")
-                    .borders(Borders::ALL),
-            )
+            .block(pane_frame(app, false).title("Selected job detail"))
             .wrap(Wrap { trim: false }),
         chunks[1],
     );

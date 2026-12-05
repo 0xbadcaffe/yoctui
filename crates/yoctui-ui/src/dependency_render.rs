@@ -219,9 +219,8 @@ pub(crate) fn dependencies(frame: &mut Frame, app: &App, area: Rect) {
                     "Dependency graph is not loaded.\n\nPress r to choose a recipe, or use F12 > Actions.",
                 )
                 .block(
-                    Block::default()
-                        .title("Dependency graph · not loaded")
-                        .borders(Borders::ALL),
+                    pane_frame(app, false)
+                        .title("Dependency graph · not loaded"),
                 )
                 .wrap(Wrap { trim: false }),
                 area,
@@ -234,11 +233,7 @@ pub(crate) fn dependencies(frame: &mut Frame, app: &App, area: Rect) {
                     "Loading authoritative dependency graph for {}…\n\nStale rows are hidden.",
                     dependency_identity_text(root)
                 ))
-                .block(
-                    Block::default()
-                        .title("Dependency graph · loading")
-                        .borders(Borders::ALL),
-                )
+                .block(pane_frame(app, false).title("Dependency graph · loading"))
                 .wrap(Wrap { trim: false }),
                 area,
             );
@@ -250,11 +245,7 @@ pub(crate) fn dependencies(frame: &mut Frame, app: &App, area: Rect) {
                     "Root: {}\n\nNo dependency edges reported.",
                     dependency_identity_text(root)
                 ))
-                .block(
-                    Block::default()
-                        .title("Dependency graph · available-empty")
-                        .borders(Borders::ALL),
-                )
+                .block(pane_frame(app, false).title("Dependency graph · available-empty"))
                 .wrap(Wrap { trim: false }),
                 area,
             );
@@ -266,11 +257,7 @@ pub(crate) fn dependencies(frame: &mut Frame, app: &App, area: Rect) {
                     "Root: {}\n\n{message}\n\nNo stale graph is presented as current.",
                     dependency_identity_text(root)
                 ))
-                .block(
-                    Block::default()
-                        .title("Dependency graph · failed")
-                        .borders(Borders::ALL),
-                )
+                .block(pane_frame(app, false).title("Dependency graph · failed"))
                 .wrap(Wrap { trim: false }),
                 area,
             );
@@ -424,11 +411,7 @@ pub(crate) fn layer_relationships(frame: &mut Frame, app: &App, area: Rect) {
     );
     frame.render_widget(
         Paragraph::new(text)
-            .block(
-                Block::default()
-                    .title("Layer relationships (server supplied)")
-                    .borders(Borders::ALL),
-            )
+            .block(pane_frame(app, false).title("Layer relationships (server supplied)"))
             .wrap(Wrap { trim: false }),
         area,
     );

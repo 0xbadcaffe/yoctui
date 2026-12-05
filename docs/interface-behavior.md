@@ -5,7 +5,7 @@ this guide defines shared behavior.
 
 ## Layout and focus
 
-The first header row shows project, machine, daemon connection, and local time.
+The header puts project, machine, daemon connection, and local time below the tab strip.
 The next row pairs BitBake activity with resource meters. The last row groups
 the build target with task count, elapsed time, and workers, and shows the
 workspace path when there is room.
@@ -16,6 +16,10 @@ status. Narrow terminals use a pane switcher. Open Help for full workspace
 identity and Git status. Terminal consoles label writer and read-only states,
 and Ctrl+B exposes terminal prefix commands. Inspector defaults off: Alt+i toggles
 this session; Preferences saves startup visibility. Hidden panes cannot take focus.
+
+At 100 columns and above, the header has clickable Dashboard, Tasks, Logs,
+Errors, History, and Recipes tabs. The Tasks and Errors tabs show current counts
+when they are nonzero. The header shows the current workspace name on narrow terminals.
 
 One pane/dialog/editor/terminal owns input. Tab visits visible targets; Esc closes
 the innermost owner. Stable IDs preserve selection through refresh/filter/resize;
@@ -53,6 +57,8 @@ Progress uses aggregates and observed timing; unknown totals/durations stay abse
 The Tasks table uses BitBake's reported percentages for individual tasks. When a
 running task reports no percentage, the Progress column shows elapsed time if
 the Time column is hidden, or indicates that no percentage was reported.
+Tasks gives the table the full workspace width until the workspace can fit
+both the table and a log preview. The history stays below them when space allows.
 Build success cannot turn Lost tasks into successes. Log navigation pauses follow;
 loss/truncation is independent of outcome. Dialogs trap input; confirmation
 revalidates authority. Editors provide modes/search/undo/diff/conflict-checked saves;

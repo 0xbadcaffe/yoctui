@@ -383,7 +383,8 @@ fn workbench_responsive_keeps_semantics_in_every_theme_and_no_color() {
         let output = rendered_text(&app, 160, 36);
         assert!(output.contains("▶ Running"), "{theme:?}: {output}");
         assert!(output.contains("50%"), "{theme:?}: {output}");
-        assert!(output.contains("▾ Tasks"), "{theme:?}: {output}");
+        assert!(output.contains("Tasks: not selected · All"), "{theme:?}: {output}");
+        assert!(output.contains(" Tasks 1 "), "{theme:?}: {output}");
     }
 
     app.color_enabled = false;

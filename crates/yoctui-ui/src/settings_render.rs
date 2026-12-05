@@ -16,11 +16,9 @@ pub(crate) fn settings_workspace(frame: &mut Frame, app: &App, area: Rect) {
             ThemePalette::for_app(app).base()
         };
         frame.render_widget(
-            Paragraph::new(command.as_str()).style(style).block(
-                Block::default()
-                    .title("Editor command")
-                    .borders(Borders::ALL),
-            ),
+            Paragraph::new(command.as_str())
+                .style(style)
+                .block(pane_frame(app, false).title("Editor command")),
             chunks[1],
         );
         frame.render_widget(Paragraph::new(format!("Enter save · Esc cancel · Ctrl+u clear · Ctrl+v paste\nTab placement: {}\nCommands are executed as arguments, never through a shell.\n{}", if app.editor_settings.embedded { "Embedded Yoctui terminal" } else { "Full-screen current terminal" }, app.editor_settings.error.as_deref().unwrap_or("Your current choice is unchanged until saved."))).wrap(Wrap { trim: false }), chunks[2]);
@@ -68,15 +66,11 @@ pub(crate) fn settings_workspace(frame: &mut Frame, app: &App, area: Rect) {
             widths,
         )
         .header(Row::new(header).style(Style::default().add_modifier(Modifier::BOLD)))
-        .block(
-            Block::default()
-                .title(if app.settings_dirty {
-                    "Preferences (not saved)"
-                } else {
-                    "Preferences"
-                })
-                .borders(Borders::ALL),
-        ),
+        .block(pane_frame(app, false).title(if app.settings_dirty {
+            "Preferences (not saved)"
+        } else {
+            "Preferences"
+        })),
         chunks[0],
     );
     let selected_detail = rows
@@ -99,7 +93,7 @@ pub(crate) fn settings_workspace(frame: &mut Frame, app: &App, area: Rect) {
         Paragraph::new(format!(
             "{selected_detail}\n↑/↓ select  ←/→ or Enter change/open\nBackspace reset selected  Alt+r reset all  r retry\n{status}"
         ))
-        .block(Block::default().title("Preferences controls").borders(Borders::ALL)
+        .block(pane_frame(app, false).title("Preferences controls")
             .style(ThemePalette::for_app(app).base()))
         .wrap(Wrap { trim: true }),
         chunks[1],
@@ -189,11 +183,7 @@ pub(crate) fn keymap_preferences_overlay(frame: &mut Frame, app: &App, area: Rec
             Row::new(["Action", "Scope", "Effective binding", "State"])
                 .style(palette.role(palette.accent, Modifier::BOLD)),
         )
-        .block(
-            Block::default()
-                .title("Effective keymap")
-                .borders(Borders::ALL),
-        ),
+        .block(pane_frame(app, false).title("Effective keymap")),
         chunks[1],
     );
 
@@ -228,11 +218,7 @@ pub(crate) fn keymap_preferences_overlay(frame: &mut Frame, app: &App, area: Rec
             Line::styled(status, status_style),
         ])
         .style(palette.base())
-        .block(
-            Block::default()
-                .title("Selected binding")
-                .borders(Borders::ALL),
-        )
+        .block(pane_frame(app, false).title("Selected binding"))
         .wrap(Wrap { trim: true }),
         chunks[2],
     );
@@ -324,11 +310,7 @@ pub(crate) fn onboarding_overlay(frame: &mut Frame, app: &App, area: Rect) {
             Row::new(["Workflow step", "State", "Authoritative destination"])
                 .style(palette.role(palette.heading, Modifier::BOLD)),
         )
-        .block(
-            Block::default()
-                .title("Six-step workbench path")
-                .borders(Borders::ALL),
-        ),
+        .block(pane_frame(app, false).title("Six-step workbench path")),
         regions[1],
     );
 
@@ -348,11 +330,7 @@ pub(crate) fn onboarding_overlay(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Paragraph::new(detail)
             .style(palette.base())
-            .block(
-                Block::default()
-                    .title("Selected step")
-                    .borders(Borders::ALL),
-            )
+            .block(pane_frame(app, false).title("Selected step"))
             .wrap(Wrap { trim: true }),
         regions[2],
     );

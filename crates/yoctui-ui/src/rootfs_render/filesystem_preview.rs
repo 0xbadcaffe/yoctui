@@ -7,7 +7,7 @@ pub(crate) fn render_rootfs_filesystem_preview(
     let Some(tree) = composition.filesystem_tree() else {
         frame.render_widget(
             Paragraph::new("Filesystem tree unavailable · use Tab for authority details")
-                .block(Block::bordered().title("Filesystem drill-down")),
+                .block(pane_frame(app, false).title("Filesystem drill-down")),
             area,
         );
         return;
@@ -66,7 +66,7 @@ pub(crate) fn render_rootfs_filesystem_preview(
             Row::new(["Logical path", "Kind", "Exact B", "Package"])
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
-        .block(Block::bordered().title(format!(
+        .block(pane_frame(app, false).title(format!(
             "Filesystem tree: {state} · {position} · Tab drill-down"
         ))),
         area,
@@ -200,7 +200,7 @@ pub(crate) fn render_rootfs_package_table(
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
         .block(
-            Block::bordered()
+            pane_frame(app, false)
                 .title(format!(
                     "Packages in {} · {}/{} · Other membership",
                     rootfs_group_label(&group.identity),

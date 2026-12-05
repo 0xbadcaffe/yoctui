@@ -10,12 +10,14 @@ pub(super) fn workspace(
     now: SystemTime,
     task_rows: Option<&[TaskRowRef<'_>]>,
 ) {
+    let palette = ThemePalette::for_app(app);
+    frame.render_widget(Block::default().style(palette.surface()), area);
     let area = if let Some(notice) = app.offline_notice() {
         let rows = Layout::vertical([Constraint::Length(2), Constraint::Min(0)]).split(area);
         frame.render_widget(
             Paragraph::new(notice)
                 .wrap(Wrap { trim: true })
-                .style(Style::default().fg(ThemePalette::for_app(app).warning)),
+                .style(palette.title_strip().fg(palette.warning)),
             rows[0],
         );
         rows[1]

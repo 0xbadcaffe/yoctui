@@ -3,9 +3,8 @@ pub(crate) fn render_expanded_telemetry(frame: &mut Frame, app: &App, area: Rect
         return;
     }
     let palette = ThemePalette::for_app(app);
-    let block = Block::default()
+    let block = pane_frame(app, false)
         .title("Telemetry charts · latest 60 valid samples · missing samples are not zero")
-        .borders(Borders::ALL)
         .style(palette.base());
     let inner = block.inner(area);
     frame.render_widget(block, area);

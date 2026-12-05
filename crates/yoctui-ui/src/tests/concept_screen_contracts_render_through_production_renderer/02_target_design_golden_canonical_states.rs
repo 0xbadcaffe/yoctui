@@ -152,14 +152,15 @@ fn literal_shell_uses_reference_geometry_palette_and_command_rail() {
         .unwrap();
     let buffer = terminal.backend().buffer();
     let symbol = |x, y| buffer[(x, y)].symbol();
+    let [navigator, workspace, _] = yoctui_app::workbench_pane_widths(&app, LITERAL_WIDTH, LITERAL_HEIGHT);
 
     assert_eq!(symbol(0, 0), "╭");
     assert_eq!(symbol(159, 0), "╮");
     assert_eq!(symbol(0, 5), "╭");
-    assert_eq!(symbol(25, 5), "╮");
-    assert_eq!(symbol(26, 5), "╭");
-    assert_eq!(symbol(114, 5), "╮");
-    assert_eq!(symbol(115, 5), "╭");
+    assert_eq!(symbol(navigator - 1, 5), "╮");
+    assert_eq!(symbol(navigator, 5), "╭");
+    assert_eq!(symbol(navigator + workspace - 1, 5), "╮");
+    assert_eq!(symbol(navigator + workspace, 5), "╭");
     assert_eq!(symbol(159, 5), "╮");
     assert_eq!(symbol(0, 47), "╰");
     assert_eq!(symbol(159, 47), "╯");
@@ -252,6 +253,8 @@ fn literal_cockpit_uses_reference_tiers_and_typed_history() {
         .draw(|frame| render_at(frame, &app, literal_now()))
         .unwrap();
     let buffer = terminal.backend().buffer();
+    let [navigator, workspace, _] = yoctui_app::workbench_pane_widths(&app, LITERAL_WIDTH, LITERAL_HEIGHT);
+    let inspector = navigator + workspace;
     let row = |y| {
         (0..LITERAL_WIDTH)
             .map(|x| buffer[(x, y)].symbol())
@@ -262,22 +265,22 @@ fn literal_cockpit_uses_reference_tiers_and_typed_history() {
     let [table, log, history] = yoctui_app::task_workspace_panel_heights(40);
     assert!(row(5 + table).contains("Log Viewer"));
     assert!(row(5 + table + log).contains("Job History"));
-    assert_eq!(buffer[(26, 5 + table + log + history - 1)].symbol(), "╰");
+    assert_eq!(buffer[(navigator, 5 + table + log + history - 1)].symbol(), "╰");
     let meters = row(2);
     for metric in ["CPU", "RAM", "RX", "TX"] {
         assert!(meters.contains(metric), "{meters}");
     }
 
     assert!(row(5).contains("Inspector: Task"), "{}", row(5));
-    assert_eq!(buffer[(115, 14)].symbol(), "╰");
+    assert_eq!(buffer[(inspector, 14)].symbol(), "╰");
     assert!(row(15).contains("Secondary facts"), "{}", row(15));
-    assert_eq!(buffer[(115, 24)].symbol(), "╰");
+    assert_eq!(buffer[(inspector, 24)].symbol(), "╰");
     assert!(row(25).contains("Recent Log (tail)"), "{}", row(25));
-    assert_eq!(buffer[(115, 30)].symbol(), "╰");
+    assert_eq!(buffer[(inspector, 30)].symbol(), "╰");
     assert!(row(31).contains("Actions"), "{}", row(31));
-    assert_eq!(buffer[(115, 38)].symbol(), "╰");
+    assert_eq!(buffer[(inspector, 38)].symbol(), "╰");
     assert!(row(39).contains("System Status"), "{}", row(39));
-    assert_eq!(buffer[(115, 44)].symbol(), "╰");
+    assert_eq!(buffer[(inspector, 44)].symbol(), "╰");
 
     let screen = (0..LITERAL_HEIGHT).map(row).collect::<String>();
     for expected in [

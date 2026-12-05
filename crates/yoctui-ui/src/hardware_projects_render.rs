@@ -25,11 +25,7 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
                 project.root.join(&state.relative).display(),
                 progress
             ))
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .title(format!(" {} · manual bring-up ", project.name)),
-            ),
+            .block(pane_frame(app, false).title(format!(" {} · manual bring-up ", project.name))),
             rows[0],
         );
         let gauge = Rect::new(
@@ -50,11 +46,7 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
             Paragraph::new(
                 "Persistent project folders · n New project · Enter open · p Document library",
             )
-            .block(
-                Block::default()
-                    .borders(Borders::ALL)
-                    .title(" Hardware · Projects "),
-            ),
+            .block(pane_frame(app, false).title(" Hardware · Projects ")),
             rows[0],
         );
     }
@@ -114,7 +106,7 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
         lines.insert(0, Line::from("Loading/saving Hardware project…"));
     }
     frame.render_widget(
-        Paragraph::new(lines).block(Block::default().borders(Borders::ALL).title(title)),
+        Paragraph::new(lines).block(pane_frame(app, false).title(title)),
         rows[1],
     );
     frame.render_widget(Paragraph::new(vec![
@@ -124,8 +116,7 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
     if let Some((directory, entries, selection)) = &state.import_browser {
         let popup = bounded_dialog_rect(area, 100, 22);
         frame.render_widget(Clear, popup);
-        let block = Block::default()
-            .borders(Borders::ALL)
+        let block = pane_frame(app, false)
             .title(" Import any file · Enter directory/copy · Backspace parent · Esc cancel ");
         let inner = block.inner(popup);
         frame.render_widget(block, popup);
@@ -234,8 +225,7 @@ fn render_form(frame: &mut Frame, app: &App, area: Rect, form: &HardwareProjectF
     frame.render_widget(Clear, popup);
     frame.render_widget(
         Paragraph::new(lines).wrap(Wrap { trim: false }).block(
-            Block::default()
-                .borders(Borders::ALL)
+            pane_frame(app, false)
                 .title(title)
                 .border_style(Style::default().fg(palette.focused_border)),
         ),

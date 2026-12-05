@@ -21,6 +21,8 @@ fn compact_resource_meters_mouse_geometry_excludes_logs_and_meters() {
             (80, 19),
             (86, 42),
             (116, 56),
+            (133, 42),
+            (160, 42),
         ] {
             let panels = task_workspace_panel_heights(height);
             assert_eq!(panels.iter().sum::<u16>(), height);
@@ -31,7 +33,13 @@ fn compact_resource_meters_mouse_geometry_excludes_logs_and_meters() {
                 height,
             };
             let summary = if screen == Screen::Dashboard { 4 } else { 2 };
-            let count = panels[0] - summary - 3;
+            let log_width = if screen == Screen::Tasks {
+                task_workspace_log_width(width, height)
+            } else {
+                0
+            };
+            let table_height = panels[0] + if log_width > 0 { panels[1] } else { 0 };
+            let count = table_height - summary - 3;
             let first = area.y + summary + 2;
             for offset in 0..count {
                 assert_eq!(
@@ -50,6 +58,23 @@ fn compact_resource_meters_mouse_geometry_excludes_logs_and_meters() {
                     })
                 );
             }
+            if log_width > 0 {
+                for column in [width - log_width - 1, width - log_width, width - 1] {
+                    assert_eq!(
+                        task_row_click(
+                            &app,
+                            area,
+                            MouseInput {
+                                kind: MouseKind::Down,
+                                column,
+                                row: first
+                            }
+                        ),
+                        None,
+                        "the gutter and log preview must not select a task",
+                    );
+                }
+            }
             for row in [first - 1, first + count, area.y + height - 2] {
                 assert_eq!(
                     task_row_click(
@@ -66,4 +91,29 @@ fn compact_resource_meters_mouse_geometry_excludes_logs_and_meters() {
             }
         }
     }
+    app.screen = Screen::Tasks;
+    app.require_daemon = true;
+    let area = MouseRect {
+        x: 0,
+        y: 5,
+        width: 160,
+        height: 28,
+    };
+    let click = |column, row| {
+        task_row_click(
+            &app,
+            area,
+            MouseInput {
+                kind: MouseKind::Down,
+                column,
+                row,
+            },
+        )
+    };
+    assert_eq!(click(1, 9), None, "the offline banner shifts the first row");
+    assert_eq!(
+        click(159, 11),
+        Some(Action::ScrollBuildTasks { delta: -6 }),
+        "the shorter offline workspace stacks the log below the table",
+    );
 }

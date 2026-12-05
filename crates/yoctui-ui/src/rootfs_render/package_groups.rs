@@ -110,7 +110,7 @@ pub(crate) fn rootfs_packages_workspace(frame: &mut Frame, app: &App, area: Rect
             .collect();
         frame.render_widget(
             PieChart::new(slices)
-                .block(Block::bordered().title(chart_title))
+                .block(pane_frame(app, false).title(chart_title))
                 .resolution(Resolution::Braille)
                 .show_percentages(false)
                 .show_legend(false),
@@ -183,7 +183,7 @@ pub(crate) fn render_rootfs_exact_group_table(
             Row::new(["Category", "Pkgs", "Exact bytes", "%"])
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
-        .block(Block::bordered().title(format!("Exact composition table · {total} B"))),
+        .block(pane_frame(app, false).title(format!("Exact composition table · {total} B"))),
         area,
     );
 }
@@ -258,7 +258,7 @@ pub(crate) fn render_rootfs_accessible_selection(
     ));
     frame.render_widget(
         Paragraph::new(lines)
-            .block(Block::bordered().title("Accessible package selection · j/k moves checked row")),
+            .block(pane_frame(app, false).title("Accessible package selection · j/k moves checked row")),
         area,
     );
 }

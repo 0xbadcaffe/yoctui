@@ -6,7 +6,7 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
     };
     let Some(tab) = s.tabs.get(s.tab) else {
         frame.render_widget(Paragraph::new("Open a file from the explorer.\n\nAlt+c Compile · Alt+b Build · Alt+d Modify\nAlt+g GDB · Alt+i SDK/toolchain\nAlt+w Show spaces/tabs · Alt+k Breakpoint\nCtrl+f Find · Ctrl+g Next · Alt+p Previous\nAlt+v Tab list · Alt+1..9 Select tab\nCtrl+w Close tab · Ctrl+s Save")
-            .block(Block::bordered().title("Editor")).wrap(Wrap { trim: false }), area);
+            .block(pane_frame(app, false).title("Editor")).wrap(Wrap { trim: false }), area);
         return;
     };
     let palette = ThemePalette::for_app(app);
@@ -23,7 +23,7 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
             if search.truncated { "+" } else { "" }
         )
     };
-    let block = Block::bordered()
+    let block = pane_frame(app, false)
         .title(format!(
             "{} · {language:?} · Ln {} Col {} · {}{find}{}",
             tab.path

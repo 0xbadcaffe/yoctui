@@ -12,7 +12,7 @@ pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Paragraph::new(format!("Next build: {profile}"))
             .wrap(Wrap { trim: false })
-            .block(Block::bordered().title("Build performance · opt-in profile"))
+            .block(pane_frame(app, false).title("Build performance · opt-in profile"))
             .style(palette.base()),
         regions[0],
     );
@@ -53,7 +53,7 @@ pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
         .collect();
     frame.render_widget(
         Paragraph::new(lines)
-            .block(Block::bordered().title(format!(
+            .block(pane_frame(app, false).title(format!(
                 "Report · {}–{} / {total} · ↑↓ scroll",
                 offset + 1,
                 (offset + visible).min(total)

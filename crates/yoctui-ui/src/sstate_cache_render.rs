@@ -11,7 +11,7 @@ pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Paragraph::new(app.sstate_cache_build_summary())
             .wrap(Wrap { trim: false })
-            .block(Block::bordered().title("Maintenance · Sstate cache performance")),
+            .block(pane_frame(app, false).title("Maintenance · Sstate cache performance")),
         regions[0],
     );
     let rows = app.sstate_cache_rows();
@@ -41,7 +41,7 @@ pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
         })
         .collect();
     frame.render_widget(
-        Paragraph::new(lines).block(Block::bordered().title(format!(
+        Paragraph::new(lines).block(pane_frame(app, false).title(format!(
             "Cache report · {}–{} / {total}",
             offset + 1,
             (offset + visible).min(total)
@@ -57,7 +57,7 @@ pub(crate) fn review(
     area: Rect,
 ) {
     let popup = bounded_dialog_rect(area, 100, 20);
-    let block = Block::bordered().title("Review sstate cache profile");
+    let block = pane_frame(app, false).title("Review sstate cache profile");
     let inner = block.inner(popup);
     let regions = Layout::vertical([Constraint::Min(0), Constraint::Length(2)]).split(inner);
     let rows = profile.review_rows(usize::from(regions[0].width));

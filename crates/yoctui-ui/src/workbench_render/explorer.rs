@@ -82,7 +82,7 @@ pub(super) fn files(frame: &mut Frame, app: &App, area: Rect) {
     };
     let title = format!("{label} {range}");
     frame.render_widget(
-        Paragraph::new(lines).block(Block::bordered().title(title)),
+        Paragraph::new(lines).block(pane_frame(app, false).title(title)),
         area,
     );
     if let Some(explorer) = explorer {

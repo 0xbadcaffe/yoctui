@@ -3,6 +3,7 @@ use super::*;
 
 include!("header/fitting.rs");
 include!("header/context.rs");
+include!("header/workspace_tabs.rs");
 
 pub(crate) fn daemon_status_label(status: yoctui_model::ClientReplicaStatus) -> &'static str {
     match status {
@@ -113,6 +114,14 @@ pub(crate) fn workbench_header(frame: &mut Frame, app: &App, area: Rect, now: Sy
     frame.render_widget(block, area);
     if inner.is_empty() {
         return;
+    }
+    if area.height >= 5 {
+        render_workspace_tabs(
+            frame,
+            app,
+            Rect::new(inner.x, area.y, inner.width, 1),
+            &palette,
+        );
     }
 
     let identity = Rect { height: 1, ..inner };

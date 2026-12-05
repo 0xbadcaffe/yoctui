@@ -4,8 +4,7 @@ use yoctui_model::BitBakeSetupWizard;
 
 pub(crate) fn catalogue(frame: &mut Frame, app: &App, area: Rect) {
     let state = &app.bitbake_setup;
-    let block = Block::default()
-        .borders(Borders::ALL)
+    let block = pane_frame(app, false)
         .title("Build environment · 2 Setups")
         .style(ThemePalette::for_app(app).base());
     let inner = block.inner(area);

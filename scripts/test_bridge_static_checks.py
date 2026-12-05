@@ -27,7 +27,7 @@ class BridgeStaticChecksTests(unittest.TestCase):
         source, paths = MODULE.assemble()
         expected = [ast.dump(node) for path in paths for node in ast.parse(path.read_text()).body]
         self.assertEqual([ast.dump(node) for node in ast.parse(source).body], expected)
-        self.assertEqual(len(paths), 11)
+        self.assertEqual(len(paths), 13)
 
     def test_type_projection_keeps_bound_signatures_and_bodies_exact(self):
         source, _ = MODULE.assemble()

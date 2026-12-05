@@ -51,3 +51,51 @@ fn concept_chrome_and_pane_mouse_boundaries_agree_across_resize() {
         }
     }
 }
+
+#[test]
+fn workbench_tabs_follow_the_header_cells_and_respect_modals() {
+    let mut app = yoctui_model::App::new(16, 4096);
+    let tabs = workbench_tabs(&app);
+    let mut column = 1;
+    for (screen, label) in tabs {
+        let click = MouseInput {
+            kind: MouseKind::Down,
+            column,
+            row: 0,
+        };
+        let expected = if screen == app.screen {
+            Action::Focus(FocusTarget::Workspace)
+        } else {
+            Action::Open(screen)
+        };
+        assert_eq!(mouse_action_for_app(click, &app, 160, 50), Some(expected));
+        assert_eq!(mouse_action_for_app(click, &app, 80, 24), None);
+        assert_eq!(
+            mouse_action_for_app(
+                MouseInput {
+                    column: column + label.len() as u16,
+                    ..click
+                },
+                &app,
+                160,
+                50
+            ),
+            None
+        );
+        column += label.len() as u16 + 1;
+    }
+    app.command_palette_open = true;
+    assert_eq!(
+        mouse_action_for_app(
+            MouseInput {
+                kind: MouseKind::Down,
+                column: 15,
+                row: 0
+            },
+            &app,
+            160,
+            50
+        ),
+        None
+    );
+}

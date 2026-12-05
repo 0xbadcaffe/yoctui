@@ -142,7 +142,7 @@ use palette_render::command_palette;
 
 mod terminal_workspace;
 use terminal_workspace::{
-    pane_block, pane_styles, pane_switcher, terminal_session_inspector_text,
+    pane_block, pane_frame, pane_styles, pane_switcher, terminal_session_inspector_text,
     terminal_sessions_workspace,
 };
 

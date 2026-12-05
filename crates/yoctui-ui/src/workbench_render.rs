@@ -66,7 +66,7 @@ pub(crate) fn workspace(frame: &mut Frame, app: &App, area: Rect) {
             ));
         }
         frame.render_widget(
-            Paragraph::new(rows).block(Block::bordered().title("Workbench · Sessions")),
+            Paragraph::new(rows).block(pane_frame(app, false).title("Workbench · Sessions")),
             area,
         );
         overlay(frame, app, area);
@@ -253,7 +253,7 @@ fn output(frame: &mut Frame, app: &App, area: Rect) {
     }
     frame.render_widget(
         Paragraph::new(lines)
-            .block(Block::bordered().title(title))
+            .block(pane_frame(app, false).title(title))
             .wrap(Wrap { trim: false }),
         area,
     );
@@ -289,7 +289,7 @@ fn overlay(frame: &mut Frame, app: &App, area: Rect) {
                 "{}▏\nEnter confirm · Ctrl+u clear · Esc cancel",
                 form.text
             ))
-            .block(Block::bordered().title(title)),
+            .block(pane_frame(app, false).title(title)),
             popup,
         );
     } else if let Some(selection) = app.workbench.menu {
@@ -312,7 +312,7 @@ fn overlay(frame: &mut Frame, app: &App, area: Rect) {
             .collect::<Vec<_>>();
         frame.render_widget(
             Paragraph::new(items)
-                .block(Block::bordered().title("Workbench · Devtool & workspace actions")),
+                .block(pane_frame(app, false).title("Workbench · Devtool & workspace actions")),
             popup,
         );
     }
@@ -331,7 +331,7 @@ fn folder_dialog(frame: &mut Frame, app: &App, area: Rect) {
     let palette = ThemePalette::for_app(app);
     frame.render_widget(Clear, popup);
     frame.render_widget(
-        Block::bordered().title("Add folder · browse filesystem"),
+        pane_frame(app, false).title("Add folder · browse filesystem"),
         popup,
     );
     if width < 4 || height < 6 {

@@ -41,8 +41,7 @@ fn render_library(frame: &mut Frame, app: &App, area: Rect) {
         .collect::<Vec<_>>();
     frame.render_widget(
         Paragraph::new(Line::from(categories)).block(
-            Block::default()
-                .borders(Borders::ALL)
+            pane_frame(app, false)
                 .title(" Hardware · document library ")
                 .border_style(Style::default().fg(palette.focused_border)),
         ),
@@ -96,8 +95,7 @@ fn render_library(frame: &mut Frame, app: &App, area: Rect) {
     };
     frame.render_widget(
         Paragraph::new(lines).block(
-            Block::default()
-                .borders(Borders::ALL)
+            pane_frame(app, false)
                 .title(format!(
                     " {} · {} document{} ",
                     app.hardware.category.label(),
@@ -142,8 +140,7 @@ fn render_browser(
             browser.category.label()
         ))
         .block(
-            Block::default()
-                .borders(Borders::ALL)
+            pane_frame(app, false)
                 .title(" Add hardware document ")
                 .border_style(Style::default().fg(palette.focused_border)),
         ),
@@ -199,8 +196,7 @@ fn render_browser(
     }
     frame.render_widget(
         Paragraph::new(lines).block(
-            Block::default()
-                .borders(Borders::ALL)
+            pane_frame(app, false)
                 .title(" Files ")
                 .border_style(Style::default().fg(palette.inactive_border)),
         ),
@@ -443,6 +439,6 @@ fn render_remove_confirmation(
     let popup = bounded_dialog_rect(area, 72, 7);
     frame.render_widget(Clear, popup);
     frame.render_widget(Paragraph::new(format!("Remove {} from the Hardware library?\n\nEnter/y confirm   Esc/n cancel\nThe source file will not be deleted.", document.name()))
-        .wrap(Wrap { trim: false }).block(Block::default().borders(Borders::ALL)
+        .wrap(Wrap { trim: false }).block(pane_frame(app, false)
         .title(" Confirm removal ").border_style(Style::default().fg(palette.warning))), popup);
 }

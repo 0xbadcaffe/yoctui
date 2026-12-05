@@ -18,7 +18,7 @@ pub(crate) fn errors(frame: &mut Frame, app: &App, area: Rect) {
             history.len(),
         ))
         .style(Style::default().add_modifier(Modifier::BOLD))
-        .block(Block::default().title("Build errors").borders(Borders::ALL)),
+        .block(pane_frame(app, false).title("Build errors")),
         tabs,
     );
     if current {
@@ -61,10 +61,9 @@ fn current_errors(frame: &mut Frame, app: &App, area: Rect) {
                 app.build.status, app.build.errors, app.build.warnings,
             ))
             .block(
-                Block::default()
+                pane_frame(app, false)
                     .title(format!("Build Result · {}",app.build.status))
-                    .title_style(build_status_style(app))
-                    .borders(Borders::ALL),
+                    .title_style(build_status_style(app)),
             ),
             chunks[0],
         );
@@ -101,11 +100,7 @@ fn current_errors(frame: &mut Frame, app: &App, area: Rect) {
                     checkbox_text(&related_filter, unicode),
                 )),
             ])
-            .block(
-                Block::default()
-                    .title("Correlated-log filters")
-                    .borders(Borders::ALL),
-            ),
+            .block(pane_frame(app, false).title("Correlated-log filters")),
             chunks[3],
         );
 
@@ -125,9 +120,8 @@ fn current_errors(frame: &mut Frame, app: &App, area: Rect) {
             "{detail}\n\nEnter views the source log.  l jumps to matching live logs.  o opens the source externally."
         ))
         .block(
-            Block::default()
-                .title("Selected diagnostic")
-                .borders(Borders::ALL),
+            pane_frame(app, false)
+                .title("Selected diagnostic"),
         )
         .wrap(Wrap { trim: false }),
         chunks[1],
@@ -200,11 +194,7 @@ fn historical_error_view(
             Row::new(["Time", "State", "Target", "Recipe", "Task", "Summary"])
                 .style(Style::default().bold()),
         )
-        .block(
-            Block::default()
-                .title("Saved errors and warnings · newest build first")
-                .borders(Borders::ALL),
-        ),
+        .block(pane_frame(app, false).title("Saved errors and warnings · newest build first")),
         table_area,
     );
     let detail = errors.get(selection).map_or_else(
@@ -226,11 +216,9 @@ fn historical_error_view(
         },
     );
     frame.render_widget(
-        Paragraph::new(detail).wrap(Wrap { trim: false }).block(
-            Block::default()
-                .title("Saved diagnostic")
-                .borders(Borders::ALL),
-        ),
+        Paragraph::new(detail)
+            .wrap(Wrap { trim: false })
+            .block(pane_frame(app, false).title("Saved diagnostic")),
         detail_area,
     );
 }
@@ -267,14 +255,13 @@ fn render_error_log_viewer(
     let scroll = BoundedScrollIndicator::new(viewer.scroll, visible, total).label();
     frame.render_widget(
         Paragraph::new(lines).wrap(Wrap { trim: false }).block(
-            Block::default()
+            pane_frame(app, false)
                 .title(format!("{} · {} · Esc back", viewer.title, scroll))
                 .title_style(
                     Style::default()
                         .fg(ThemePalette::for_app(app).accent)
                         .add_modifier(Modifier::BOLD),
-                )
-                .borders(Borders::ALL),
+                ),
         ),
         area,
     );
@@ -323,16 +310,12 @@ pub(crate) fn render_error_table(
             Row::new(["Time", "Severity", "Recipe", "Task", "Summary", "Build"])
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
-        .block(
-            Block::default()
-                .title(format!(
-                    "Errors and warnings ({} retained; {} warning / {} error records evicted)",
-                    errors.len(),
-                    app.logs.dropped_warnings,
-                    app.logs.dropped_errors,
-                ))
-                .borders(Borders::ALL),
-        ),
+        .block(pane_frame(app, false).title(format!(
+            "Errors and warnings ({} retained; {} warning / {} error records evicted)",
+            errors.len(),
+            app.logs.dropped_warnings,
+            app.logs.dropped_errors,
+        ))),
         area,
     );
 }
@@ -408,7 +391,7 @@ pub(crate) fn render_correlated_error_log(
     yocto_logs::table(
         frame,
         panes[0],
-        Block::default().title(title).borders(Borders::ALL),
+        pane_frame(app, false).title(title),
         &[
             Constraint::Length(10),
             Constraint::Length(9),
@@ -427,11 +410,7 @@ pub(crate) fn render_correlated_error_log(
             }),
             Line::from("Rebuild: review + confirmation required."),
         ])
-        .block(
-            Block::default()
-                .title("Recovery actions")
-                .borders(Borders::ALL),
-        ),
+        .block(pane_frame(app, false).title("Recovery actions")),
         panes[1],
     );
 }

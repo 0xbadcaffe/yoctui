@@ -74,8 +74,7 @@ pub(crate) fn layer_browser(frame: &mut Frame, app: &App, browser: &LayerBrowser
             )
             .header(Row::new(["Configured layers", "Pri", "Compat"]).style(Style::default().bold()))
             .block(
-                Block::default()
-                    .borders(Borders::ALL)
+                pane_frame(app, false)
                     .style(palette.base())
                     .border_style(palette.focus()),
             ),
@@ -131,7 +130,7 @@ pub(crate) fn layer_browser(frame: &mut Frame, app: &App, browser: &LayerBrowser
                 opened,
             } = projection;
             let widget = Tree::new(&items)?
-                .block(Block::default().title(title.clone()).borders(Borders::ALL))
+                .block(pane_frame(app, false).title(title.clone()))
                 .style(palette.base())
                 .highlight_style(selection_style(app, true, !browser.preview_focused && pane_has_focus(app, FocusTarget::Workspace)))
                 .highlight_symbol("")
@@ -151,7 +150,7 @@ pub(crate) fn layer_browser(frame: &mut Frame, app: &App, browser: &LayerBrowser
         Ok(()) => {}
         Err(_) => frame.render_widget(
             Paragraph::new("Layer tree unavailable: duplicate or malformed path identity.")
-                .block(Block::default().title(title).borders(Borders::ALL)),
+                .block(pane_frame(app, false).title(title)),
             tree,
         ),
     }
@@ -195,15 +194,14 @@ pub(crate) fn layer_browser(frame: &mut Frame, app: &App, browser: &LayerBrowser
     frame.render_widget(
         Paragraph::new(info)
             .block(
-                Block::default()
+                pane_frame(app, false)
                     .title(if rootfs {
                         "Target IMAGE_ROOTFS attributes (Pseudo)"
                     } else if info_open {
                         "File information · i hide"
                     } else {
                         "File information · i show"
-                    })
-                    .borders(Borders::ALL),
+                    }),
             )
             .wrap(Wrap { trim: false }),
         right[0],
@@ -211,13 +209,12 @@ pub(crate) fn layer_browser(frame: &mut Frame, app: &App, browser: &LayerBrowser
     frame.render_widget(
         Paragraph::new(layer_inspector_text(app, browser, LayerInspectorMode::Preview))
             .block(
-                Block::default()
+                pane_frame(app, false)
                     .title(if browser.preview_focused {
                         "File preview focused · ↑/↓ scroll · ← tree · e edit"
                     } else {
                         "File preview · → focus · e edit"
-                    })
-                    .borders(Borders::ALL),
+                    }),
             )
             .wrap(Wrap { trim: false })
             .scroll((browser.preview_scroll.min(u16::MAX as usize) as u16, 0)),
@@ -307,13 +304,12 @@ pub(crate) fn layers(frame: &mut Frame, app: &App, area: Rect) {
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
         .block(
-            Block::default()
+            pane_frame(app, false)
                 .title(format!(
                     "Active layer tree (shown: {} of {})",
                     layer_count,
                     app.workspace.layers.len()
-                ))
-                .borders(Borders::ALL),
+                )),
         ),
         chunks[0],
     );
@@ -332,12 +328,11 @@ pub(crate) fn layers(frame: &mut Frame, app: &App, area: Rect) {
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
         .block(
-            Block::default()
+            pane_frame(app, false)
                 .title(selected.map_or_else(
                     || "Layer recipes".into(),
                     |layer| format!("Recipes: {} ({})", layer.name, recipes.len()),
-                ))
-                .borders(Borders::ALL),
+                )),
         ),
         chunks[1],
     );

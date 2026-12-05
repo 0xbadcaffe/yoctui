@@ -116,7 +116,7 @@ fn render_timeline(frame: &mut Frame, app: &App, area: Rect, now: SystemTime) {
         .collect::<Vec<_>>();
     frame.render_widget(
         Paragraph::new(lines).block(
-            Block::bordered()
+            pane_frame(app, false)
                 .title("Build timeline / critical path · ◆ longest observed dependency chain"),
         ),
         area,
@@ -145,8 +145,9 @@ fn render_rebuild(frame: &mut Frame, app: &App, area: Rect) {
         })
         .collect::<Vec<_>>();
     frame.render_widget(
-        Paragraph::new(lines)
-            .block(Block::bordered().title("Rebuild-cause graph · BitBake signature differences")),
+        Paragraph::new(lines).block(
+            pane_frame(app, false).title("Rebuild-cause graph · BitBake signature differences"),
+        ),
         area,
     );
 }
@@ -186,7 +187,7 @@ fn render_cache(frame: &mut Frame, app: &App, area: Rect) {
                 .show_legend(true)
                 .show_percentages(true)
                 .legend_position(LegendPosition::Bottom)
-                .block(Block::bordered().title("Observed task outcomes")),
+                .block(pane_frame(app, false).title("Observed task outcomes")),
             sections[0],
         );
     }
@@ -206,7 +207,7 @@ fn render_cache(frame: &mut Frame, app: &App, area: Rect) {
     );
     frame.render_widget(
         Paragraph::new(text)
-            .block(Block::bordered().title("Sstate & downloads"))
+            .block(pane_frame(app, false).title("Sstate & downloads"))
             .wrap(Wrap { trim: false }),
         sections[1],
     );
@@ -257,8 +258,9 @@ fn render_image_size(frame: &mut Frame, app: &App, area: Rect) {
             }),
     );
     frame.render_widget(
-        Paragraph::new(lines)
-            .block(Block::bordered().title("Image-size treemap · exact rootfs installed bytes")),
+        Paragraph::new(lines).block(
+            pane_frame(app, false).title("Image-size treemap · exact rootfs installed bytes"),
+        ),
         area,
     );
 }
@@ -290,7 +292,7 @@ fn render_provenance(frame: &mut Frame, app: &App, area: Rect) {
         })
         .collect::<Vec<_>>();
     frame.render_widget(
-        Paragraph::new(lines).block(Block::bordered().title("Metadata provenance graph")),
+        Paragraph::new(lines).block(pane_frame(app, false).title("Metadata provenance graph")),
         area,
     );
 }
@@ -317,7 +319,8 @@ fn render_package_topology(frame: &mut Frame, app: &App, area: Rect) {
         })
         .collect::<Vec<_>>();
     frame.render_widget(
-        Paragraph::new(lines).block(Block::bordered().title("Runtime package dependency topology")),
+        Paragraph::new(lines)
+            .block(pane_frame(app, false).title("Runtime package dependency topology")),
         area,
     );
 }
@@ -366,7 +369,7 @@ fn render_supply_chain(frame: &mut Frame, app: &App, area: Rect) {
     );
     frame.render_widget(
         Paragraph::new(lines)
-            .block(Block::bordered().title("CVE / license / SBOM overlay"))
+            .block(pane_frame(app, false).title("CVE / license / SBOM overlay"))
             .wrap(Wrap { trim: false }),
         area,
     );
@@ -413,7 +416,7 @@ fn render_disk(frame: &mut Frame, app: &App, area: Rect) {
         frame.render_widget(
             Sparkline::default()
                 .data(&samples)
-                .block(Block::bordered().title(title))
+                .block(pane_frame(app, false).title(title))
                 .style(Style::default().fg(Color::Cyan)),
             target,
         );

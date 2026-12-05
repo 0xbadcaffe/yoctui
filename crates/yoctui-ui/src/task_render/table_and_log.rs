@@ -33,25 +33,30 @@ pub(crate) fn render_task_table(
         .min(rows.len().saturating_sub(visible_rows));
     let columns = task_table_columns(area.width, rows);
     let show_elapsed_in_progress = !columns.contains(&TaskTableColumn::Elapsed);
-    let table_rows =
-        rows.iter()
-            .enumerate()
-            .skip(viewport_start)
-            .take(visible_rows)
-            .map(|(index, row)| {
-                let state = match row {
-                    TaskRowRef::WaitingSummary(_) => TaskState::Waiting,
-                    TaskRowRef::Task { state, .. } => *state,
-                };
-                Row::new(columns.iter().map(|column| {
-                    task_table_cell(app, row, *column, now, show_elapsed_in_progress)
-                }))
-                .style(task_table_row_style(
+    let focused = pane_has_focus(app, FocusTarget::Workspace);
+    let table_rows = rows
+        .iter()
+        .enumerate()
+        .skip(viewport_start)
+        .take(visible_rows)
+        .map(|(index, row)| {
+            let selected = index == app.task_progress_scroll;
+            let state = match row {
+                TaskRowRef::WaitingSummary(_) => TaskState::Waiting,
+                TaskRowRef::Task { state, .. } => *state,
+            };
+            Row::new(columns.iter().map(|column| {
+                task_table_cell(
                     app,
-                    state,
-                    index == app.task_progress_scroll,
-                ))
-            });
+                    row,
+                    *column,
+                    now,
+                    show_elapsed_in_progress,
+                    selected && focused,
+                )
+            }))
+            .style(task_table_row_style(app, state, selected))
+        });
     let constraints = columns
         .iter()
         .map(|column| column.constraint())
@@ -80,13 +85,51 @@ pub(crate) fn render_task_log(
 ) {
     let context = match selected {
         Some(TaskRowRef::Task { task, .. }) => {
-            format!("Log Viewer — {} ({})", task.task, task.recipe)
+            format!("{} ({})", task.task, task.recipe)
         }
-        Some(TaskRowRef::WaitingSummary(_)) => "Log Viewer — waiting tasks".into(),
-        None => "Log Viewer — no task selected".into(),
+        Some(TaskRowRef::WaitingSummary(_)) => "waiting tasks".into(),
+        None => "no task selected".into(),
     };
+    if area.width < 53 {
+        let palette = ThemePalette::for_app(app);
+        let activity = compact_log_activity(app, area.width.saturating_sub(17));
+        let title = format!("Log Viewer · {activity}");
+        let block = pane_block(app, &title, false);
+        let inner = block.inner(area);
+        frame.render_widget(block, area);
+        if inner.is_empty() {
+            return;
+        }
+        let context_area = Rect { height: 1, ..inner };
+        frame.render_widget(
+            Paragraph::new(bounded_cell_text(&context, inner.width)).style(
+                palette
+                    .title_strip()
+                    .fg(palette.accent)
+                    .add_modifier(Modifier::BOLD),
+            ),
+            context_area,
+        );
+        let logs_area = Rect {
+            y: inner.y + 1,
+            height: inner.height - 1,
+            ..inner
+        };
+        yocto_logs::render(
+            frame,
+            logs_area,
+            Text::from(matching_task_logs_ref(
+                app,
+                selected,
+                usize::from(logs_area.height),
+            )),
+            Block::default(),
+            true,
+        );
+        return;
+    }
     let activity = compact_log_activity(app, area.width.saturating_sub(24));
-    let title = format!("{context} · {activity}");
+    let title = format!("Log Viewer — {context} · {activity}");
     let limit = usize::from(area.height.saturating_sub(2)).max(1);
     yocto_logs::render(
         frame,

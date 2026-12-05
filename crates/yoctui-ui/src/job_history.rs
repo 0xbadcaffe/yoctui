@@ -318,6 +318,21 @@ pub(crate) fn tasks_workspace(
 ) {
     let selected = rows.get(app.task_progress_scroll);
     let heights = yoctui_app::task_workspace_panel_heights(area.height);
+    let log_width = yoctui_app::task_workspace_log_width(area.width, area.height);
+    if log_width > 0 {
+        let sections = Layout::vertical([
+            Constraint::Length(heights[0] + heights[1]),
+            Constraint::Length(heights[2]),
+        ])
+        .split(area);
+        let primary = Layout::horizontal([Constraint::Min(0), Constraint::Length(log_width)])
+            .spacing(1)
+            .split(sections[0]);
+        render_task_table(frame, app, primary[0], rows, now);
+        render_task_log(frame, app, primary[1], selected);
+        render_job_history(frame, app, sections[1], now);
+        return;
+    }
     let panels = Layout::vertical(heights.map(Constraint::Length)).split(area);
     render_task_table(frame, app, panels[0], rows, now);
     if heights[1] > 0 {

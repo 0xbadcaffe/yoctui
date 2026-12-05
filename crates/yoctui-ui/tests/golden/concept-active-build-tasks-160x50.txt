@@ -1,50 +1,50 @@
-╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ yoctui v0.1.374  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
+╭ Dashboard   Tasks 1   Logs   Errors   History   Recipes                                                                                                      ╮
+│ yoctui v0.1.375  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
 │⣧ Build running · 1 active · BitBake: ✓ Running                    CPU 24% ⣿⡇⠂⠂⠂⠂ RAM n/a         DISK n/a       RX n/a                 TX n/a                │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                          Tasks: 4/10 · Elapsed: 00:16:18 · Workers: 1│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-╭ Navigator ──────────────╮╭ Tasks: core-image-minimal · All ────────────────────────────────────────────────────╮╭ Inspector: Task ───────────────────────────╮
-│▾ OVERVIEW               ││Overall  40%  4/10 ━━━━━━━━━━━━━━━━━━━━━━━━━━────────────────────────────────────────││Task        do_compile                      │
-│  ▱ Dashboard            ││Active 1  Waiting 5  Warnings 0  Errors 0  Elapsed 00:16:18                          ││Recipe      bash_5.2.21-2                   │
-│▌   Tasks               1││Task               Recipe            Status        Time      Progress                ││PN          bash_5.2.21-2                   │
-│  ▱ Insights             ││ do_compile        bash_5.2.21-2     ▶ Running     00:09:50  ███████▏░░ 72%          ││PV          unavailable                     │
-│▾ CONTENT                ││5 waiting tasks    unavailable       ▫ Waiting     --        metadata unavailable    ││PR          unavailable                     │
-│    Layers               ││  do_fetch         bash_5.2.21-2     ✓ Succeeded   00:00:01  ██████████ 100%         ││State       ▶ Running                       │
-│    Recipes              ││  do_unpack        bash_5.2.21-2     ✓ Succeeded   00:00:01  ██████████ 100%         ││Progress    72%                             │
-│    Packages             ││  do_patch         bash_5.2.21-2     ✓ Succeeded   00:00:01  ██████████ 100%         ││                                            │
-│    Images               ││  do_configure     bash_5.2.21-2     ✓ Succeeded   00:00:01  ██████████ 100%         ││Worker      worker-1                        │
-│  ▱ Hardware             ││                                                                                     ││PID         35421                           │
-│    Kernel               ││                                                                                     ││Started     19:18:37                        │
-│    U-Boot / BIOS        ││                                                                                     ││Elapsed     00:09:50                        │
-│    SDK                  ││                                                                                     ││Workdir     unavailable                     │
-│▾ BUILD                  ││                                                                                     ││Log file                                    │
-│  ▱ Workbench            ││                                                                                     ││/workspace/yocto/build/tmp/work/qemux86-64-p│
-│  ▱ Performance          ││                                                                                     ││oky-linux/bash/5.2.21-r2/temp/log.do_compile│
-│  ▱ Logs             LIVE│╰─────────────────────────────────────────────────────────────────────────────────────╯│.85873                                      │
-│  ▱ Errors               │╭ Log Viewer — do_compile (bash_5.2.21-2) · ▶ Follow ─────────────────────────────────╮│Dependencies none reported                  │
-│    Configuration        │││ NOTE: Executing Tasks                                                              ││                                            │
-│    Dependencies         │││ NOTE: Started: do_compile                                                          ││                                            │
-│  ▱ Build directory      │││ |  CC     builtins/histfile.o                                                      ││                                            │
-│▾ VALIDATE               │││ |  CC     builtins/jobs.o                                                          ││                                            │
-│    Testing              │││ |  CC     execute_cmd.o                                                            ││                                            │
-│    Security             │││ [ 72%] Linking bash                                                                ││                                            │
-│    QA                   ││                                                                                     ││Actions─────────────────────────────────────│
-│▾ TOOLS                  ││                                                                                     ││? Cancel active build  [c] — Unknown        │
-│    Raw Mode             ││                                                                                     ││  Reason: No current environment capability │
-│    Terminal Sessions    ││                                                                                     ││✓ Open Logs            [l] — Local          │
-│    Devtool              │╰─────────────────────────────────────────────────────────────────────────────────────╯│✓ Build History        [h] — Local          │
-│    QEMU / Wic           │╭ Job History · Active 1 · Queued 0 · Failed 1 · Recent complete 4 · Daemon-owned 1 ──╮│? Build options        [Alt+b] — Unknown    │
-│    Maintenance          ││Status        Operation     Type         Target / Context         Started   Elapsed  ││  Reason: No current environment capability │
-│  ▱ Build environment    ││▶ Running     core-image-mi Build        4/10                     --        --       ││                                            │
-│  ▱ Compatibility        ││✓ Succeeded   core-image-mi Build        core-image-minimal       19:12:10  00:04:55 ││                                            │
-│  ▱ Daemons              ││✓ Succeeded   busybox       Build        busybox                  19:11:42  00:00:17 ││                                            │
-│  ▱ Diff tool            ││✕ Failed      core-image-mi Build        core-image-minimal       19:08:33  00:01:48 ││                                            │
-│  ▱ GitUI                ││✓ Succeeded   virtual/kerne Build        virtual/kernel           19:07:18  00:00:54 ││System Status───────────────────────────────│
-│  ▱ Settings             ││                                                                                     ││✓ Daemon Connected · Local · version unavai…│
-│                         ││                                                                                     ││✓ BitBake Running · v2.8.0 · Jobs 1         │
-│                         ││                                                                                     ││! Compat Unavailable · PTY 1 · Clients 1    │
-│                         ││                                                                                     ││! Build FS unavailable · Workspace /workspa…│
-╰─────────────────────────╯╰─────────────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────────╯
+╭ Navigator ─────────╮╭ Tasks: core-image-minimal · All ───────────────────────────────────────────────────────────────╮╭ Inspector: Task ─────────────────────╮
+│▾ OVERVIEW          ││Overall  40%  4/10 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━───────────────────────────────────────────────││Task        do_compile                │
+│  ▱ Dashboard       ││Active 1  Waiting 5  Warnings 0  Errors 0  Elapsed 00:16:18  avg 0.2/m · ETA 00:24:27           ││Recipe      bash_5.2.21-2             │
+│▌   Tasks          1││Task                    Recipe                  Status        Time      Progress                ││PN          bash_5.2.21-2             │
+│  ▱ Insights        ││▌ do_compile            bash_5.2.21-2           ▶ Running     00:09:50  ━━━━━━━─── 72%          ││PV          unavailable               │
+│▾ CONTENT           ││5 waiting tasks         unavailable             ▫ Waiting     --        metadata unavailable    ││PR          unavailable               │
+│    Layers          ││  do_fetch              bash_5.2.21-2           ✓ Succeeded   00:00:01  ━━━━━━━━━━ 100%         ││State       ▶ Running                 │
+│    Recipes         ││  do_unpack             bash_5.2.21-2           ✓ Succeeded   00:00:01  ━━━━━━━━━━ 100%         ││Progress    72%                       │
+│    Packages        ││  do_patch              bash_5.2.21-2           ✓ Succeeded   00:00:01  ━━━━━━━━━━ 100%         ││                                      │
+│    Images          ││  do_configure          bash_5.2.21-2           ✓ Succeeded   00:00:01  ━━━━━━━━━━ 100%         ││Worker      worker-1                  │
+│  ▱ Hardware        ││                                                                                                ││PID         35421                     │
+│    Kernel          ││                                                                                                ││Started     19:18:37                  │
+│    U-Boot / BIOS   ││                                                                                                ││Elapsed     00:09:50                  │
+│    SDK             ││                                                                                                ││Workdir     unavailable               │
+│▾ BUILD             ││                                                                                                ││Log file                              │
+│  ▱ Workbench       ││                                                                                                ││/workspace/yocto/build/tmp/work/qemux8│
+│  ▱ Performance     ││                                                                                                ││6-64-poky-linux/bash/5.2.21-r2/temp/lo│
+│  ▱ Logs        LIVE││                                                                                                ││g.do_compile.85873                    │
+│  ▱ Errors          ││                                                                                                ││Dependencies none reported            │
+│    Configuration   ││                                                                                                ││                                      │
+│    Dependencies    ││                                                                                                ││                                      │
+│  ▱ Build directory ││                                                                                                ││                                      │
+│▾ VALIDATE          │╰────────────────────────────────────────────────────────────────────────────────────────────────╯│                                      │
+│    Testing         │╭ Log Viewer — do_compile (bash_5.2.21-2) · ▶ Follow ────────────────────────────────────────────╮│                                      │
+│    Security        │││ NOTE: Executing Tasks                                                                         ││                                      │
+│    QA              │││ NOTE: Started: do_compile                                                                     ││Actions───────────────────────────────│
+│▾ TOOLS             │││ |  CC     builtins/histfile.o                                                                 ││? Cancel active build  [c] — Unknown  │
+│    Raw Mode        │││ |  CC     builtins/jobs.o                                                                     ││  Reason: No current environment capab│
+│    Terminal Session│││ |  CC     execute_cmd.o                                                                       ││✓ Open Logs            [l] — Local    │
+│    Devtool         │││ [ 72%] Linking bash                                                                           ││✓ Build History        [h] — Local    │
+│    QEMU / Wic      ││                                                                                                ││? Build options        [Alt+b] — Unkno│
+│    Maintenance     ││                                                                                                ││  Reason: No current environment capab│
+│  ▱ Build environmen│╰────────────────────────────────────────────────────────────────────────────────────────────────╯│                                      │
+│  ▱ Compatibility   │╭ Job History · Active 1 · Queued 0 · Failed 1 · Recent complete 4 · Daemon-owned 1 ─────────────╮│                                      │
+│  ▱ Daemons         ││Status        Operation             Type         Target / Context            Started   Elapsed  ││                                      │
+│  ▱ Diff tool       ││▶ Running     core-image-minimal    Build        4/10                        --        --       ││                                      │
+│  ▱ GitUI           ││✓ Succeeded   core-image-minimal    Build        core-image-minimal          19:12:10  00:04:55 ││System Status─────────────────────────│
+│  ▱ Settings        ││✓ Succeeded   busybox               Build        busybox                     19:11:42  00:00:17 ││✓ Daemon Connected · Local · version …│
+│                    ││✕ Failed      core-image-minimal    Build        core-image-minimal          19:08:33  00:01:48 ││✓ Up 02:15:00 · BitBake Running · v2.…│
+│                    ││✓ Succeeded   virtual/kernel        Build        virtual/kernel              19:07:18  00:00:54 ││! Compat Unavailable · Jobs 1 · PTY 1…│
+│                    ││                                                                                                ││! Build FS unavailable · Workspace /w…│
+╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │Tab Focus   ↑/↓ select   f state   Alt+f field   / edit filter   q Quit   F1 Help · F12 Menu                                                                  │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

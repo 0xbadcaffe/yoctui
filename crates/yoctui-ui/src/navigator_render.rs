@@ -143,7 +143,9 @@ pub(crate) fn navigator(
             app.preferences.symbols == SymbolPreference::Unicode,
         )
         .map_or_else(|| "Navigator".into(), |cue| format!("Navigator · {cue}"));
-    let block = pane_block(app, &title, app.focus == FocusTarget::Navigator);
+    let palette = ThemePalette::for_app(app);
+    let block = pane_block(app, &title, app.focus == FocusTarget::Navigator)
+        .style(palette.navigation_surface());
     let inner = block.inner(area);
     frame.render_widget(block, area);
     if inner.is_empty() {
@@ -151,7 +153,6 @@ pub(crate) fn navigator(
     }
     let visible = usize::from(inner.height);
     let start = app.navigator_viewport_start(visible);
-    let palette = ThemePalette::for_app(app);
     let active_destination = yoctui_model::workspace_screen_destination(app.screen);
     let unicode = app.preferences.symbols == SymbolPreference::Unicode;
     let width = usize::from(inner.width);
@@ -319,7 +320,8 @@ pub(crate) fn literal_project_navigator(
     task_rows: &[TaskRowRef<'_>],
 ) {
     let palette = ThemePalette::for_app(app);
-    let block = pane_block(app, "Navigator", app.focus == FocusTarget::Navigator);
+    let block = pane_block(app, "Navigator", app.focus == FocusTarget::Navigator)
+        .style(palette.navigation_surface());
     let inner = block.inner(area);
     frame.render_widget(block, area);
     if inner.is_empty() {

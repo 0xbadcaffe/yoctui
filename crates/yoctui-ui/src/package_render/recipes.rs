@@ -86,13 +86,12 @@ pub(crate) fn recipes(frame: &mut Frame, app: &App, area: Rect) {
             .style(Style::default().add_modifier(Modifier::BOLD)),
         )
         .block(
-            Block::default()
+            pane_frame(app, false)
                 .title(format!(
                     "Recipes (shown: {} of {})",
                     recipe_count,
                     app.workspace.recipes.len()
-                ))
-                .borders(Borders::ALL),
+                )),
         ),
         list[1],
     );
@@ -110,9 +109,8 @@ pub(crate) fn recipes(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Paragraph::new(detail)
             .block(
-                Block::default()
-                    .title("Recipe preview · [/] scroll")
-                    .borders(Borders::ALL),
+                pane_frame(app, false)
+                    .title("Recipe preview · [/] scroll"),
             )
             .wrap(Wrap { trim: false })
             .scroll((app.recipe_preview_scroll.min(u16::MAX as usize) as u16, 0)),
@@ -206,13 +204,12 @@ pub(crate) fn devtool_workspace(frame: &mut Frame, app: &App, area: Rect) {
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
         .block(
-            Block::default()
+            pane_frame(app, false)
                 .title(format!(
                     "Devtool Workspace (shown: {} of {})",
                     recipes.len(),
                     app.workspace.recipes.len()
-                ))
-                .borders(Borders::ALL),
+                )),
         ),
         list[1],
     );
@@ -223,9 +220,8 @@ pub(crate) fn devtool_workspace(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Paragraph::new(detail)
             .block(
-                Block::default()
-                    .title("Selected recipe · development workflow")
-                    .borders(Borders::ALL),
+                pane_frame(app, false)
+                    .title("Selected recipe · development workflow"),
             )
             .wrap(Wrap { trim: false })
             .scroll((app.recipe_preview_scroll.min(u16::MAX as usize) as u16, 0)),

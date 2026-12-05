@@ -43,7 +43,7 @@ pub(crate) fn rootfs_udev_workspace(frame: &mut Frame, app: &App, area: Rect) {
     frame.render_widget(
         Table::new(rows, [Constraint::Min(12), Constraint::Length(14)])
             .header(Row::new(["Image rule path", "File selection"]))
-            .block(Block::bordered().title(format!(
+            .block(pane_frame(app, false).title(format!(
                 "udev rules · {}/{} · offline",
                 selected + 1,
                 inventory.udev_rules.len()
@@ -71,7 +71,7 @@ pub(crate) fn rootfs_udev_workspace(frame: &mut Frame, app: &App, area: Rect) {
         lines
     };
     frame.render_widget(
-        Paragraph::new(preview).block(Block::bordered().title(format!(
+        Paragraph::new(preview).block(pane_frame(app, false).title(format!(
             "Rule preview · [/] scroll{}",
             if rule.preview_truncated {
                 " · truncated"
@@ -159,7 +159,7 @@ pub(crate) fn rootfs_systemd_workspace(frame: &mut Frame, app: &App, area: Rect)
             Row::new(["Service", "Description", "BusName", "Enablement evidence"])
                 .style(Style::default().add_modifier(Modifier::BOLD)),
         )
-        .block(Block::bordered().title(title)),
+        .block(pane_frame(app, false).title(title)),
         body,
     );
 }
@@ -244,7 +244,7 @@ pub(crate) fn rootfs_dbus_workspace(frame: &mut Frame, app: &App, area: Rect) {
             ])
             .style(Style::default().add_modifier(Modifier::BOLD)),
         )
-        .block(Block::bordered().title(title)),
+        .block(pane_frame(app, false).title(title)),
         body,
     );
 }

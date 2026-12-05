@@ -1,5 +1,5 @@
-╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ yoctui v0.1.374  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
+╭ Dashboard   Tasks   Logs   Errors   History   Recipes                                                                                                        ╮
+│ yoctui v0.1.375  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
 │BitBake: – Exited                                                  CPU 18% ⣿⡇⠂⠂⠂⠂ RAM 42% ⣿⣿⣿⠂⠂⠂⠂ DISK 63% ⣿⣿⣿⡇⠂ RX n/a                 TX n/a                │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

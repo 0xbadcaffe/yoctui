@@ -34,20 +34,90 @@ pub fn workbench_chrome_heights(_app: &yoctui_model::App, _width: u16, _height: 
     [5, 3]
 }
 
+/// The labels include their padding so rendering and mouse targets agree.
+pub fn workbench_tabs(app: &yoctui_model::App) -> [(Screen, String); 6] {
+    let active = app
+        .tasks
+        .values()
+        .filter(|task| task.state == yoctui_model::TaskState::Active)
+        .count();
+    let label = |name, count| {
+        if count == 0 {
+            format!(" {name} ")
+        } else {
+            format!(" {name} {count} ")
+        }
+    };
+    [
+        (Screen::Dashboard, " Dashboard ".into()),
+        (Screen::Tasks, label("Tasks", active)),
+        (Screen::Logs, " Logs ".into()),
+        (Screen::Errors, label("Errors", app.build.errors)),
+        (Screen::BuildHistory, " History ".into()),
+        (Screen::Recipes, " Recipes ".into()),
+    ]
+}
+
+pub fn workbench_tabs_visible(app: &yoctui_model::App, width: u16) -> bool {
+    width >= 100 && app.zoomed_pane.is_none() && !crate::terminal_owns_input(app)
+}
+
+pub(crate) fn workbench_tab_click(
+    app: &yoctui_model::App,
+    mouse: MouseInput,
+    width: u16,
+) -> Option<Action> {
+    if !workbench_tabs_visible(app, width)
+        || mouse.row != 0
+        || mouse.kind != MouseKind::Down
+        || matches!(
+            app.input_owner(),
+            FocusTarget::Dialog | FocusTarget::CommandPalette
+        )
+    {
+        return None;
+    }
+    let mut start = 1;
+    for (screen, label) in workbench_tabs(app) {
+        let end = start + label.len() as u16;
+        if (start..end).contains(&mouse.column) {
+            return Some(if app.screen == screen {
+                Action::Focus(FocusTarget::Workspace)
+            } else {
+                Action::Open(screen)
+            });
+        }
+        start = end + 1;
+    }
+    None
+}
+
 /// Wide pane widths in terminal cells, shared by rendering and hit testing.
 pub fn workbench_pane_widths(app: &yoctui_model::App, width: u16, height: u16) -> [u16; 3] {
     let compact = app.preferences.density == yoctui_model::UiDensity::Compact;
+    if app.screen == Screen::Tasks {
+        let navigator = if compact {
+            18
+        } else if width == 160 && height == 48 && app.inspector_visible {
+            26
+        } else {
+            22
+        };
+        let available = width.saturating_sub(navigator);
+        let inspector = if app.inspector_visible {
+            (width / 4).clamp(32, 46).min(available.saturating_sub(80))
+        } else {
+            0
+        };
+        return [navigator, available - inspector, inspector];
+    }
     if app.screen == Screen::Workbench {
         let navigator = if compact { 18 } else { 22 };
         return [navigator, width.saturating_sub(navigator), 0];
     }
     let concept = matches!(
         app.screen,
-        Screen::Dashboard
-            | Screen::Tasks
-            | Screen::Errors
-            | Screen::Images
-            | Screen::TerminalSessions
+        Screen::Dashboard | Screen::Errors | Screen::Images | Screen::TerminalSessions
     );
     if app.platform_menuconfig_visible()
         || (app.screen == Screen::Hardware && app.hardware.viewer.is_some())
@@ -70,7 +140,7 @@ pub fn workbench_pane_widths(app: &yoctui_model::App, width: u16, height: u16) -
         18
     } else if concept && width >= 150 && height >= 50 {
         ((u32::from(width) * 17 / 100) as u16).clamp(22, 30)
-    } else if width == 160 && matches!(app.screen, Screen::Tasks | Screen::Dashboard) {
+    } else if width == 160 && app.screen == Screen::Dashboard {
         26
     } else {
         22
@@ -88,10 +158,10 @@ pub fn workbench_pane_widths(app: &yoctui_model::App, width: u16, height: u16) -
             29
         };
         ((u32::from(width) * percent / 100) as u16).max(32)
-    } else if width == 160 && matches!(app.screen, Screen::Tasks | Screen::Dashboard) {
+    } else if width == 160 && app.screen == Screen::Dashboard {
         45
     } else {
-        let percent = if matches!(app.screen, Screen::Tasks | Screen::Dashboard) {
+        let percent = if app.screen == Screen::Dashboard {
             56
         } else {
             43
@@ -129,8 +199,14 @@ pub fn terminal_workspace_dimensions(
     width: u16,
     height: u16,
 ) -> Option<yoctui_model::PtyDimensions> {
-    let development = app.screen == Screen::Workbench && app.workbench.current().is_some_and(|s| s.focus == yoctui_model::WorkbenchFocus::Terminal);
-    if (app.screen != Screen::TerminalSessions && !app.platform_menuconfig_visible() && !development)
+    let development = app.screen == Screen::Workbench
+        && app
+            .workbench
+            .current()
+            .is_some_and(|s| s.focus == yoctui_model::WorkbenchFocus::Terminal);
+    if (app.screen != Screen::TerminalSessions
+        && !app.platform_menuconfig_visible()
+        && !development)
         || app.terminal_browser_visible()
         || app.selected_terminal_session().is_none()
         || app.terminal.mode != yoctui_model::TerminalWorkbenchMode::Live
@@ -140,7 +216,9 @@ pub fn terminal_workspace_dimensions(
     let shell = workbench_shell(app, width, height)?;
     let (workspace_width, workspace_height) = if app.terminal_console_fullscreen() {
         (
-            shell.width.saturating_sub(terminal_console_navigator_width(app, shell.width, height)),
+            shell
+                .width
+                .saturating_sub(terminal_console_navigator_width(app, shell.width, height)),
             shell.height,
         )
     } else if app.zoomed_pane == Some(FocusTarget::Workspace) {
@@ -168,11 +246,21 @@ pub fn terminal_workspace_dimensions(
         x: 0,
         y: 0,
         width: workspace_width,
-        height: workspace_height.saturating_sub(if app.platform_menuconfig_visible() { 4 } else { 1 }),
+        height: workspace_height.saturating_sub(if app.platform_menuconfig_visible() {
+            4
+        } else {
+            1
+        }),
     };
     if development {
         let height = workspace_height.saturating_sub(u16::from(app.offline_notice().is_some()) * 2);
-        let layout = crate::development_workbench_layout(0, 0, workspace_width, height, app.workbench.current().is_some_and(|s| s.panel_zoom));
+        let layout = crate::development_workbench_layout(
+            0,
+            0,
+            workspace_width,
+            height,
+            app.workbench.current().is_some_and(|s| s.panel_zoom),
+        );
         let columns = layout.output[2].saturating_sub(2).min(512);
         let rows = layout.output[3].saturating_sub(4).min(512);
         return (columns >= 2 && rows > 0).then_some(yoctui_model::PtyDimensions { columns, rows });
@@ -227,9 +315,15 @@ pub(crate) fn workbench_mouse_region(
             shell.width,
             shell.height + if shell.y == 5 { 8 } else { 4 },
         );
-        let navigator = MouseRect { width: navigator_width, ..shell };
+        let navigator = MouseRect {
+            width: navigator_width,
+            ..shell
+        };
         if navigator.contains(mouse) {
-            return Some(WorkbenchMouseRegion { target: FocusTarget::Navigator, area: navigator });
+            return Some(WorkbenchMouseRegion {
+                target: FocusTarget::Navigator,
+                area: navigator,
+            });
         }
         return Some(WorkbenchMouseRegion {
             target: FocusTarget::Workspace,

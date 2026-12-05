@@ -74,7 +74,12 @@ pub(crate) fn pane_switcher(frame: &mut Frame, app: &App, area: Rect) {
     );
 }
 
-pub(crate) fn pane_block<'a>(app: &App, title: &'a str, focused: bool) -> Block<'a> {
+pub(crate) fn pane_block(app: &App, title: &str, focused: bool) -> Block<'static> {
+    pane_frame(app, focused).title(format!(" {title} "))
+}
+
+/// Install workbench chrome without constraining the caller's titles or border sides.
+pub(crate) fn pane_frame(app: &App, focused: bool) -> Block<'static> {
     let palette = ThemePalette::for_app(app);
     let focused = focused && !background_input_suspended(app);
     let title_style = if focused {
@@ -82,10 +87,15 @@ pub(crate) fn pane_block<'a>(app: &App, title: &'a str, focused: bool) -> Block<
     } else {
         palette.title_strip().add_modifier(Modifier::BOLD)
     };
-    PaneShell::new(format!(" {title} "), focused, pane_styles(app))
-        .block()
+    Block::bordered()
+        .style(palette.surface())
         .title_style(title_style)
         .border_type(workbench_border_type(app))
+        .border_style(if focused {
+            palette.focus()
+        } else {
+            Style::default().fg(palette.inactive_border)
+        })
 }
 
 pub(crate) fn workbench_border_type(app: &App) -> BorderType {

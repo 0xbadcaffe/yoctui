@@ -151,8 +151,8 @@ fn collection_row_delta(
 /// Shared table, log and history allocation for rendering and mouse hit testing.
 pub fn task_workspace_panel_heights(height: u16) -> [u16; 3] {
     if height >= 27 {
-        let table = (u32::from(height) * 45 / 100) as u16;
-        let log = (u32::from(height) * 30 / 100) as u16;
+        let table = (u32::from(height) * 56 / 100) as u16;
+        let log = (u32::from(height) * 24 / 100) as u16;
         [table, log, height - table - log]
     } else if height >= 18 {
         let log = height * 38 / 100;
@@ -162,12 +162,34 @@ pub fn task_workspace_panel_heights(height: u16) -> [u16; 3] {
     }
 }
 
+/// Width of the log pane when the workspace can fit a table and a preview side by side.
+pub fn task_workspace_log_width(width: u16, height: u16) -> u16 {
+    if width >= 152 && height >= 27 {
+        (width / 4).clamp(34, 48)
+    } else {
+        0
+    }
+}
+
 pub(crate) fn task_row_click(
     app: &yoctui_model::App,
-    area: MouseRect,
+    mut area: MouseRect,
     mouse: MouseInput,
 ) -> Option<Action> {
-    let table_height = task_workspace_panel_heights(area.height)[0];
+    if app.offline_notice().is_some() {
+        area.y = area.y.saturating_add(2);
+        area.height = area.height.saturating_sub(2);
+    }
+    let [mut table_height, log_height, _] = task_workspace_panel_heights(area.height);
+    if app.screen == Screen::Tasks {
+        let log_width = task_workspace_log_width(area.width, area.height);
+        if log_width > 0 {
+            if mouse.column >= area.right() - log_width - 1 {
+                return None;
+            }
+            table_height += log_height;
+        }
+    }
     let summary_height = if app.screen == Screen::Dashboard {
         4
     } else {

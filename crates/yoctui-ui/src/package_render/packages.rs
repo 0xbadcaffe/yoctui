@@ -135,7 +135,7 @@ pub(crate) fn packages_workspace(frame: &mut Frame, app: &App, area: Rect) {
                             .join("\n"),
                     )
                     .style(palette.role(palette.warning, Modifier::BOLD))
-                    .block(Block::default().title("Partial result").borders(Borders::ALL))
+                    .block(pane_frame(app, false).title("Partial result"))
                     .wrap(Wrap { trim: true }),
                     split[1],
                 );

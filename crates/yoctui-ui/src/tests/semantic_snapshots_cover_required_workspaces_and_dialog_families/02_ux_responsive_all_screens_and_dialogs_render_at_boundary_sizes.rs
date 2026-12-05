@@ -2,24 +2,38 @@
 fn ux_responsive_all_screens_and_dialogs_render_at_boundary_sizes() {
     let screens = [
         Screen::Dashboard,
+        Screen::Insights,
         Screen::Tasks,
         Screen::BuildHistory,
         Screen::Dependencies,
+        Screen::Signatures,
         Screen::LayerRelationships,
         Screen::Recipes,
+        Screen::Devtool,
+        Screen::Workbench,
+        Screen::BuildPerformance,
+        Screen::Packages,
         Screen::Images,
+        Screen::Hardware,
+        Screen::Kernel,
+        Screen::Firmware,
         Screen::Sdk,
         Screen::Testing,
         Screen::Security,
+        Screen::Qa,
         Screen::Layers,
         Screen::Configuration,
         Screen::Bbmask,
+        Screen::RawMode,
+        Screen::TerminalSessions,
         Screen::Maintenance,
         Screen::Logs,
         Screen::Errors,
         Screen::Help,
         Screen::BuildEnvironment,
         Screen::Compatibility,
+        Screen::Daemons,
+        Screen::DiffTool,
         Screen::Settings,
     ];
     for screen in screens {
@@ -33,6 +47,7 @@ fn ux_responsive_all_screens_and_dialogs_render_at_boundary_sizes() {
         ] {
             let mut app = App::new(10, 1_000);
             app.screen = screen;
+            app.focus = FocusTarget::Workspace;
             let output = rendered_text(&app, width, height);
             assert!(
                 !output.contains('\u{fffd}'),

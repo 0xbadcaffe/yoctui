@@ -1,25 +1,25 @@
-╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│ yoctui v0.1.374  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
+╭ Dashboard   Tasks   Logs   Errors 1   History   Recipes                                                                                                      ╮
+│ yoctui v0.1.375  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
 │BitBake: ✕ Failed                                                  CPU 24% ⣿⡇⠂⠂⠂⠂ RAM n/a         DISK n/a       RX n/a                 TX n/a                │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                          Tasks: 4/10 · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-╭ Navigator ──────────────╮┌Build errors─────────────────────────────────────────────────────────────────────────┐╭ Inspector: Error ──────────────────────────╮
+╭ Navigator ──────────────╮╭Build errors─────────────────────────────────────────────────────────────────────────╮╭ Inspector: Error ──────────────────────────╮
 │▾ OVERVIEW               ││▶ 1 Current build (2)      2 Past builds (0)    Tab switches                         ││Severity    : Error                         │
-│  ▱ Dashboard            │└─────────────────────────────────────────────────────────────────────────────────────┘│Task        : do_compile                    │
-│    Tasks                │┌Build Result · Failed────────────────────────────────────────────────────────────────┐│Recipe      : bash_5.2.21-2                 │
+│  ▱ Dashboard            │╰─────────────────────────────────────────────────────────────────────────────────────╯│Task        : do_compile                    │
+│    Tasks                │╭Build Result · Failed────────────────────────────────────────────────────────────────╮│Recipe      : bash_5.2.21-2                 │
 │  ▱ Insights             ││Target: core-image-minimal  ·  Result: Failed (exit 1)                               ││Current build exit : 1                      │
 │▾ CONTENT                ││Diagnostics: 1 error / 1 warning  ·  Selected: bash_5.2.21-2:do_compile              ││First seen  : 19:28:27                      │
 │    Layers               ││                                                                                     ││Source log  :                               │
-│    Recipes              │└─────────────────────────────────────────────────────────────────────────────────────┘│/workspace/yocto/build/tmp/log.do_compile.85│
-│    Packages             │┌Errors and warnings (2 retained; 1 warning / 1 error records evicted)────────────────┐│873                                         │
+│    Recipes              │╰─────────────────────────────────────────────────────────────────────────────────────╯│/workspace/yocto/build/tmp/log.do_compile.85│
+│    Packages             │╭Errors and warnings (2 retained; 1 warning / 1 error records evicted)────────────────╮│873                                         │
 │    Images               ││Time     Severity  Recipe         Task             Summary                           ││                                            │
 │  ▱ Hardware             ││19:28:27 Warning   bash_5.2.21-2  do_compile       WARNING: bash:do_compile found a  ││Message                                     │
 │    Kernel               ││19:28:27 Error     bash_5.2.21-2  do_compile       ERROR: bash:do_compile failed wit ││ERROR: bash:do_compile failed with exit code│
 │    U-Boot / BIOS        ││                                                                                     ││1                                           │
 │    SDK                  ││                                                                                     ││                                            │
 │▾ BUILD                  ││                                                                                     ││                                            │
-│  ▱ Workbench            │└─────────────────────────────────────────────────────────────────────────────────────┘│                                            │
-│  ▱ Performance          │┌Correlated · Paused · match 3/3 · loss 2 W1 E1 ·    1-3/3────────────────────────────┐│                                            │
+│  ▱ Workbench            │╰─────────────────────────────────────────────────────────────────────────────────────╯│                                            │
+│  ▱ Performance          │╭Correlated · Paused · match 3/3 · loss 2 W1 E1 ·    1-3/3────────────────────────────╮│                                            │
 │  ▱ Logs            PAUSE││Time       Severity  Task          Message                                           ││                                            │
 │▌ ▱ Errors              1││19:28:27   i Info    do_compile    NOTE: running task bash:do_compile with oe_runmake││                                            │
 │    Configuration        ││19:28:27   ! Warning do_compile    WARNING: bash:do_compile found a recoverable confi││                                            │
@@ -35,16 +35,16 @@
 │    Devtool              ││                                                                                     ││                                            │
 │    QEMU / Wic           ││                                                                                     ││                                            │
 │    Maintenance          ││                                                                                     ││Recovery Actions────────────────────────────│
-│  ▱ Build environment    │└─────────────────────────────────────────────────────────────────────────────────────┘│[Enter] Open matching log                   │
-│  ▱ Compatibility        │┌Recovery actions─────────────────────────────────────────────────────────────────────┐│[o] Open source log                         │
+│  ▱ Build environment    │╰─────────────────────────────────────────────────────────────────────────────────────╯│[Enter] Open matching log                   │
+│  ▱ Compatibility        │╭Recovery actions─────────────────────────────────────────────────────────────────────╮│[o] Open source log                         │
 │  ▱ Daemons              ││Alt+b rebuild options · Enter source log · l matching log · o external               ││[s] Cycle severity filter                   │
 │  ▱ Diff tool            ││Rebuild: review + confirmation required.                                             ││[f] Pause / follow logs                     │
-│  ▱ GitUI                │└─────────────────────────────────────────────────────────────────────────────────────┘│[Alt+b] Rebuild options                     │
-│  ▱ Settings             │┌Correlated-log filters───────────────────────────────────────────────────────────────┐│                                            │
+│  ▱ GitUI                │╰─────────────────────────────────────────────────────────────────────────────────────╯│[Alt+b] Rebuild options                     │
+│  ▱ Settings             │╭Correlated-log filters───────────────────────────────────────────────────────────────╮│                                            │
 │                         ││> ☑ Errors (checked)     ☑ Warnings (checked)                                        ││Rebuild requires review and confirmation.   │
 │                         ││  ⊟ Related task context (indeterminate)  ·  s cycles severity                       ││                                            │
 │                         ││                                                                                     ││                                            │
-╰─────────────────────────╯└─────────────────────────────────────────────────────────────────────────────────────┘╰────────────────────────────────────────────╯
+╰─────────────────────────╯╰─────────────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │Tab Focus   1 current   2 past   Tab switch   ↑/↓ select   q Quit   F1 Help · F12 Menu                                                                        │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

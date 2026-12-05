@@ -282,11 +282,15 @@ impl SemanticTheme {
 
     /// Raise panels and title strips from the canvas while retaining theme contrast.
     pub(crate) fn surface(self) -> Style {
-        self.base().bg(self.tinted_background(24))
+        self.base().bg(self.tinted_background(16))
+    }
+
+    pub(crate) fn navigation_surface(self) -> Style {
+        self.base().bg(self.tinted_background(34))
     }
 
     pub(crate) fn title_strip(self) -> Style {
-        self.base().bg(self.tinted_background(10))
+        self.base().bg(self.tinted_background(9))
     }
 
     fn tinted_background(self, weight: u16) -> Color {

@@ -206,8 +206,32 @@ pub(crate) fn task_table_cell(
     column: TaskTableColumn,
     now: SystemTime,
     show_elapsed_in_progress: bool,
+    mark_selection: bool,
 ) -> Cell<'static> {
+    let selection = || {
+        if mark_selection {
+            let marker = if app.preferences.symbols == SymbolPreference::Unicode {
+                "▌"
+            } else {
+                ">"
+            };
+            Span::styled(
+                marker,
+                ThemePalette::for_app(app)
+                    .focus()
+                    .add_modifier(Modifier::BOLD),
+            )
+        } else {
+            Span::raw(" ")
+        }
+    };
     match (row, column) {
+        (TaskRowRef::WaitingSummary(count), TaskTableColumn::Task) if mark_selection => {
+            Cell::from(Line::from(vec![
+                selection(),
+                Span::raw(format!(" {count} waiting tasks")),
+            ]))
+        }
         (TaskRowRef::WaitingSummary(count), TaskTableColumn::Task) => {
             Cell::from(format!("{count} waiting tasks"))
         }
@@ -224,11 +248,14 @@ pub(crate) fn task_table_cell(
             Cell::from("--")
         }
         (TaskRowRef::Task { task, state }, TaskTableColumn::Task) => {
-            Cell::from(if *state == TaskState::Active {
-                format!("{} {}", task_activity(app, task.progress), task.task)
-            } else {
-                format!("  {}", task.task)
-            })
+            let mut spans =
+                if *state == TaskState::Active && task.progress.is_none() && !mark_selection {
+                    vec![Span::raw(task_activity(app, None))]
+                } else {
+                    vec![selection()]
+                };
+            spans.push(Span::raw(format!(" {}", task.task)));
+            Cell::from(Line::from(spans))
         }
         (TaskRowRef::Task { task, .. }, TaskTableColumn::Recipe) => Cell::from(task.recipe.clone()),
         (TaskRowRef::Task { state, .. }, TaskTableColumn::State) => Cell::from(Span::styled(
@@ -240,21 +267,23 @@ pub(crate) fn task_table_cell(
                 .map(format_duration)
                 .unwrap_or_else(|| "--".into()),
         ),
-        (TaskRowRef::Task { task, state }, TaskTableColumn::Progress) => Cell::from(Span::styled(
-            match (*state, task.progress) {
-                (TaskState::Active, None) => {
-                    let activity = task_activity(app, None);
-                    if show_elapsed_in_progress && let Some(elapsed) = task.elapsed_at(now) {
-                        format!("{activity} {} elapsed", format_duration(elapsed))
-                    } else {
-                        format!("{activity} No % reported")
-                    }
-                }
-                (_, Some(progress)) => task_progress_bar(app, progress),
-                _ => "--".into(),
-            },
-            task_state_style(app, *state),
-        )),
+        (TaskRowRef::Task { task, state }, TaskTableColumn::Progress) => {
+            let style = task_state_style(app, *state);
+            if let Some(progress) = task.progress {
+                Cell::from(task_progress_track(app, progress, style))
+            } else if *state == TaskState::Active {
+                let activity = task_activity(app, None);
+                let label = if show_elapsed_in_progress && let Some(elapsed) = task.elapsed_at(now)
+                {
+                    format!("{activity} {} elapsed", format_duration(elapsed))
+                } else {
+                    format!("{activity} No % reported")
+                };
+                Cell::from(Span::styled(label, style))
+            } else {
+                Cell::from(Span::styled("--", style))
+            }
+        }
         (TaskRowRef::Task { task, .. }, TaskTableColumn::Worker) => {
             Cell::from(task.worker.clone().unwrap_or_else(|| "--".into()))
         }
@@ -262,6 +291,26 @@ pub(crate) fn task_table_cell(
             Cell::from(task.pid.map_or_else(|| "--".into(), |pid| pid.to_string()))
         }
     }
+}
+
+fn task_progress_track(app: &App, progress: u8, style: Style) -> Line<'static> {
+    if app.preferences.symbols == SymbolPreference::Ascii {
+        return Line::styled(task_progress_bar(app, progress), style);
+    }
+    const WIDTH: usize = 10;
+    let progress = progress.min(100);
+    let filled = usize::from(progress) * WIDTH / 100;
+    let partial = usize::from(progress) * WIDTH % 100 >= 50;
+    let palette = ThemePalette::for_app(app);
+    Line::from(vec![
+        Span::styled("━".repeat(filled), style),
+        Span::styled(if partial { "╸" } else { "" }, style),
+        Span::styled(
+            "─".repeat(WIDTH - filled - usize::from(partial)),
+            palette.role(palette.muted, Modifier::DIM),
+        ),
+        Span::styled(format!(" {progress}%"), style),
+    ])
 }
 
 pub(crate) fn task_table_row_style(app: &App, state: TaskState, selected: bool) -> Style {

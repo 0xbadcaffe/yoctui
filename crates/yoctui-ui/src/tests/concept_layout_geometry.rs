@@ -85,3 +85,38 @@ fn retained_terminal_panes_never_claim_writer_access() {
     assert!(output.contains("BuildShell · retained read-only"));
     assert!(!output.contains("BuildShell · writer"));
 }
+
+#[test]
+fn task_log_sits_beside_a_wide_table_and_below_a_narrow_one() {
+    let mut app = literal_reference_app();
+    app.screen = Screen::Tasks;
+    app.focus = FocusTarget::Workspace;
+    let now = literal_now();
+    let tasks = app.visible_task_row_refs_at(now);
+    for (width, height) in [(160, 40), (138, 40), (88, 30)] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|frame| tasks_workspace(frame, &app, frame.area(), now, &tasks))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        let row = |y| {
+            (0..width)
+                .map(|x| buffer[(x, y)].symbol())
+                .collect::<String>()
+        };
+        assert!(row(4).contains("▌ do_compile"), "{}", row(4));
+        assert!(row(4).contains("━━━━━━━─── 72%"), "{}", row(4));
+        if width == 160 {
+            assert!(
+                row(0).contains("Tasks:") && row(0).contains("Log Viewer"),
+                "{}",
+                row(0)
+            );
+            assert!(row(1).contains("do_compile (bash"), "{}", row(1));
+        } else {
+            assert!(!row(0).contains("Log Viewer"), "{}", row(0));
+            let log_start = yoctui_app::task_workspace_panel_heights(height)[0];
+            assert!(row(log_start).contains("Log Viewer"), "{}", row(log_start));
+        }
+    }
+}
