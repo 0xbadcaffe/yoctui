@@ -1,6 +1,6 @@
 //! Exact, bounded local artifact observations; never mount or extract an image.
 use super::*;
-use yoctui_model::{ImageArtifactView, PlatformFileKind, TEXTAREA_MAX_BYTES};
+use yoctui_model::{ImageArtifactView, MAX_IMAGE_ARTIFACT_TEXT_BYTES, PlatformFileKind};
 
 #[cfg(unix)]
 fn open_image_file(root: &Path, path: &Path) -> Result<fs::File> {
@@ -96,15 +96,15 @@ fn inspect_image_artifact(
             size_bytes: metadata.len(),
         });
     }
-    if metadata.len() > TEXTAREA_MAX_BYTES as u64 {
+    if metadata.len() > MAX_IMAGE_ARTIFACT_TEXT_BYTES as u64 {
         anyhow::bail!(
-            "Artifact exceeds the {TEXTAREA_MAX_BYTES}-byte text viewer limit. Use v for RootFS files or an explicit external tool."
+            "Artifact exceeds the 8 MiB ({MAX_IMAGE_ARTIFACT_TEXT_BYTES} bytes) text viewer limit. Use an external viewer for this artifact."
         );
     }
     let mut bytes = Vec::new();
-    file.take(TEXTAREA_MAX_BYTES as u64 + 1)
+    file.take(MAX_IMAGE_ARTIFACT_TEXT_BYTES as u64 + 1)
         .read_to_end(&mut bytes)?;
-    if bytes.len() > TEXTAREA_MAX_BYTES {
+    if bytes.len() > MAX_IMAGE_ARTIFACT_TEXT_BYTES {
         anyhow::bail!("Artifact grew beyond the text viewer limit.");
     }
     let text = String::from_utf8(bytes).context("Binary artifact cannot be viewed as text. Use v to browse available IMAGE_ROOTFS files; disk images are not mounted.")?;

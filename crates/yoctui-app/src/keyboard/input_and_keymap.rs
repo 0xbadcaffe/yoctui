@@ -97,20 +97,23 @@ pub fn terminal_workspace_action(app: &yoctui_model::App, input: Input) -> Optio
             _ => None,
         },
         Mode::Copy => match input {
-            Input::Up | Input::Char('k') => Some(Action::TerminalMoveCopyRow { delta: -1 }),
-            Input::Down | Input::Char('j') => Some(Action::TerminalMoveCopyRow { delta: 1 }),
             Input::Enter | Input::Char('y') => Some(Action::TerminalCopyViewport),
             Input::Char('/') => Some(Action::TerminalBeginSearch),
             Input::Esc | Input::Char('v') => Some(Action::TerminalCancelMode),
-            _ => None,
+            _ => row_or_page_delta(input).map(|delta| Action::TerminalMoveCopyRow { delta }),
         },
         Mode::Live if input == Input::Alt('o') => Some(Action::TerminalReleaseControl),
-        // A bare slash belongs to the PTY writer (paths, Vim, shell searches).
+        // Escape and bare slash belong to the PTY writer. Read-only consoles
+        // can use them to return to the session tree or search output.
         // This explicit chord opens Yoctui's search without releasing the lease.
         Mode::Live if input == Input::Alt('/') => Some(Action::TerminalBeginSearch),
         Mode::Live if app.selected_terminal_is_writer() => None,
         Mode::Live => match input {
-            Input::Esc | Input::Tab | Input::BackTab if app.terminal_console_fullscreen() => Some(Action::TerminalReleaseControl),
+            Input::Esc | Input::Left | Input::Tab | Input::BackTab
+                if app.terminal_console_fullscreen() =>
+            {
+                Some(Action::TerminalReleaseControl)
+            }
             Input::Char('n') => Some(Action::TerminalCreateBuildShell),
             Input::Char('s') => Some(Action::TerminalCreateSelectedDevshell),
             Input::Char('m') => Some(Action::TerminalCreateSelectedMenuconfig),

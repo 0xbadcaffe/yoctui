@@ -13,6 +13,7 @@ mod supervisor;
 mod terminal_mapping;
 
 const PTY_SCREEN_MIN_INTERVAL: Duration = Duration::from_millis(33);
+const PTY_UNATTENDED_SCREEN_INTERVAL: Duration = Duration::from_millis(750);
 const PTY_TERMINATION_TIMEOUT: Duration = Duration::from_secs(2);
 const PTY_CONTROL_RESPONSE_TIMEOUT: Duration = Duration::from_secs(5);
 const GENERIC_PTY_ID_LIMIT: u64 = 1 << 60;

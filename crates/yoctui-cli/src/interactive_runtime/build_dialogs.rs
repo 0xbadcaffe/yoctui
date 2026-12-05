@@ -248,40 +248,21 @@ impl InteractiveRuntime {
             let _ = compatibility_workspace_action(&mut runtime.app, action);
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::ImagePicker(_))) {
             let _ = match input {
-                Input::Up => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectImage { delta: -1 },
-                ),
-                Input::Down => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectImage { delta: 1 },
-                ),
-                Input::Enter => {
-                    compatibility_workspace_action(&mut runtime.app, Action::ConfirmImagePicker)
+                Input::Enter => Some(Action::ConfirmImagePicker),
+                Input::Esc | Input::Left => Some(Action::CancelImagePicker),
+                _ => {
+                    yoctui_app::row_or_page_delta(input).map(|delta| Action::SelectImage { delta })
                 }
-                Input::Esc => {
-                    compatibility_workspace_action(&mut runtime.app, Action::CancelImagePicker)
-                }
-                _ => None,
-            };
+            }
+            .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::RecipePicker(_))) {
             let effect = match input {
-                Input::Up => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipePicker { delta: -1 },
-                ),
-                Input::Down => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipePicker { delta: 1 },
-                ),
-                Input::Enter => {
-                    compatibility_workspace_action(&mut runtime.app, Action::ConfirmRecipePicker)
-                }
-                Input::Esc => {
-                    compatibility_workspace_action(&mut runtime.app, Action::CancelRecipePicker)
-                }
-                _ => None,
-            };
+                Input::Enter => Some(Action::ConfirmRecipePicker),
+                Input::Esc | Input::Left => Some(Action::CancelRecipePicker),
+                _ => yoctui_app::row_or_page_delta(input)
+                    .map(|delta| Action::SelectRecipePicker { delta }),
+            }
+            .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             if let Some(Effect::GetDependencies(recipe)) = effect {
                 runtime.begin_recipe_dependency_graph(recipe);
             }
@@ -304,46 +285,23 @@ impl InteractiveRuntime {
             Some(Dialog::RecipeTaskPicker(_))
         ) {
             let _ = match input {
-                Input::Up => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipeTask { delta: -1 },
-                ),
-                Input::Down => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipeTask { delta: 1 },
-                ),
-                Input::Enter => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::PreviewSelectedRecipeTask,
-                ),
-                Input::Esc => {
-                    compatibility_workspace_action(&mut runtime.app, Action::CancelRecipeTaskPicker)
-                }
-                _ => None,
-            };
+                Input::Enter => Some(Action::PreviewSelectedRecipeTask),
+                Input::Esc | Input::Left => Some(Action::CancelRecipeTaskPicker),
+                _ => yoctui_app::row_or_page_delta(input)
+                    .map(|delta| Action::SelectRecipeTask { delta }),
+            }
+            .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
         } else if matches!(
             runtime.app.active_dialog(),
             Some(Dialog::RecipeTaskLogPicker(_))
         ) {
             let effect = match input {
-                Input::Up => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipeTaskLog { delta: -1 },
-                ),
-                Input::Down => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipeTaskLog { delta: 1 },
-                ),
-                Input::Enter => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::OpenSelectedRecipeTaskLog,
-                ),
-                Input::Esc => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::CancelRecipeTaskLogPicker,
-                ),
-                _ => None,
-            };
+                Input::Enter => Some(Action::OpenSelectedRecipeTaskLog),
+                Input::Esc | Input::Left => Some(Action::CancelRecipeTaskLogPicker),
+                _ => yoctui_app::row_or_page_delta(input)
+                    .map(|delta| Action::SelectRecipeTaskLog { delta }),
+            }
+            .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             if let Some(Effect::OpenInEditor(path)) = effect {
                 open_in_editor(
                     &runtime.guard,
@@ -358,24 +316,12 @@ impl InteractiveRuntime {
             Some(Dialog::RecipePatchPicker(_))
         ) {
             let effect = match input {
-                Input::Up => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipePatch { delta: -1 },
-                ),
-                Input::Down => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::SelectRecipePatch { delta: 1 },
-                ),
-                Input::Enter => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::OpenSelectedRecipePatch,
-                ),
-                Input::Esc => compatibility_workspace_action(
-                    &mut runtime.app,
-                    Action::CancelRecipePatchPicker,
-                ),
-                _ => None,
-            };
+                Input::Enter => Some(Action::OpenSelectedRecipePatch),
+                Input::Esc | Input::Left => Some(Action::CancelRecipePatchPicker),
+                _ => yoctui_app::row_or_page_delta(input)
+                    .map(|delta| Action::SelectRecipePatch { delta }),
+            }
+            .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             if let Some(Effect::OpenInEditor(path)) = effect {
                 open_in_editor(
                     &runtime.guard,

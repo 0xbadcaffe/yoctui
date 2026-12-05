@@ -432,3 +432,26 @@ fn sdk_workflow_renders_lifecycle_output_and_every_terminal_outcome() {
     );
     assert!(rendered_text(&cancelled, 180, 44).contains("Status: cancelled"));
 }
+
+#[test]
+fn rootfs_inner_pie_grows_then_remains_selectable_in_text_mode() {
+    let mut app = concept_rootfs_app();
+    update(&mut app, Action::ZoomRootfsGroup);
+    let frame = rendered_text_at(&app, 160, 50, literal_now());
+    assert!(frame.contains("base system · Package pie"), "{frame}");
+    assert!(frame.contains("base-system-000"), "{frame}");
+    assert!(frame.contains("Other packages"), "{frame}");
+    for _ in 0..6 {
+        update(&mut app, Action::Tick);
+    }
+    let settled = rendered_text_at(&app, 160, 50, literal_now());
+    let pie_dots = |text: &str| {
+        text.chars()
+            .filter(|glyph| ('\u{2801}'..='\u{28ff}').contains(glyph)).count()
+    };
+    assert!(pie_dots(&settled) > pie_dots(&frame));
+    app.color_enabled = false;
+    let text = rendered_text_at(&app, 80, 24, literal_now());
+    assert!(text.contains("base-system-000"));
+    assert!(text.contains("Exact bytes"));
+}

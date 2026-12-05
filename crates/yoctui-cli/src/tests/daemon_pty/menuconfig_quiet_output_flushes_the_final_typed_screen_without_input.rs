@@ -10,9 +10,11 @@ async fn quiet_output_flushes_the_final_typed_screen_without_input() {
             "/tmp".into(),
             PtyCommand {
                 program: "/usr/bin/python3".into(),
+                // Keep the unattended child running past the preview interval so
+                // the test observes a timer flush instead of the exit snapshot.
                 arguments: vec![
                     "-c".into(),
-                    "import os,time; os.write(1,b'first'); time.sleep(.005); os.write(1,b' FINAL_FRAME'); time.sleep(.25)".into(),
+                    "import os,time; os.write(1,b'first'); time.sleep(.005); os.write(1,b' FINAL_FRAME'); time.sleep(3)".into(),
                 ],
                 environment_profile_id: None,
             },

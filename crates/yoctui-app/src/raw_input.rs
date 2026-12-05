@@ -121,7 +121,10 @@ pub fn raw_workspace_owns_input(app: &yoctui_model::App, key: Input) -> bool {
     }
     let state = &app.raw_mode;
     // At the outermost category list, Esc belongs to normal pane focus.
-    if key == Input::Esc && state.view == View::Browser && !state.owns_escape() {
+    if matches!(key, Input::Esc | Input::Left)
+        && state.view == View::Browser
+        && !state.owns_escape()
+    {
         return false;
     }
     state.modal_active()
@@ -264,6 +267,16 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
             }
             if !editing {
                 match key {
+                    Input::PageUp | Input::PageDown => {
+                        let selection = yoctui_model::shifted_index(
+                            form.field_selection,
+                            row_or_page_delta(key)?,
+                            form.field_order.len() + 1,
+                        );
+                        return Some(RawModeAction::SelectFormField {
+                            delta: selection as isize - form.field_selection as isize,
+                        });
+                    }
                     Input::Down | Input::Char('j') => {
                         return Some(RawModeAction::SelectFormField { delta: 1 });
                     }
@@ -333,7 +346,7 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
         }
         RawModeView::Preview => match key {
             Input::Enter => Some(RawModeAction::ConfirmPreview),
-            Input::Esc => Some(RawModeAction::Back),
+            Input::Esc | Input::Left => Some(RawModeAction::Back),
             _ => None,
         },
         RawModeView::Execution => {
@@ -388,7 +401,7 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
             Input::Down | Input::Char('j') => Some(RawModeAction::SelectHistory { delta: 1 }),
             Input::Enter => Some(RawModeAction::ActivateHistory),
             Input::Char('r') => Some(RawModeAction::ReviewHistory),
-            Input::Esc => Some(RawModeAction::Back),
+            Input::Esc | Input::Left => Some(RawModeAction::Back),
             _ => None,
         },
         RawModeView::Favorites => match key {
@@ -400,7 +413,7 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
             Input::Char('x') | Input::Char('d') => Some(RawModeAction::RemoveFavorite),
             Input::Char('[') => Some(RawModeAction::MoveFavorite { delta: -1 }),
             Input::Char(']') => Some(RawModeAction::MoveFavorite { delta: 1 }),
-            Input::Esc => Some(RawModeAction::Back),
+            Input::Esc | Input::Left => Some(RawModeAction::Back),
             _ => None,
         },
     }

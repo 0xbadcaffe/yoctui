@@ -271,9 +271,15 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 };
             }
         }
-        Action::OpenApplicationMenu => {
+        Action::OpenApplicationMenu | Action::OpenNavigateMenu => {
             app.command_palette_open = false;
             app.menu.open_application();
+            if matches!(action, Action::OpenNavigateMenu) {
+                app.menu.group_selection = ApplicationMenuGroup::ALL
+                    .iter()
+                    .position(|group| *group == ApplicationMenuGroup::Navigate)
+                    .unwrap_or_default();
+            }
         }
         Action::OpenContextMenu => {
             app.command_palette_open = false;

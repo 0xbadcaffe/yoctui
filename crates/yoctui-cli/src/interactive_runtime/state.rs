@@ -110,6 +110,7 @@ pub(super) struct InteractiveRuntime {
     pub(super) detached_terminal_operation: Option<DetachedTerminalOperation>,
     pub(super) render_measurement_started: Instant,
     pub(super) prefix_state: PrefixState,
+    pub(super) pending_terminal_event: Option<Event>,
     pub(super) startup_platform_inspection: Option<Screen>,
     #[cfg(unix)]
     pub(super) termination: tokio::sync::mpsc::Receiver<()>,

@@ -11,14 +11,15 @@ pub const MAX_TERMINAL_FEED_BYTES: usize = 64 * 1024;
 pub const MAX_TERMINAL_SNAPSHOT_CELLS: usize = 250_000;
 pub const MAX_TERMINAL_CELL_BYTES: usize = 1_024;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum TerminalColor {
+    #[default]
     Default,
     Indexed(u8),
     Rgb(u8, u8, u8),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TerminalCell {
     pub contents: String,
     pub foreground: TerminalColor,
@@ -131,9 +132,9 @@ impl TerminalEmulator {
         self.parser
             .screen_mut()
             .set_scrollback(scrollback_offset.min(maximum));
-        let snapshot = snapshot_screen(self.parser.screen(), maximum, self.observed_line_feeds)?;
+        let snapshot = snapshot_screen(self.parser.screen(), maximum, self.observed_line_feeds);
         self.parser.screen_mut().set_scrollback(prior.min(maximum));
-        Ok(snapshot)
+        snapshot
     }
 }
 
@@ -147,11 +148,17 @@ fn snapshot_screen(
     validate_size(dimensions)?;
     let capacity = usize::from(rows) * usize::from(columns);
     let mut cells = Vec::with_capacity(capacity);
+    let viewing_history = screen.scrollback() > 0;
     for row in 0..rows {
         for column in 0..columns {
-            let cell = screen
-                .cell(row, column)
-                .ok_or(TerminalEmulationError::MissingCell { row, column })?;
+            let Some(cell) = screen.cell(row, column) else {
+                if !viewing_history {
+                    return Err(TerminalEmulationError::MissingCell { row, column });
+                }
+                // Retained rows may predate a resize to a wider terminal.
+                cells.push(TerminalCell::default());
+                continue;
+            };
             if cell.contents().len() > MAX_TERMINAL_CELL_BYTES {
                 return Err(TerminalEmulationError::CellTooLarge {
                     row,

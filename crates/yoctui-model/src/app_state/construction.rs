@@ -114,6 +114,8 @@ impl App {
             rootfs_request_generation: 0,
             rootfs_group_selection: None,
             rootfs_package_selection: None,
+            rootfs_package_drilled: false,
+            rootfs_pie_frames: 0,
             rootfs_entry_selection: None,
             rootfs_systemd_selection: 0,
             rootfs_dbus_selection: 0,

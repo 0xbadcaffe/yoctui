@@ -179,7 +179,7 @@ pub fn update(app: &mut App, action: Action) -> Option<Effect> {
         | Action::OpenCommandPalette | Action::OpenGlobalSearch | Action::OpenRecipeEditorWorkspaceSearch | Action::SelectCommandPalette { .. }
         | Action::AppendCommandPaletteQuery(..) | Action::BackspaceCommandPaletteQuery | Action::ClearCommandPaletteQuery
         | Action::BeginGlobalContentSearch | Action::ToggleGlobalSearchTarget | Action::GlobalContentSearchProgress { .. } | Action::GlobalContentSearchLoaded { .. } | Action::GlobalContentSearchFailed { .. }
-        | Action::ActivateCommandPalette | Action::RestoreGlobalSearchResults | Action::CloseCommandPalette | Action::OpenApplicationMenu
+        | Action::ActivateCommandPalette | Action::RestoreGlobalSearchResults | Action::CloseCommandPalette | Action::OpenApplicationMenu | Action::OpenNavigateMenu
         | Action::OpenContextMenu | Action::SelectMenuGroup { .. } | Action::SelectMenuItem { .. }
         | Action::AppendMenuPrefix(..) | Action::BackspaceMenuPrefix | Action::CloseMenu
         | Action::SelectSetting { .. } | Action::ChangeSelectedSetting { .. } | Action::ResetSelectedPreference
@@ -222,6 +222,7 @@ pub fn update(app: &mut App, action: Action) -> Option<Effect> {
         | Action::RootfsCompositionPreview { .. }
         | Action::RootfsCompositionLoaded { .. } | Action::RootfsCompositionPartial { .. } | Action::RootfsCompositionUnavailable { .. }
         | Action::RootfsCompositionFailed { .. } | Action::SelectRootfsGroup { .. } | Action::SelectRootfsPackage { .. }
+        | Action::ZoomRootfsGroup | Action::CloseRootfsGroup
         | Action::SelectRootfsEntry { .. } | Action::SelectRootfsSystemdService { .. } | Action::SelectRootfsDbusService { .. }
         | Action::SelectRootfsUdevRule { .. } | Action::ScrollRootfsUdevPreview { .. } | Action::BrowseRootfsFilesystem
         | Action::EditSelectedRootfsSystemFile | Action::BeginSdkBuild(..) | Action::ConfirmSdkBuild

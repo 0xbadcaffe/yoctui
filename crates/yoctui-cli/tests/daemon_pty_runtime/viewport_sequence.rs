@@ -9,6 +9,7 @@ pub(super) fn assert_ordered_after_viewport(connection: &mut DaemonConnection) {
             request_id: RequestId(5),
             session_id: PtySessionId(1),
             scrollback_offset: 0,
+            client_only: false,
         }))
         .unwrap();
     let mut sequence = None;
@@ -70,4 +71,45 @@ pub(super) fn assert_ordered_after_viewport(connection: &mut DaemonConnection) {
             _ => {}
         }
     }
+}
+
+pub(super) fn assert_private_viewport(connection: &mut DaemonConnection, runtime: &Path) {
+    connection
+        .send(&ClientMessage::PtyViewport(PtyViewport {
+            request_id: RequestId(56),
+            session_id: PtySessionId(1),
+            scrollback_offset: 12,
+            client_only: true,
+        }))
+        .unwrap();
+    loop {
+        match connection.receive::<ServerMessage>().unwrap() {
+            ServerMessage::CommandResult(result) if result.request_id == RequestId(56) => {
+                let CommandOutcome::PtyViewport { screen } = result.outcome else {
+                    panic!("expected a private history screen: {:?}", result.outcome);
+                };
+                assert_eq!(screen.scrollback_offset, 12);
+                break;
+            }
+            ServerMessage::Event(event) => {
+                if let DaemonEvent::PtyScreen(screen) = event.event {
+                    assert_eq!(
+                        screen.scrollback_offset, 0,
+                        "journal must retain only the live screen"
+                    );
+                }
+            }
+            _ => {}
+        }
+    }
+    let (_other, snapshot) = attach_client_with_snapshot(runtime, ClientId([8; 16]));
+    let screen = snapshot
+        .pty_screens
+        .iter()
+        .find(|screen| screen.session_id == PtySessionId(1))
+        .unwrap();
+    assert_eq!(
+        screen.scrollback_offset, 0,
+        "another client must attach to the live screen"
+    );
 }

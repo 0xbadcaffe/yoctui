@@ -57,8 +57,10 @@ mod sstate_cache_input;
 pub use sstate_cache_input::sstate_cache_action;
 mod file_diff_input;
 pub use build_performance_input::build_performance_action;
+mod rootfs_chart;
 mod rootfs_mapping;
 pub use file_diff_input::{file_diff_action, help_workspace_action};
+pub use rootfs_chart::{rootfs_chart_inset, rootfs_chart_layout, rootfs_package_pie_page};
 pub use rootfs_mapping::backend_event_from_rootfs_data;
 
 mod capability_actions;
@@ -126,16 +128,17 @@ pub use keyboard::{
     collection_scroll_delta, command_palette_navigation_action, context_menu_activation_input,
     global_search_action, global_search_target_action, input_key_stroke, inspector_toggle_action,
     keymap_action_for_app, keymap_preferences_action, menu_action, notification_popup_action,
-    onboarding_action, terminal_context_action, terminal_workspace_action,
+    onboarding_action, row_or_page_delta, terminal_context_action, terminal_workspace_action,
 };
 
 mod mouse;
 pub use mouse::{
-    MouseInput, MouseKind, application_menu_bounds, dashboard_workspace_action,
-    firmware_workspace_action, mouse_action, mouse_action_for_app, overview_workspace_action,
-    platform_workspace_action, task_workspace_log_width, task_workspace_panel_heights,
-    terminal_console_navigator_width, terminal_workspace_dimensions, workbench_chrome_heights,
-    workbench_pane_widths, workbench_tabs, workbench_tabs_visible, workspace_collection_action,
+    MouseInput, MouseKind, WORKBENCH_SCREENS_LABEL, application_menu_bounds,
+    dashboard_workspace_action, firmware_workspace_action, mouse_action, mouse_action_for_app,
+    overview_workspace_action, platform_workspace_action, task_workspace_log_width,
+    task_workspace_panel_heights, terminal_console_navigator_width, terminal_workspace_dimensions,
+    workbench_chrome_heights, workbench_header_meter_width, workbench_pane_widths, workbench_tabs,
+    workbench_tabs_visible, workspace_collection_action,
 };
 
 mod file_browser_layout;
@@ -154,15 +157,15 @@ mod workspace_input;
 pub use workspace_input::{
     build_cancellation_confirmation_action, build_environment_action,
     compatibility_ui_inspector_action, dependency_workspace_action, errors_action, focus_action,
-    focus_action_for_app, images_workspace_action, images_workspace_action_for_view,
-    internal_logs_action, key_action, log_workspace_action, logs_action, package_workspace_action,
-    qa_dialog_action, qa_workspace_action, quit_confirmation_action,
-    resolved_build_removal_confirmation_action, sdk_build_confirmation_action,
-    sdk_cancellation_confirmation_action, sdk_native_confirmation_action, sdk_native_dialog_action,
-    sdk_publish_confirmation_action, sdk_publish_dialog_action, sdk_workspace_action,
-    security_dialog_action, security_workspace_action, settings_action,
-    signature_task_picker_action, signature_workspace_action, tasks_action,
-    testing_workspace_action,
+    focus_action_for_app, images_view_action, images_workspace_action,
+    images_workspace_action_for_view, internal_logs_action, key_action, log_workspace_action,
+    logs_action, package_workspace_action, qa_dialog_action, qa_workspace_action,
+    quit_confirmation_action, resolved_build_removal_confirmation_action,
+    sdk_build_confirmation_action, sdk_cancellation_confirmation_action,
+    sdk_native_confirmation_action, sdk_native_dialog_action, sdk_publish_confirmation_action,
+    sdk_publish_dialog_action, sdk_workspace_action, security_dialog_action,
+    security_workspace_action, settings_action, signature_task_picker_action,
+    signature_workspace_action, tasks_action, testing_workspace_action,
 };
 
 mod maintenance_input;

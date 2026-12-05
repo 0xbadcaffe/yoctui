@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use yoctui_protocol::daemon::{
     ClientMessage, DaemonHello, DaemonSnapshot, ResumeCursor, ServerMessage, Subscription,
     WorkspaceIdentity,
@@ -41,6 +43,11 @@ impl DaemonClientTransport {
                     replayed_through,
                 } => {
                     validate_attached(&self.hello, &snapshot, replayed_through)?;
+                    // Bound live command sends independently of the short read polls.
+                    self.connection
+                        .as_ref()
+                        .ok_or(ClientTransportError::Disconnected)?
+                        .set_write_timeout(Some(Duration::from_millis(50)))?;
                     self.state = ClientTransportState::Attached;
                     return Ok(ClientAttachResult {
                         snapshot,

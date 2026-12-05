@@ -23,15 +23,17 @@ fn dashboard_concept_has_distinct_regions_and_resizes_without_mutation() {
         assert!(region_text(nav, 14, work - rail, 1).contains("Recent Builds"));
         assert!(region_text(nav + work - rail, 14, rail, 1).contains("Quick Actions"));
         assert!(region_text(nav + work - rail, 25, rail, 1).contains("Build cache"));
-        let meters = region_text(
-            width - RESOURCE_METERS_MAX_WIDTH - 1,
-            2,
-            RESOURCE_METERS_MAX_WIDTH,
-            1,
-        );
-        for metric in ["CPU 18%", "RAM 42%", "DISK 63%", "RX", "TX", "⣿", "⠂"] {
+        let meter_width = yoctui_app::workbench_header_meter_width(width);
+        let meters = region_text(width - meter_width - 1, 0, meter_width, 1);
+        for metric in ["CPU 18%", "RAM 42%", "DISK 63%", "RX", "TX"] {
             assert!(meters.contains(metric), "{meters}");
         }
+        assert!(
+            meters
+                .chars()
+                .any(|ch| ('\u{2801}'..='\u{28ff}').contains(&ch)),
+            "{meters}"
+        );
         assert!(
             region_text(nav + work, 5, width - nav - work, height - 8)
                 .contains("Project Inspector")

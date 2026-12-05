@@ -11,8 +11,8 @@ use std::{
 use yoctui_protocol::{
     daemon::{
         Capability, ClientHello, ClientId, ClientMessage, CommandRequest, DaemonCommand,
-        ProtocolVersion, PtyCommand, PtyInput, PtyKind, PtyResize, PtyViewport, RequestId,
-        ServerMessage, Subscription, TerminalDimensions,
+        DaemonSnapshot, ProtocolVersion, PtyCommand, PtyInput, PtyKind, PtyResize, PtyViewport,
+        RequestId, ServerMessage, Subscription, TerminalDimensions,
     },
     daemon_ipc::{DaemonConnection, runtime_paths_for},
 };
@@ -45,6 +45,14 @@ fn attach(runtime: &Path) -> (DaemonConnection, u64) {
 }
 
 fn attach_client(runtime: &Path, client_id: ClientId) -> (DaemonConnection, u64) {
+    let (connection, snapshot) = attach_client_with_snapshot(runtime, client_id);
+    (connection, snapshot.sequence)
+}
+
+fn attach_client_with_snapshot(
+    runtime: &Path,
+    client_id: ClientId,
+) -> (DaemonConnection, DaemonSnapshot) {
     let paths = runtime_paths_for(runtime.to_path_buf(), unsafe { libc::geteuid() }).unwrap();
     let mut connection = DaemonConnection::connect(&paths, Duration::from_secs(2)).unwrap();
     connection
@@ -84,7 +92,7 @@ fn attach_client(runtime: &Path, client_id: ClientId) -> (DaemonConnection, u64)
     else {
         panic!("daemon did not return an attached snapshot");
     };
-    (connection, snapshot.sequence)
+    (connection, snapshot)
 }
 
 fn receive_command_result(connection: &mut DaemonConnection) {
@@ -160,7 +168,7 @@ fn exercise_terminal_kind(kind: PtyKind) {
                     program: "/bin/sh".into(),
                     arguments: vec![
                         "-c".into(),
-                        "printf ready; while read line; do printf \"seen:%s\\n\" \"$line\"; done"
+                        "i=0; while [ \"$i\" -lt 75 ]; do printf 'history %s\\n' \"$i\"; i=$((i+1)); done; printf ready; while read line; do printf \"seen:%s\\n\" \"$line\"; done"
                             .into(),
                     ],
                     environment_profile_id: None,
@@ -267,6 +275,9 @@ fn exercise_terminal_kind(kind: PtyKind) {
     receive_command_result(&mut connection);
 
     viewport_sequence::assert_ordered_after_viewport(&mut connection);
+    if kind == PtyKind::BuildShell {
+        viewport_sequence::assert_private_viewport(&mut connection, &runtime);
+    }
     connection
         .send(&ClientMessage::Command(CommandRequest {
             request_id: RequestId(6),

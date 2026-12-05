@@ -36,6 +36,7 @@ pub struct TerminalWorkbenchState {
     pub rename: String,
     pub pending_paste: Vec<u8>,
     pub scrollback_offset: usize,
+    pub history_screen: Option<(crate::DaemonModelInstanceId, crate::ClientDaemonPtyScreen)>,
     pub copy_row: usize,
     pub client_id: Option<[u8; 16]>,
     pub pane_sessions: Vec<(crate::PaneId, Option<u64>)>,
@@ -161,6 +162,12 @@ impl TerminalWorkbenchState {
         self.rename.clear();
         self.pending_paste.clear();
         self.kill_target = None;
+        self.clear_history_view();
+    }
+
+    pub fn clear_history_view(&mut self) {
+        self.scrollback_offset = 0;
+        self.history_screen = None;
     }
 
     pub fn append_query(&mut self, character: char) -> bool {

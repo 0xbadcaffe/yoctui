@@ -32,6 +32,30 @@ fn console(writer: Option<[u8; 16]>) -> App {
 }
 
 #[test]
+fn terminal_writer_keeps_escape_and_alt_o_returns_to_the_session_tree() {
+    for writer in [Some([7; 16]), Some([8; 16]), None] {
+        let mut app = console(writer);
+        for key in [Input::Esc, Input::Left] {
+            assert_eq!(
+                terminal_workspace_action(&app, key),
+                (!app.selected_terminal_is_writer()).then_some(Action::TerminalReleaseControl)
+            );
+        }
+        assert_eq!(
+            terminal_workspace_action(&app, Input::Alt('o')),
+            Some(Action::TerminalReleaseControl)
+        );
+        app.terminal.browser_open = true;
+        for key in [Input::Esc, Input::Left] {
+            assert_eq!(
+                focus_action_for_app(&app, key),
+                Some(Action::Focus(FocusTarget::Navigator))
+            );
+        }
+    }
+}
+
+#[test]
 fn terminal_search_shortcut_preserves_writer_slashes_and_opens_for_every_viewer() {
     for writer in [Some([7; 16]), Some([8; 16]), None] {
         let app = console(writer);

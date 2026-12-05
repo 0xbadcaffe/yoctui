@@ -109,6 +109,8 @@ pub struct App {
     pub rootfs_request_generation: u64,
     pub rootfs_group_selection: Option<RootfsGroupIdentity>,
     pub rootfs_package_selection: Option<PackageIdentity>,
+    pub rootfs_package_drilled: bool,
+    pub rootfs_pie_frames: u8,
     pub rootfs_entry_selection: Option<RootfsPathIdentity>,
     pub rootfs_systemd_selection: usize,
     pub rootfs_dbus_selection: usize,

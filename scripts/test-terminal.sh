@@ -2,6 +2,7 @@
 set -euo pipefail
 
 cargo build -q -p yoctui
+terminal_test_binary="$(realpath "${CARGO_TARGET_DIR:-target}/debug/yoctui")"
 terminal_test_root="$(mktemp -d)"
 capture="$terminal_test_root/capture"
 terminal_input="$terminal_test_root/input"
@@ -26,8 +27,9 @@ XDG_CONFIG_HOME="$terminal_config_dir" \
 XDG_RUNTIME_DIR="$terminal_runtime_dir" \
 XDG_STATE_HOME="$terminal_state_dir" \
 YOCTUI_TERMINAL_GRAPHICS=none \
+YOCTUI_TERMINAL_TEST_BINARY="$terminal_test_binary" \
   timeout --kill-after=2s 10s \
-  script -qec 'target/debug/yoctui --backend bridge' /dev/null \
+  script -qec 'exec "$YOCTUI_TERMINAL_TEST_BINARY" --backend bridge' /dev/null \
   <"$terminal_input" >"$capture" &
 runner_pid="$!"
 

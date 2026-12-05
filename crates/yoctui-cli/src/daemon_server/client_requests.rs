@@ -12,14 +12,19 @@ pub(super) fn service(
             break;
         }
         let message = client.connection.receive::<ClientMessage>();
-        // Keystrokes and resizes use a session writer epoch, not a journal
-        // generation, and publish no direct events. Let normal ordered fan-out
-        // catch up afterwards instead of sending the entire build on every key.
-        let input_only = matches!(
+        // Terminal input, resize, and private history replies publish no direct
+        // journal events. Let ordered fan-out catch up separately.
+        let out_of_band = matches!(
             &message,
             Ok(ClientMessage::PtyInput(_) | ClientMessage::PtyResize(_))
+                | Ok(ClientMessage::PtyViewport(
+                    yoctui_protocol::daemon::PtyViewport {
+                        client_only: true,
+                        ..
+                    }
+                ))
         );
-        if !input_only
+        if !out_of_band
             && client.attached
             && client.last_sequence < services.daemon_journal.snapshot().sequence
         {
@@ -206,6 +211,9 @@ pub(super) fn service(
                             yoctui_model::PtySessionId(viewport.session_id.0),
                             viewport.scrollback_offset as usize,
                         ) {
+                            Ok(screen) if viewport.client_only => CommandOutcome::PtyViewport {
+                                screen: Box::new(screen),
+                            },
                             Ok(screen) => {
                                 let event = services.daemon_journal
                                     .publish(yoctui_protocol::daemon::DaemonEvent::PtyScreen(
@@ -227,10 +235,10 @@ pub(super) fn service(
                             },
                         }
                     };
-                    client.connection.send(&ServerMessage::CommandResult(CommandResult {
+                    super::budget::send_command_result(&mut client.connection, &mut services.daemon_journal, CommandResult {
                         request_id: viewport.request_id,
                         outcome,
-                    }))?;
+                    })?;
                 }
                 Ok(ClientMessage::Layout { event }) if client.negotiated && client.attached => {
                     use yoctui_protocol::daemon::ClientLayoutEvent;

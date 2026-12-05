@@ -156,37 +156,21 @@ fn render_header_identity(
         format!(" yoctui v{} ", env!("CARGO_PKG_VERSION")),
         palette.selected().add_modifier(Modifier::BOLD),
     );
-    let daemon_tone = daemon_status_tone(app.daemon.status);
-    let status = status_label(
-        daemon_tone,
-        format!(
-            "{}/{}",
-            daemon_status_label(app.daemon.status),
-            app.client_access_origin.label()
-        ),
-        status_tone_style(palette, daemon_tone),
-    );
     let clock = if mode == HeaderMode::Narrow {
         local_clock_text(now)
     } else {
         clock_label(now)
     };
-    let mut right = Line::from(vec![
-        Span::styled(
-            if wide { "Daemon: " } else { "D:" },
-            palette.role(palette.muted, Modifier::DIM),
-        ),
-        status,
-        header_separator(palette),
-        Span::styled(
-            clock,
-            palette.role(palette.primary_foreground, Modifier::BOLD),
-        ),
-    ]);
-    // A caller can render just the title row in a compact region.
-    if right.width() + brand.width() >= usize::from(area.width) {
-        right = Line::from(right.spans.into_iter().take(2).collect::<Vec<_>>());
+    let mut right = Vec::new();
+    if mode == HeaderMode::Narrow {
+        right.push(Span::styled(header_workspace_name(app), palette.selected()));
+        right.push(header_separator(palette));
     }
+    right.push(Span::styled(
+        clock,
+        palette.role(palette.primary_foreground, Modifier::BOLD),
+    ));
+    let right = Line::from(right);
     let width = usize::from(area.width).saturating_sub(right.width() + 2);
     let fields = [
         (
@@ -269,53 +253,49 @@ fn render_header_status(
     lower_edge: Option<u16>,
     palette: &ThemePalette,
 ) {
-    let bitbake = header_bitbake_line(app, palette);
-    let activity = header_activity_line(app, palette);
-    if let Some(activity) = &activity
-        && header_mode(row.width.saturating_add(2)) != HeaderMode::Narrow
-        && app.daemon.bitbake != yoctui_model::ClientDaemonLifecycle::Connecting
-        && app.daemon.metadata != yoctui_model::ClientMetadataStatus::Connecting
-    {
-        let mut combined = activity.clone();
-        combined.spans.push(header_separator(palette));
-        combined.spans.extend(bitbake.spans.iter().cloned());
-        if render_status_and_meters(frame, app, row, &combined) {
-            return;
+    let tone = daemon_status_tone(app.daemon.status);
+    let mut status = vec![
+        Span::styled("Daemon: ", palette.role(palette.muted, Modifier::DIM)),
+        status_label(
+            tone,
+            format!(
+                "{}/{}",
+                daemon_status_label(app.daemon.status),
+                app.client_access_origin.label()
+            ),
+            status_tone_style(palette, tone),
+        ),
+        header_separator(palette),
+    ];
+    let connecting = app.daemon.bitbake == yoctui_model::ClientDaemonLifecycle::Connecting
+        && app.daemon.status == yoctui_model::ClientReplicaStatus::Current
+        && app.notification.is_none()
+        && app
+            .active_dialog()
+            .is_none_or(|dialog| !dialog.is_confirmation());
+    if let Some(activity) = header_activity_line(app, palette) {
+        if connecting {
+            status.extend(activity.spans);
+        } else {
+            status.extend(header_bitbake_line(app, palette).spans);
+            let width_left =
+                usize::from(row.width).saturating_sub(status.iter().map(Span::width).sum());
+            if activity.width() + 3 <= width_left || lower_edge.is_none() {
+                status.push(header_separator(palette));
+                status.extend(activity.spans);
+            } else if let Some(y) = lower_edge {
+                let area = Rect::new(row.x, y, row.width, 1);
+                frame.render_widget(
+                    Paragraph::new(Line::from(fit_header_spans(activity.spans, row.width)))
+                        .style(palette.surface()),
+                    area,
+                );
+            }
         }
+    } else {
+        status.extend(header_bitbake_line(app, palette).spans);
     }
-    let status = activity.unwrap_or(bitbake);
-    if render_status_and_meters(frame, app, row, &status) {
-        return;
-    }
-    if let Some(y) = lower_edge {
-        // Leave long notifications the full status row.
-        let width = row.width.min(RESOURCE_METERS_MAX_WIDTH);
-        let meters = Rect::new(row.right() - width, y, width, 1);
-        frame.render_widget(Clear, meters);
-        frame.render_widget(Block::default().style(palette.surface()), meters);
-        render_resource_meters(frame, app, meters);
-    }
-    frame.render_widget(Line::from(fit_header_spans(status.spans, row.width)), row);
-}
-
-fn render_status_and_meters(frame: &mut Frame, app: &App, row: Rect, status: &Line<'_>) -> bool {
-    let status_width = status.width().min(usize::from(row.width)) as u16;
-    let meter_width = row
-        .width
-        .saturating_sub(status_width.saturating_add(1))
-        .min(RESOURCE_METERS_MAX_WIDTH);
-    let meters = Rect::new(row.right() - meter_width, row.y, meter_width, 1);
-    if !render_resource_meters(frame, app, meters) {
-        return false;
-    }
-    frame.render_widget(
-        status,
-        Rect {
-            width: row.width - meter_width,
-            ..row
-        },
-    );
-    true
+    frame.render_widget(Line::from(fit_header_spans(status, row.width)), row);
 }
 
 pub(crate) fn clock_text(now: SystemTime) -> String {

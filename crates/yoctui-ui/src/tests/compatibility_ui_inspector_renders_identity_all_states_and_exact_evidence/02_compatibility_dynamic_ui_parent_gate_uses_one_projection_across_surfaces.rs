@@ -252,7 +252,7 @@ fn next_generation_header_projects_authoritative_context_by_width() {
         "P:poky",
         "Build running",
         "Target: core-image-minimal",
-        "D:✓ Connected",
+        "Daemon: ✓ Connected",
     ] {
         assert!(medium.contains(expected), "missing {expected}: {medium}");
     }
@@ -270,7 +270,7 @@ fn next_generation_header_projects_authoritative_context_by_width() {
         "M:qemux86-64",
         "Build running",
         "Target: core-image-minimal",
-        "D:✓ Connected",
+        "Daemon: ✓ Connected",
     ] {
         assert!(narrow.contains(expected), "missing {expected}: {narrow}");
     }
@@ -320,7 +320,7 @@ fn next_generation_header_handles_missing_stale_and_accessible_states() {
     let minimum = render(80);
     assert!(minimum.contains("yoctui"), "{minimum}");
     assert!(minimum.contains("Target: not selected"), "{minimum}");
-    assert!(minimum.contains("D:! Stale"), "{minimum}");
+    assert!(minimum.contains("Daemon: ! Stale"), "{minimum}");
 }
 
 #[test]

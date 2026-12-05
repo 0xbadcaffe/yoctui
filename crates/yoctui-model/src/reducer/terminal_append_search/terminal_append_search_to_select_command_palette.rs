@@ -12,7 +12,18 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             }
         }
         Action::TerminalBackspaceSearch => app.terminal.backspace_query(),
-        Action::TerminalFinishSearch => app.terminal.mode = TerminalWorkbenchMode::Live,
+        Action::TerminalFinishSearch => {
+            app.terminal.mode = TerminalWorkbenchMode::Live;
+            if app.terminal.scrollback_offset > 0 {
+                app.terminal.clear_history_view();
+                if let Some(session) = app.selected_terminal_session() {
+                    return Some(Effect::Terminal(TerminalEffect::Viewport {
+                        session_id: session.id,
+                        scrollback_offset: 0,
+                    }));
+                }
+            }
+        }
         Action::TerminalClearSearch => {
             app.terminal.query.clear();
         }
@@ -103,6 +114,9 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 }
                 .min(maximum);
                 app.terminal.set_scrollback_offset(next, maximum);
+                if next == 0 {
+                    app.terminal.clear_history_view();
+                }
                 if let Some(session) = app.selected_terminal_session() {
                     return Some(Effect::Terminal(TerminalEffect::Viewport {
                         session_id: session.id,

@@ -1,6 +1,5 @@
 //! Editor render.
 use super::*;
-
 #[allow(dead_code)]
 pub(crate) fn build_progress_popup(frame: &mut Frame, app: &App, area: Rect) {
     let width = area.width.saturating_sub(14).clamp(50, 110);
@@ -431,7 +430,9 @@ pub(crate) fn recipe_editor(frame: &mut Frame, app: &App, editor: &RecipeEditor,
     );
     frame.render_widget(
         Paragraph::new(vec![
-            Line::from(if hardware && file_focus {
+            Line::from(if editor.large_preview() {
+                "Read-only preview · ↑/↓ and PgUp/PgDn scroll · Esc close"
+            } else if hardware && file_focus {
                 "Ctrl+S save · Enter edit · Esc/q close"
             } else if hardware {
                 "Ctrl+S save · i insert · Esc normal/files · Tab files"

@@ -1,16 +1,22 @@
 pub(crate) const DEFAULT_COLLECTION_PAGE_ROWS: isize = 10;
 
-/// Resolve the common collection vocabulary into one signed selection delta.
-/// Reducers still clamp against their authoritative filtered inventory.
-pub fn collection_scroll_delta(key: Input) -> Option<isize> {
+/// Move one row or one page within a list, without handling first/last shortcuts.
+pub fn row_or_page_delta(key: Input) -> Option<isize> {
     match key {
         Input::Up | Input::Char('k') => Some(-1),
         Input::Down | Input::Char('j') => Some(1),
         Input::PageUp => Some(-DEFAULT_COLLECTION_PAGE_ROWS),
         Input::PageDown => Some(DEFAULT_COLLECTION_PAGE_ROWS),
+        _ => None,
+    }
+}
+
+/// Resolve common collection navigation. Reducers clamp against the filtered inventory.
+pub fn collection_scroll_delta(key: Input) -> Option<isize> {
+    match key {
         Input::Home => Some(isize::MIN),
         Input::End | Input::Char('G') => Some(isize::MAX),
-        _ => None,
+        _ => row_or_page_delta(key),
     }
 }
 
@@ -32,12 +38,10 @@ pub fn keymap_preferences_action(app: &yoctui_model::App, key: Input) -> Option<
             Input::CtrlU => Some(Action::ClearKeymapPreferenceQuery),
             Input::Backspace => Some(Action::BackspaceKeymapPreferenceQuery),
             Input::Char(character) => Some(Action::AppendKeymapPreferenceQuery(character)),
-            _ => None,
+            _ => row_or_page_delta(key).map(|delta| Action::SelectKeymapPreference { delta }),
         };
     }
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectKeymapPreference { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectKeymapPreference { delta: 1 }),
         Input::Char('/') => Some(Action::BeginKeymapPreferenceSearch),
         Input::Enter | Input::Char('c') => Some(Action::BeginKeymapCapture),
         Input::Char('x') | Input::Char('d') => Some(Action::RemoveKeymapBinding),
@@ -46,7 +50,7 @@ pub fn keymap_preferences_action(app: &yoctui_model::App, key: Input) -> Option<
         Input::Char('e') => Some(Action::ExportEffectiveKeymap),
         Input::Char('p') if app.settings_dirty => Some(Action::RetrySettingsPersistence),
         Input::Esc => Some(Action::CloseKeymapPreferences),
-        _ => None,
+        _ => row_or_page_delta(key).map(|delta| Action::SelectKeymapPreference { delta }),
     }
 }
 
@@ -55,14 +59,12 @@ pub fn onboarding_action(app: &yoctui_model::App, key: Input) -> Option<Action> 
         return None;
     }
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectOnboarding { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectOnboarding { delta: 1 }),
         Input::Enter => Some(Action::ActivateOnboardingStep),
         Input::Right | Input::Char('n') => Some(Action::AdvanceOnboarding),
         Input::Char('s') => Some(Action::SkipOnboardingStep),
         Input::Char('r') => Some(Action::RestartOnboarding),
         Input::Esc | Input::Char('q') => Some(Action::DismissOnboarding),
-        _ => None,
+        _ => row_or_page_delta(key).map(|delta| Action::SelectOnboarding { delta }),
     }
 }
 
@@ -83,14 +85,6 @@ pub fn menu_action(app: &yoctui_model::App, key: Input) -> Option<MenuInputResul
         Input::Esc | Input::F12 => reduce(Action::CloseMenu),
         Input::Left => reduce(Action::SelectMenuGroup { delta: -1 }),
         Input::Right => reduce(Action::SelectMenuGroup { delta: 1 }),
-        Input::Up => reduce(Action::SelectMenuItem { delta: -1 }),
-        Input::Char('k') if app.menu.typed_prefix.is_empty() => {
-            reduce(Action::SelectMenuItem { delta: -1 })
-        }
-        Input::Down => reduce(Action::SelectMenuItem { delta: 1 }),
-        Input::Char('j') if app.menu.typed_prefix.is_empty() => {
-            reduce(Action::SelectMenuItem { delta: 1 })
-        }
         Input::Backspace => reduce(Action::BackspaceMenuPrefix),
         Input::Enter => {
             let item = app.selected_menu_item()?;
@@ -110,8 +104,10 @@ pub fn menu_action(app: &yoctui_model::App, key: Input) -> Option<MenuInputResul
                 }
             }
         }
-        Input::Char(character) => reduce(Action::AppendMenuPrefix(character)),
-        _ => None,
+        Input::Char(character) if !matches!(character, 'j' | 'k') || !app.menu.typed_prefix.is_empty() => {
+            reduce(Action::AppendMenuPrefix(character))
+        }
+        _ => row_or_page_delta(key).and_then(|delta| reduce(Action::SelectMenuItem { delta })),
     }
 }
 

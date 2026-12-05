@@ -204,7 +204,12 @@ fn semantic_theme_exposes_complete_role_catalog_for_every_theme() {
             assert_eq!(palette.graph_cpu, palette.graph_disk_read);
             assert_eq!(palette.graph_memory, palette.graph_disk_write);
             assert_eq!(palette.graph_network_rx, palette.success);
-            assert_eq!(palette.graph_network_tx, palette.warning);
+            let transmit = if theme == Theme::DarkPro {
+                palette.informational
+            } else {
+                palette.warning
+            };
+            assert_eq!(palette.graph_network_tx, transmit);
         }
     }
 }

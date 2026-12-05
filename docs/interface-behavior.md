@@ -5,10 +5,12 @@ this guide defines shared behavior.
 
 ## Layout and focus
 
-The header puts project, machine, daemon connection, and local time below the tab strip.
-The next row pairs BitBake activity with resource meters. The last row groups
-the build target with task count, elapsed time, and workers, and shows the
-workspace path when there is room.
+The top row puts the resource meters beside the workspace tabs. The meters show the
+current readings and chart recent samples with Braille dots or ASCII characters,
+depending on the symbol preference. Project, machine, and local time sit below them.
+Daemon connection appears before BitBake status on the next row. The last row groups the
+build target with task count, elapsed time, and workers, and shows the workspace path
+when there is room.
 The Navigator highlights the open workspace and shows the keyboard selection
 when it has focus. The footer shows shortcuts for the current input owner. On
 wide terminals the Dashboard puts build history beside quick actions and cache
@@ -17,12 +19,14 @@ identity and Git status. Terminal consoles label writer and read-only states,
 and Ctrl+B exposes terminal prefix commands. Inspector defaults off: Alt+i toggles
 this session; Preferences saves startup visibility. Hidden panes cannot take focus.
 
-At 100 columns and above, the header has clickable Dashboard, Tasks, Logs,
-Errors, History, and Recipes tabs. The Tasks and Errors tabs show current counts
-when they are nonzero. The header shows the current workspace name on narrow terminals.
+The header fits workspace tabs into the space beside the meters. **All screens**
+opens the Navigate menu, which lists every destination even on narrow terminals.
+The Tasks and Errors tabs show current counts when they are nonzero.
 
-One pane/dialog/editor/terminal owns input. Tab visits visible targets; Esc closes
-the innermost owner. Stable IDs preserve selection through refresh/filter/resize;
+One pane/dialog/editor/terminal owns input. Tab visits visible targets and Esc closes
+the innermost owner. Left also goes back toward the Navigator in lists where it is
+available. PgUp and PgDn move by a page in lists and pickers.
+Stable IDs preserve selection through refresh/filter/resize;
 zoom restores selection, scroll, follow, and subfocus. Navigation keeps work running.
 
 ## Menus and commands

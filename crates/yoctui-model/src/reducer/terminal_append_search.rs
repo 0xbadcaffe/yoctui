@@ -55,6 +55,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         | Action::RestoreGlobalSearchResults
         | Action::CloseCommandPalette
         | Action::OpenApplicationMenu
+        | Action::OpenNavigateMenu
         | Action::OpenContextMenu
         | Action::SelectMenuGroup { .. }
         | Action::SelectMenuItem { .. }

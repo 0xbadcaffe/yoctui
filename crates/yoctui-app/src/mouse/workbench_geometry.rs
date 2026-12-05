@@ -34,8 +34,17 @@ pub fn workbench_chrome_heights(_app: &yoctui_model::App, _width: u16, _height: 
     [5, 3]
 }
 
+pub const WORKBENCH_SCREENS_LABEL: &str = " All screens ";
+
+pub fn workbench_header_meter_width(width: u16) -> u16 {
+    (width / 2).clamp(62, 92).min(width.saturating_sub(2))
+}
+
 /// The labels include their padding so rendering and mouse targets agree.
-pub fn workbench_tabs(app: &yoctui_model::App) -> [(Screen, String); 6] {
+pub fn workbench_tabs(
+    app: &yoctui_model::App,
+    width: u16,
+) -> impl Iterator<Item = (Screen, String)> {
     let active = app
         .tasks
         .values()
@@ -55,11 +64,23 @@ pub fn workbench_tabs(app: &yoctui_model::App) -> [(Screen, String); 6] {
         (Screen::Errors, label("Errors", app.build.errors)),
         (Screen::BuildHistory, " History ".into()),
         (Screen::Recipes, " Recipes ".into()),
+        (Screen::Layers, " Layers ".into()),
+        (Screen::Configuration, " Configuration ".into()),
+        (Screen::RawMode, " Raw Mode ".into()),
     ]
+    .into_iter()
+    .scan(
+        usize::from(width.saturating_sub(2 + workbench_header_meter_width(width)))
+            .saturating_sub(WORKBENCH_SCREENS_LABEL.len()),
+        |remaining, (screen, label)| {
+            *remaining = remaining.checked_sub(label.len() + 1)?;
+            Some((screen, label))
+        },
+    )
 }
 
 pub fn workbench_tabs_visible(app: &yoctui_model::App, width: u16) -> bool {
-    width >= 100 && app.zoomed_pane.is_none() && !crate::terminal_owns_input(app)
+    width >= 80 && app.zoomed_pane.is_none() && !crate::terminal_owns_input(app)
 }
 
 pub(crate) fn workbench_tab_click(
@@ -77,8 +98,13 @@ pub(crate) fn workbench_tab_click(
     {
         return None;
     }
+    let right = width - 1 - workbench_header_meter_width(width);
+    let menu_start = right - WORKBENCH_SCREENS_LABEL.len() as u16;
+    if (menu_start..right).contains(&mouse.column) {
+        return Some(Action::OpenNavigateMenu);
+    }
     let mut start = 1;
-    for (screen, label) in workbench_tabs(app) {
+    for (screen, label) in workbench_tabs(app, width) {
         let end = start + label.len() as u16;
         if (start..end).contains(&mouse.column) {
             return Some(if app.screen == screen {

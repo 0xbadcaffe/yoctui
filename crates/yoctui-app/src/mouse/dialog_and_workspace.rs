@@ -125,7 +125,7 @@ pub fn workspace_collection_action(app: &yoctui_model::App, key: Input) -> Optio
             {
                 return rootfs_browser_action(app, key);
             }
-            images_workspace_action_for_view(app.image_artifact_searching, app.images_view, key)
+            images_view_action(app, key)
         }
         Screen::Hardware => hardware_workspace_action(app, key),
         Screen::Kernel if app.kernel_debug.visible => crate::kernel_debug_action(app, key),

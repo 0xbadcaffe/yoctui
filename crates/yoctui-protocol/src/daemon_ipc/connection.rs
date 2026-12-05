@@ -63,6 +63,9 @@ impl DaemonConnection {
     /// peer write. Daemon client servicing uses this to avoid one blocking
     /// read timeout per attached client on every service slice.
     pub fn is_readable(&self) -> Result<bool, IpcError> {
+        if self.write_poisoned {
+            return Err(IpcError::Disconnected);
+        }
         if self
             .expected_frame_len
             .is_some_and(|frame_len| self.pending.len() >= frame_len)
@@ -116,21 +119,27 @@ impl DaemonConnection {
         if payload_len != frame.len() - 4 {
             return Err(DaemonProtocolError::InvalidLength.into());
         }
-        match self.stream.write_all(frame).map_err(map_timeout) {
-            Ok(()) => {}
-            Err(error) if self.server_mode && is_peer_disconnect(&error) => {
+        let mut offset = 0;
+        while offset < frame.len() {
+            let error = match self.stream.write(&frame[offset..]) {
+                Ok(0) => IpcError::Disconnected,
+                Ok(written) => {
+                    offset += written;
+                    continue;
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(error) => map_timeout(error),
+            };
+            // A peer cannot parse another frame after a partial write. Let
+            // callers reconnect rather than append bytes to the broken frame.
+            if offset > 0 {
+                self.write_poisoned = true;
+            }
+            if self.server_mode && is_peer_disconnect(&error) {
                 self.write_poisoned = true;
                 return Ok(());
             }
-            Err(error) => return Err(error),
-        }
-        match self.stream.flush().map_err(map_timeout) {
-            Ok(()) => {}
-            Err(error) if self.server_mode && is_peer_disconnect(&error) => {
-                self.write_poisoned = true;
-                return Ok(());
-            }
-            Err(error) => return Err(error),
+            return Err(error);
         }
         Ok(())
     }

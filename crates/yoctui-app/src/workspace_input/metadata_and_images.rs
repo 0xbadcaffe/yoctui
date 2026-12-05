@@ -76,11 +76,9 @@ pub fn dependency_workspace_action(searching: bool, key: Input) -> Option<Action
 }
 pub fn signature_task_picker_action(key: Input) -> Option<Action> {
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectSignatureTask { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectSignatureTask { delta: 1 }),
         Input::Enter => Some(Action::ConfirmSignatureTask),
         Input::Esc => Some(Action::CancelSignatureTaskPicker),
-        _ => None,
+        _ => row_or_page_delta(key).map(|delta| Action::SelectSignatureTask { delta }),
     }
 }
 pub fn signature_workspace_action(key: Input) -> Option<Action> {
@@ -139,6 +137,21 @@ pub fn images_workspace_action(searching: bool, key: Input) -> Option<Action> {
     images_workspace_action_for_view(searching, yoctui_model::ImagesView::Artifacts, key)
 }
 
+pub fn images_view_action(app: &App, key: Input) -> Option<Action> {
+    if app.images_view == yoctui_model::ImagesView::RootfsPackages && app.rootfs_package_drilled {
+        if let Some(delta) = collection_scroll_delta(key) {
+            return Some(Action::SelectRootfsPackage { delta });
+        }
+        if matches!(key, Input::Left | Input::Esc) {
+            return Some(Action::CloseRootfsGroup);
+        }
+        if matches!(key, Input::Enter | Input::Right) {
+            return None;
+        }
+    }
+    images_workspace_action_for_view(app.image_artifact_searching, app.images_view, key)
+}
+
 pub fn images_workspace_action_for_view(
     searching: bool,
     view: yoctui_model::ImagesView,
@@ -163,13 +176,12 @@ pub fn images_workspace_action_for_view(
     }
     if view == yoctui_model::ImagesView::RootfsPackages {
         if let Some(delta) = collection_scroll_delta(key) {
-            return Some(Action::SelectRootfsPackage { delta });
+            return Some(Action::SelectRootfsGroup { delta });
         }
         return match key {
-            Input::Up | Input::Char('k') => Some(Action::SelectRootfsPackage { delta: -1 }),
-            Input::Down | Input::Char('j') => Some(Action::SelectRootfsPackage { delta: 1 }),
-            Input::Left | Input::Char('h') => Some(Action::SelectRootfsGroup { delta: -1 }),
-            Input::Right | Input::Char('l') => Some(Action::SelectRootfsGroup { delta: 1 }),
+            Input::Char('h') => Some(Action::SelectRootfsGroup { delta: -1 }),
+            Input::Char('l') => Some(Action::SelectRootfsGroup { delta: 1 }),
+            Input::Enter | Input::Right => Some(Action::ZoomRootfsGroup),
             Input::Char('r') | Input::Alt('r') | Input::Char('R') => Some(Action::RefreshRootfsComposition),
             _ => None,
         };

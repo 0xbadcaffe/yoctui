@@ -97,6 +97,7 @@ impl App {
             self.terminal.reopen_after_release = false;
             self.terminal.retain_created_output = false;
             self.terminal.retained_output_session = None;
+            self.terminal.clear_history_view();
         }
         if replaced && !self.terminal.pane_sessions.is_empty() {
             self.pty_selection = usize::MAX;
@@ -226,6 +227,9 @@ impl App {
             .pty_sessions
             .get(self.pty_selection)
             .map(|session| session.id);
+        if selected != self.pty_selection {
+            self.terminal.clear_history_view();
+        }
         self.bind_terminal_pane(self.pane_layout.focused, session);
         self.invalidate_terminal_kill_review();
     }
@@ -234,12 +238,16 @@ impl App {
         if index >= self.daemon.pty_sessions.len() || !self.pane_layout.contains(pane) {
             return false;
         }
-        self.remember_focused_terminal();
+        let previous = self.remember_focused_terminal();
         if self.pane_layout.focus(pane).is_err() {
             return false;
         }
         self.pty_selection = index;
-        self.bind_terminal_pane(pane, Some(self.daemon.pty_sessions[index].id));
+        let session = Some(self.daemon.pty_sessions[index].id);
+        if session != previous {
+            self.terminal.clear_history_view();
+        }
+        self.bind_terminal_pane(pane, session);
         self.invalidate_terminal_kill_review();
         true
     }

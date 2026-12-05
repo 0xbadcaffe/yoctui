@@ -152,8 +152,13 @@ Press Ctrl+B, then a command within one second:
 | `[` / `/` | Copy / search |
 | Alt+k | Confirm process-group termination |
 | Ctrl+B | Send literal Ctrl+B |
+| Esc | Send literal Escape |
 
 In the Terminal Sessions tree, `/` opens global search without opening a console.
+Press Alt+o in a console to return to the session tree and keep the process running.
+Esc goes to the embedded application while you have writer control. In a read-only
+console, Esc returns to the session tree.
+Press Esc or Left in the tree to return focus to the Navigator.
 In an open terminal, Alt+/ also opens Yoctui search directly. A writer's plain
 `/` is passed through to the shell or application; viewers can use `/` to search.
 Search mode supports arrows, PgUp/PgDn and Home/End to inspect retained history;

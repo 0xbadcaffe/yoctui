@@ -12,7 +12,15 @@ const TERMINAL_INPUT_WAIT: std::time::Duration = std::time::Duration::from_milli
 const SATURATED_HOST_CPU_PERCENT: u8 = 90;
 
 pub(crate) fn has_visible_live_terminal(app: &App) -> bool {
-    (app.terminal_console_fullscreen() || app.platform_menuconfig_visible())
+    let workbench_terminal = app.screen == Screen::Workbench
+        && app.focus == yoctui_model::FocusTarget::Workspace
+        && !app.workbench.modal_open()
+        && app.workbench.current().is_some_and(|session| {
+            session.focus == yoctui_model::WorkbenchFocus::Terminal
+                && session.terminal_daemon == app.daemon.instance_id
+                && app.selected_terminal_session().map(|terminal| terminal.id) == session.terminal
+        });
+    (app.terminal_console_fullscreen() || app.platform_menuconfig_visible() || workbench_terminal)
         && app.daemon.status == yoctui_model::ClientReplicaStatus::Current
         && app.terminal.mode == yoctui_model::TerminalWorkbenchMode::Live
         && app.active_dialog().is_none()
@@ -64,6 +72,15 @@ pub(crate) fn has_visible_indeterminate_activity(app: &App) -> bool {
         || app.command_palette_open
     {
         return false;
+    }
+
+    if app.rootfs_pie_frames > 0
+        && app.screen == Screen::Images
+        && app.images_view == yoctui_model::ImagesView::RootfsPackages
+        && app.color_enabled
+        && app.preferences.charts == yoctui_model::ChartPreference::Automatic
+    {
+        return true;
     }
 
     let jobs = app.job_summary();

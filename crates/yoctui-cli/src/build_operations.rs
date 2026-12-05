@@ -72,10 +72,24 @@ pub(crate) fn submit_daemon_effect(
     let runtime = runtime.as_mut()?;
     match runtime.route_effect(app, effect) {
         Ok(client_runtime::RuntimeEffectRoute::Daemon(request_id)) => {
-            app.notification = Some(format!(
-                "Request {} submitted to the Yoctui daemon.",
-                request_id.0
-            ));
+            if matches!(
+                effect,
+                Effect::Terminal(yoctui_model::TerminalEffect::Input { .. })
+            ) {
+                app.terminal.clear_history_view();
+            }
+            if !matches!(
+                effect,
+                Effect::Terminal(
+                    yoctui_model::TerminalEffect::Input { .. }
+                        | yoctui_model::TerminalEffect::Viewport { .. }
+                )
+            ) {
+                app.notification = Some(format!(
+                    "Request {} submitted to the Yoctui daemon.",
+                    request_id.0
+                ));
+            }
             Some(true)
         }
         Ok(client_runtime::RuntimeEffectRoute::ClientLocal) => None,

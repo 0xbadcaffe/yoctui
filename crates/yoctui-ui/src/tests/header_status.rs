@@ -38,11 +38,10 @@ fn header_status_places_local_clock_message_and_health_above_shortcut_only_foote
     app.notification = None;
     terminal.draw(|frame| render_at(frame, &app, now)).unwrap();
     let buffer = terminal.backend().buffer();
-    let identity = row(buffer, 140, 1);
     let status = row(buffer, 140, 2);
-    assert!(identity.contains("Daemon: ✕ Disconnected"), "{identity}");
+    assert!(status.contains("Daemon: ✕ Disconnected"), "{status}");
     assert!(status.contains("BitBake: – Unavailable"), "{status}");
-    assert!(!status.contains("Disconnected"), "{status}");
+    assert!(status.find("Daemon:") < status.find("BitBake:"), "{status}");
 }
 
 #[test]
@@ -60,7 +59,7 @@ fn header_status_uses_braille_for_waiting_daemon_activity() {
         throbber_widgets_tui::BRAILLE_EIGHT_DOUBLE
             .symbols
             .iter()
-            .any(|symbol| status.starts_with(symbol)),
+            .any(|symbol| status.contains(symbol)),
         "{status}"
     );
     assert!(status.contains("BitBake connecting"), "{status}");
@@ -119,7 +118,7 @@ fn pending_recipe_metadata_is_distinct_from_empty_and_failed() {
         .unwrap();
     let status = row(terminal.backend().buffer(), 80, 2);
     assert!(status.contains("Loading recipes"), "{status}");
-    assert!(row(terminal.backend().buffer(), 80, 1).contains("Connected/Local"));
+    assert!(status.contains("Connected/Local"));
     assert!(!status.contains('%'), "{status}");
 }
 

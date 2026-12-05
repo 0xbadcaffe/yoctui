@@ -439,8 +439,19 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                         ),
                         Some(Effect::LoadRecipeEditorFile(_))
                     ) {
-                        crate::update(app, Action::LoadRecipeEditorContent(content));
-                        crate::update(app, Action::FocusRecipeEditor(RecipeEditorFocus::Document));
+                        if content.len() <= TEXTAREA_MAX_BYTES {
+                            crate::update(app, Action::LoadRecipeEditorContent(content));
+                            crate::update(
+                                app,
+                                Action::FocusRecipeEditor(RecipeEditorFocus::Document),
+                            );
+                        } else if let Some(Dialog::RecipeEditor(editor)) = app.active_dialog_mut() {
+                            editor.document =
+                                TextAreaState::with_limit(content, MAX_IMAGE_ARTIFACT_TEXT_BYTES);
+                            editor.document.select_position(0, 0, false);
+                            editor.focus = RecipeEditorFocus::Document;
+                            editor.refresh_language_and_validation();
+                        }
                     }
                 }
                 Ok(ImageArtifactView::DeviceTree {

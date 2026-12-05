@@ -49,6 +49,8 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         }
         Action::RootfsCompositionFailed { .. }
         | Action::SelectRootfsGroup { .. }
+        | Action::ZoomRootfsGroup
+        | Action::CloseRootfsGroup
         | Action::SelectRootfsPackage { .. }
         | Action::SelectRootfsEntry { .. }
         | Action::SelectRootfsSystemdService { .. }

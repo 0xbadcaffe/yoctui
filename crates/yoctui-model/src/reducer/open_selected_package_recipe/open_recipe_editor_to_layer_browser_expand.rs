@@ -124,8 +124,18 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         }
         Action::EditRecipeEditor(command) => {
             if let Some(Dialog::RecipeEditor(editor)) = app.active_dialog_mut() {
+                let large_preview = editor.large_preview();
+                if large_preview
+                    && matches!(
+                        command,
+                        PopupEditorCommand::ToggleInsert | PopupEditorCommand::Delete
+                    )
+                {
+                    return None;
+                }
                 match apply_recipe_editor_command(&mut editor.document, command) {
                     Ok(Some(content)) => return Some(Effect::CopyToClipboard(content)),
+                    Ok(None) if large_preview => {}
                     Ok(None) => editor.refresh_language_and_validation(),
                     Err(message) => app.notification = Some(message),
                 }

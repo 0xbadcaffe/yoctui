@@ -20,6 +20,39 @@ impl InteractiveDaemonRuntime {
             let Some(event) = self.transport.try_receive(Duration::from_millis(1))? else {
                 break;
             };
+            if let ClientServerEvent::CommandResult(result) = &event
+                && (self.pending_terminal_viewport == Some(result.request_id)
+                    || matches!(result.outcome, CommandOutcome::PtyViewport { .. }))
+            {
+                if self.pending_terminal_viewport == Some(result.request_id) {
+                    self.pending_terminal_viewport = None;
+                    match &result.outcome {
+                        CommandOutcome::PtyViewport { screen } => {
+                            received |= self.replica.install_terminal_history(app, screen);
+                        }
+                        CommandOutcome::Rejected { message, .. } => {
+                            app.notification =
+                                Some(format!("Terminal history unavailable: {message}"));
+                            received = true;
+                        }
+                        _ => {}
+                    }
+                }
+                if started.elapsed() >= MAX_POLL_DURATION {
+                    break;
+                }
+                continue;
+            }
+            if let ClientServerEvent::CommandResult(result) = &event
+                && matches!(result.outcome, CommandOutcome::Accepted)
+            {
+                self.pending_raw_submissions.remove(&result.request_id.0);
+                received |= clear_accepted_submission_notification(app, result.request_id);
+                if started.elapsed() >= MAX_POLL_DURATION {
+                    break;
+                }
+                continue;
+            }
             received = true;
             if matches!(
                 &event,
@@ -254,4 +287,23 @@ pub(crate) fn command_result_notification(result: CommandResult) -> Option<Strin
             result.request_id.0
         )),
     }
+}
+
+pub(crate) fn clear_accepted_submission_notification(
+    app: &mut App,
+    request_id: yoctui_protocol::daemon::RequestId,
+) -> bool {
+    let Some(notification) = app.notification.as_deref() else {
+        return false;
+    };
+    let submitted = notification
+        .strip_prefix("Request ")
+        .or_else(|| notification.strip_prefix("Build request "))
+        .and_then(|message| message.strip_suffix(" submitted to the Yoctui daemon."))
+        .and_then(|id| id.parse::<u64>().ok());
+    if submitted == Some(request_id.0) {
+        app.notification = None;
+        return true;
+    }
+    false
 }

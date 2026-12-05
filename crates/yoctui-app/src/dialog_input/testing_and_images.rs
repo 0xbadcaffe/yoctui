@@ -104,15 +104,13 @@ pub fn test_result_import_dialog_action(key: Input) -> Option<Action> {
 
 pub fn test_comparison_dialog_action(key: Input) -> Option<Action> {
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectTestComparisonChoice { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectTestComparisonChoice { delta: 1 }),
         Input::Left | Input::Right | Input::Char('h') | Input::Char('l') => {
             Some(Action::CycleTestComparisonField)
         }
         Input::Enter => Some(Action::ActivateTestComparisonChoice),
         Input::Char('p') => Some(Action::PreviewTestComparison),
         Input::Esc => Some(Action::CancelTestComparison),
-        _ => None,
+        _ => row_or_page_delta(key).map(|delta| Action::SelectTestComparisonChoice { delta }),
     }
 }
 
@@ -174,11 +172,9 @@ pub fn wic_create_confirmation_action(key: Input) -> Option<Action> {
 
 pub fn wic_device_picker_action(key: Input) -> Option<Action> {
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectWicDevice { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectWicDevice { delta: 1 }),
         Input::Enter => Some(Action::ConfirmWicDeviceSelection),
         Input::Esc => Some(Action::CancelWicDevicePicker),
-        _ => None,
+        _ => row_or_page_delta(key).map(|delta| Action::SelectWicDevice { delta }),
     }
 }
 

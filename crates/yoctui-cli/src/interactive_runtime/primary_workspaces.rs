@@ -104,19 +104,8 @@ impl InteractiveRuntime {
                 _ => {}
             }
         } else if runtime.app.screen == Screen::Images
-            && images_workspace_action_for_view(
-                runtime.app.image_artifact_searching,
-                runtime.app.images_view,
-                input,
-            )
-            .is_some()
+            && let Some(action) = yoctui_app::images_view_action(&runtime.app, input)
         {
-            let action = images_workspace_action_for_view(
-                runtime.app.image_artifact_searching,
-                runtime.app.images_view,
-                input,
-            )
-            .expect("Images action was checked");
             match compatibility_workspace_action(&mut runtime.app, action) {
                 Some(Effect::ViewImageArtifact { root, path }) => {
                     crate::image_artifact_view::open_image_artifact(&mut runtime.app, root, path)

@@ -55,7 +55,7 @@ fn concept_chrome_and_pane_mouse_boundaries_agree_across_resize() {
 #[test]
 fn workbench_tabs_follow_the_header_cells_and_respect_modals() {
     let mut app = yoctui_model::App::new(16, 4096);
-    let tabs = workbench_tabs(&app);
+    let tabs = workbench_tabs(&app, 160);
     let mut column = 1;
     for (screen, label) in tabs {
         let click = MouseInput {
@@ -69,7 +69,7 @@ fn workbench_tabs_follow_the_header_cells_and_respect_modals() {
             Action::Open(screen)
         };
         assert_eq!(mouse_action_for_app(click, &app, 160, 50), Some(expected));
-        assert_eq!(mouse_action_for_app(click, &app, 80, 24), None);
+        assert_eq!(mouse_action_for_app(click, &app, 79, 24), None);
         assert_eq!(
             mouse_action_for_app(
                 MouseInput {
@@ -83,6 +83,17 @@ fn workbench_tabs_follow_the_header_cells_and_respect_modals() {
             None
         );
         column += label.len() as u16 + 1;
+    }
+    for width in [80, 100, 160] {
+        let click = MouseInput {
+            kind: MouseKind::Down,
+            column: width - 2 - workbench_header_meter_width(width),
+            row: 0,
+        };
+        assert_eq!(
+            mouse_action_for_app(click, &app, width, 24),
+            Some(Action::OpenNavigateMenu)
+        );
     }
     app.command_palette_open = true;
     assert_eq!(

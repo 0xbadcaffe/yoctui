@@ -26,35 +26,55 @@ fn shared_header_resource_meters_are_visible_once_across_workspaces_and_sizes() 
             terminal.draw(|frame| render(frame, &app)).unwrap();
             let buffer = terminal.backend().buffer();
             let status: String = (1..width - 1).map(|x| buffer[(x, 2)].symbol()).collect();
+            let meters: String = (1..width - 1).map(|x| buffer[(x, 0)].symbol()).collect();
             let full: String = buffer.content.iter().map(|cell| cell.symbol()).collect();
             assert!(status.contains("BitBake connecting"), "{status}");
             assert!(
-                status.find("BitBake connecting") < status.find("CPU"),
+                status.find("Daemon:") < status.find("BitBake connecting"),
                 "{status}"
             );
-            for expected in [
-                "CPU 72%",
-                "RAM 41%",
-                "DISK 60%",
-                "RX 2.0 KiB/s",
-                "TX 1.0 KiB/s",
-            ] {
+            let [rx, tx] = if width <= 100 {
+                ["RX 2.0KiB/s", "TX 1.0KiB/s"]
+            } else {
+                ["RX 2.0 KiB/s", "TX 1.0 KiB/s"]
+            };
+            for expected in ["CPU 72%", "RAM 41%", "DISK 60%", rx, tx] {
                 assert!(
-                    status.contains(expected),
-                    "{screen:?} {width}x{height}: {status}"
+                    meters.contains(expected),
+                    "{screen:?} {width}x{height}: {meters}"
                 );
                 assert_eq!(full.matches(expected).count(), 1);
             }
-            let disk = status
+            let disk = meters
                 .split_once("DISK 60%")
                 .unwrap()
                 .1
                 .split_once("RX")
                 .unwrap()
                 .0;
-            assert!(disk.contains(['⣿', '⡇']), "{status}");
-            if width >= 100 {
-                assert!(status.contains('⠂'), "{status}");
+            assert!(disk.contains('⢰'), "{meters}");
+            assert_eq!(
+                meters
+                    .chars()
+                    .filter(|ch| ('\u{2801}'..='\u{28ff}').contains(ch))
+                    .count(),
+                5,
+                "{meters}"
+            );
+            let meter_cells = &buffer.content[..width as usize];
+            for label in ["CPU", "RAM", "DISK", "RX", "TX"] {
+                let cells = meter_cells
+                    .windows(label.len())
+                    .find(|cells| {
+                        cells.iter().map(|cell| cell.symbol()).collect::<String>() == label
+                    })
+                    .expect("meter label on the top row");
+                assert!(
+                    cells
+                        .iter()
+                        .all(|cell| cell.fg == Color::White
+                            && cell.modifier.contains(Modifier::BOLD))
+                );
             }
             assert_eq!(buffer[(width - 2, 4)].symbol(), "─");
         }
@@ -65,9 +85,13 @@ fn shared_header_resource_meters_are_visible_once_across_workspaces_and_sizes() 
 fn resource_meters_distinguish_missing_and_zero_in_unicode_and_ascii() {
     let mut app = App::new(10, 1024);
     let draw = |app: &App| {
-        rendered_region_rows(RESOURCE_METERS_MAX_WIDTH, 1, |frame, area| {
-            assert!(render_resource_meters(frame, app, area));
-        })
+        rendered_region_rows(
+            yoctui_app::workbench_header_meter_width(184),
+            1,
+            |frame, area| {
+                assert!(render_resource_meters(frame, app, area));
+            },
+        )
         .concat()
     };
     let unknown = draw(&app);
@@ -84,7 +108,7 @@ fn resource_meters_distinguish_missing_and_zero_in_unicode_and_ascii() {
     assert!(draw(&app).contains("DISK n/a"));
     app.host_telemetry.disk_available_bytes = Some(100);
     let zero = draw(&app);
-    for expected in ["CPU 0%", "RAM n/a", "DISK 0%", "RX 0 B/s", "TX n/a", "⠂"] {
+    for expected in ["CPU 0%", "RAM n/a", "DISK 0%", "RX 0 B/s", "TX n/a", "⢀"] {
         assert!(zero.contains(expected), "{zero}");
     }
     assert!(!zero.contains(['⣿', '⡇']), "{zero}");
@@ -94,13 +118,42 @@ fn resource_meters_distinguish_missing_and_zero_in_unicode_and_ascii() {
     app.color_enabled = false;
     let ascii = draw(&app);
     assert!(
-        ascii.contains("CPU 50%") && ascii.contains("DISK 95% ! #") && ascii.contains('.'),
+        ascii.contains("CPU 50%") && ascii.contains("DISK 95% !") && ascii.contains('.'),
         "{ascii}"
     );
+    let disk = ascii
+        .split_once("DISK")
+        .unwrap()
+        .1
+        .split_once("RX")
+        .unwrap()
+        .0;
+    assert!(disk.contains('#'), "{ascii}");
     assert!(
         !ascii
             .chars()
             .any(|ch| ('\u{2800}'..='\u{28ff}').contains(&ch)),
         "{ascii}"
     );
+}
+
+#[test]
+fn header_braille_meters_plot_two_independent_samples_in_each_cell() {
+    let mut app = App::new(10, 1024);
+    app.host_telemetry.cpu_utilization_percent = Some(75);
+    app.host_telemetry_history.cpu_percent.extend([25, 75]);
+    let draw = |app: &App| {
+        rendered_region_rows(92, 1, |frame, area| {
+            assert!(render_resource_meters(frame, app, area));
+        })
+        .concat()
+    };
+    let rising = draw(&app);
+    assert!(
+        rising.contains("CPU 75%") && rising.contains('⣰'),
+        "{rising}"
+    );
+    app.host_telemetry_history.cpu_percent[0] = 75;
+    let level = draw(&app);
+    assert!(level.contains("CPU 75%") && level.contains('⣶'), "{level}");
 }

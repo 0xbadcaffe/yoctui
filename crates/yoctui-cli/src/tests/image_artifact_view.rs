@@ -83,7 +83,7 @@ fn image_artifact_view_refuses_binary_oversized_missing_and_outside_files() {
         .write(true)
         .open(&path)
         .unwrap()
-        .set_len(TEXTAREA_MAX_BYTES as u64 + 1)
+        .set_len(MAX_IMAGE_ARTIFACT_TEXT_BYTES as u64 + 1)
         .unwrap();
     assert!(
         inspect_image_artifact(&fixture.0, &path, None)
@@ -169,6 +169,19 @@ async fn image_artifact_view_runtime_opens_exact_text_and_reports_binary_failure
     assert_eq!(editor.language, yoctui_model::SourceLanguage::DeviceTree);
     assert!(editor.document.text.contains("test board"));
     assert!(!editor.is_dirty());
+    app.dialogs.clear();
+    let large_json = format!(
+        "{{\n\"padding\": \"{}\",\n\"end\": true\n}}",
+        "x".repeat(yoctui_model::TEXTAREA_MAX_BYTES)
+    );
+    fs::write(&path, &large_json).unwrap();
+    open_image_artifact(&mut app, fixture.0.clone(), path.clone()).await;
+    let Some(yoctui_model::Dialog::RecipeEditor(editor)) = app.active_dialog() else {
+        panic!("expected large artifact preview")
+    };
+    assert_eq!(editor.document.text, large_json);
+    assert_eq!(editor.document.position().line, 0);
+    assert!(editor.large_preview());
     app.dialogs.clear();
     fs::write(&path, [0xff, 0xfe]).unwrap();
     open_image_artifact(&mut app, fixture.0.clone(), path).await;

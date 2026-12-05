@@ -32,13 +32,21 @@ fn terminal_search_footer_advertises_one_writer_search_and_working_navigation() 
             "{width}: {items:?}"
         );
         let rail = footer_rail_shortcuts(&app, width);
-        for misleading in ["Tab Focus", "F1 Help", "F2 Tasks", "F12 Menu", "q Quit"] {
+        for misleading in [
+            "Esc sessions",
+            "Tab Focus",
+            "F1 Help",
+            "F2 Tasks",
+            "F12 Menu",
+            "q Quit",
+        ] {
             assert!(!rail.contains(misleading), "{width}: {rail}");
         }
         assert!(rail.contains("Alt+o sessions"), "{width}: {rail}");
         assert!(rail.contains("Ctrl+B ? shortcuts"), "{width}: {rail}");
     }
     app.daemon.pty_details.last_mut().unwrap().writer = None;
+    assert!(footer_shortcuts(&app).contains("Esc sessions"));
     assert!(
         footer_shortcuts(&app)
             .split(" | ")

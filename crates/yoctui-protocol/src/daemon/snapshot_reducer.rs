@@ -387,7 +387,7 @@ fn replace_by<T, K: PartialEq>(items: &mut Vec<T>, replacement: T, key: impl Fn(
     }
 }
 
-fn validate_pty_screen(screen: &PtyScreenSnapshot) -> Result<(), DaemonSnapshotError> {
+pub fn validate_pty_screen(screen: &PtyScreenSnapshot) -> Result<(), DaemonSnapshotError> {
     let dimensions = screen.dimensions;
     let capacity = usize::from(dimensions.columns) * usize::from(dimensions.rows);
     let valid_dimensions = dimensions.columns > 0

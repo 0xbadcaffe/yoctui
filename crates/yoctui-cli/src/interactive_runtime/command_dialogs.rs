@@ -217,11 +217,11 @@ impl InteractiveRuntime {
             Some(Dialog::ThemePicker { .. })
         ) {
             let action = match input {
-                Input::Up | Input::Char('k') => Some(Action::SelectTheme { delta: -1 }),
-                Input::Down | Input::Char('j') => Some(Action::SelectTheme { delta: 1 }),
                 Input::Enter => Some(Action::ApplySelectedTheme),
-                Input::Esc => Some(Action::CloseThemePicker),
-                _ => None,
+                Input::Esc | Input::Left => Some(Action::CloseThemePicker),
+                _ => {
+                    yoctui_app::row_or_page_delta(input).map(|delta| Action::SelectTheme { delta })
+                }
             };
             if let Some(action) = action
                 && let Some(Effect::PersistSettings) =

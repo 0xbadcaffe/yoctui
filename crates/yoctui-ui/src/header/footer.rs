@@ -1,5 +1,10 @@
 pub(crate) fn shortcut_rail<'a>(app: &App, shortcuts: &'a str) -> Line<'a> {
     let palette = ThemePalette::for_app(app);
+    let key_color = if app.theme == Theme::DarkPro {
+        palette.warning
+    } else {
+        palette.informational
+    };
     let mut spans = Vec::new();
     for (index, item) in shortcuts.split(" | ").enumerate() {
         if index > 0 {
@@ -28,7 +33,7 @@ pub(crate) fn shortcut_rail<'a>(app: &App, shortcuts: &'a str) -> Line<'a> {
                     key,
                     palette
                         .title_strip()
-                        .fg(palette.informational)
+                        .fg(key_color)
                         .add_modifier(Modifier::BOLD),
                 ));
                 spans.push(Span::raw(format!(" {action}")));

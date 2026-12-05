@@ -19,6 +19,8 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         }
         Action::ShiftImagesView { delta } => {
             app.images_view = app.images_view.shifted(delta);
+            app.rootfs_package_drilled = false;
+            app.rootfs_pie_frames = 0;
             app.image_artifact_searching = false;
             if app
                 .layer_browser

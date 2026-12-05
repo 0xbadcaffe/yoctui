@@ -252,7 +252,7 @@ pub(crate) fn rootfs_group_rows(app: &App) -> Vec<RootfsGroupRow> {
     app.rootfs_composition
         .composition()
         .and_then(RootfsComposition::package_inventory)
-        .map(|inventory| inventory.grouped(12))
+        .map(|inventory| inventory.grouped(ROOTFS_PIE_SLICES))
         .unwrap_or_default()
 }
 
@@ -263,6 +263,12 @@ pub(crate) fn reconcile_rootfs_selection(
     previous_entry: Option<RootfsPathIdentity>,
 ) {
     let groups = rootfs_group_rows(app);
+    if !groups
+        .iter()
+        .any(|group| Some(&group.identity) == previous_group.as_ref())
+    {
+        app.rootfs_package_drilled = false;
+    }
     app.rootfs_group_selection = previous_group
         .filter(|identity| groups.iter().any(|row| &row.identity == identity))
         .or_else(|| groups.first().map(|row| row.identity.clone()));

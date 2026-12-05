@@ -1,9 +1,35 @@
 //! PTY events change only one terminal, never the build/log/raw projections.
 use super::DaemonClientSnapshot;
 use yoctui_model::{App, ClientDaemonPtySummary, ClientReplicaStatus, DaemonModelInstanceId};
-use yoctui_protocol::daemon::DaemonEvent;
+use yoctui_protocol::daemon::{DaemonEvent, PtyScreenSnapshot, validate_pty_screen};
 
 impl DaemonClientSnapshot {
+    pub fn install_terminal_history(&self, app: &mut App, screen: &PtyScreenSnapshot) -> bool {
+        let Some(instance) = app.daemon.instance_id else {
+            return false;
+        };
+        if app.terminal.scrollback_offset == 0
+            || app.daemon.status != ClientReplicaStatus::Current
+            || self
+                .snapshot
+                .as_ref()
+                .is_none_or(|snapshot| snapshot.daemon_instance_id.0 != instance.0)
+            || app
+                .selected_terminal_session()
+                .is_none_or(|session| session.id != screen.session_id.0)
+            || validate_pty_screen(screen).is_err()
+        {
+            return false;
+        }
+        app.terminal.set_scrollback_offset(
+            screen.scrollback_offset as usize,
+            screen.scrollback_lines as usize,
+        );
+        app.terminal.history_screen = (screen.scrollback_offset > 0)
+            .then(|| (instance, crate::terminal_view::terminal_screen(screen)));
+        true
+    }
+
     pub(super) fn install_terminal_event(&self, app: &mut App, event: &DaemonEvent) -> bool {
         let Some(snapshot) = &self.snapshot else {
             return false;

@@ -172,12 +172,16 @@ impl InteractiveDaemonRuntime {
             TerminalEffect::Viewport {
                 session_id,
                 scrollback_offset,
-            } => self.transport.pty_viewport(PtyViewport {
-                request_id,
-                session_id: PtySessionId(*session_id),
-                scrollback_offset: u32::try_from(*scrollback_offset)
-                    .map_err(|_| ClientRuntimeError::InvalidTerminalViewport)?,
-            })?,
+            } => {
+                self.transport.pty_viewport(PtyViewport {
+                    request_id,
+                    session_id: PtySessionId(*session_id),
+                    scrollback_offset: u32::try_from(*scrollback_offset)
+                        .map_err(|_| ClientRuntimeError::InvalidTerminalViewport)?,
+                    client_only: true,
+                })?;
+                self.pending_terminal_viewport = Some(request_id);
+            }
             TerminalEffect::Rename { session_id, name } => {
                 self.transport.command(CommandRequest {
                     request_id,

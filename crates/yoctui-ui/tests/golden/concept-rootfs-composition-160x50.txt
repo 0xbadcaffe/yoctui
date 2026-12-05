@@ -1,6 +1,6 @@
-╭ Dashboard   Tasks   Logs   Errors   History   Recipes                                                                                                 Images ╮
-│ yoctui v0.1.375  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
-│BitBake: – Exited                                                  CPU 18% ⣿⡇⠂⠂⠂⠂ RAM 42% ⣿⣿⣿⠂⠂⠂⠂ DISK 63% ⣿⣿⣿⡇⠂ RX n/a                 TX n/a                │
+╭ Dashboard   Tasks   Logs   Errors   History   Recipes   Layers   All screens  CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
+│ yoctui v0.1.376  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ──────────────╮╭ Images · Rootfs composition ────────────────────────────────────────────────────────╮╭ Inspector: Artifact ───────────────────────╮
@@ -26,7 +26,7 @@
 │    Dependencies         │││                ⠈⠉⠛⠛⠛⠛⠟⠛⠛⠛⠋⠉                 ││                                    │││Overflow: false                             │
 │  ▱ Build directory      │││                                             ││                                    │││                                            │
 │▾ VALIDATE               ││╰─────────────────────────────────────────────╯╰────────────────────────────────────╯││Selected group: base system                 │
-│    Testing              ││╭Accessible package selection · j/k moves checked row───────────────────────────────╮││Selected package: base-system-000           │
+│    Testing              ││╭Accessible package selection · Enter zooms · ← back────────────────────────────────╮││Selected package: base-system-000           │
 │    Security             │││  ⊟ base system group · 90 packages (indeterminate)                                │││Recipe: base-system                         │
 │    QA                   │││> ☑ base-system-000 · 520000 B · 3 files (checked)                                 │││Category: base system                       │
 │▾ TOOLS                  │││  ☐ base-system-001 · 520000 B · 4 files (unchecked)                               │││Installed bytes: 520000                     │
@@ -46,5 +46,5 @@
 │                         ││╰───────────────────────────────────────────────────────────────────────────────────╯││snapshot: bitbake.build.                    │
 ╰─────────────────────────╯╰─────────────────────────────────────────────────────────────────────────────────────╯╰────────────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│Tab Focus   h/l group   j/k package   PgUp/PgDn page   r refresh   q Quit   F1 Help · F12 Menu                                                                │
+│Tab Focus   ↑/↓ group   PgUp/PgDn page   Enter/→ zoom   ← Navigator   q Quit   F1 Help · F12 Menu                                                             │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

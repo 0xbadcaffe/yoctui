@@ -63,12 +63,22 @@ fn gitui_native_workspace_mouse_focus_and_writer_keys_use_exact_console_pane() {
     app.terminal.client_id = Some([1; 16]);
     app.daemon.pty_details[0].writer = Some([1; 16]);
     assert!(terminal_owns_input(&app));
-    for input in [Input::Char('q'), Input::Tab, Input::Enter, Input::Esc] {
+    for input in [
+        Input::Char('q'),
+        Input::Tab,
+        Input::Enter,
+        Input::Left,
+        Input::Esc,
+    ] {
         assert!(
             terminal_workspace_action(&app, input).is_none(),
-            "writer keys remain native, not viewer shortcuts"
+            "writer keeps the application's editing and navigation keys"
         );
     }
+    assert_eq!(
+        terminal_workspace_action(&app, Input::Alt('o')),
+        Some(Action::TerminalReleaseControl)
+    );
     app.daemon.pty_details[0].writer = Some([2; 16]);
     assert!(!terminal_owns_input(&app));
     app.daemon.status = ClientReplicaStatus::Stale;

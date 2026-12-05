@@ -193,12 +193,12 @@ fn literal_shell_uses_reference_geometry_palette_and_command_rail() {
     }
 
     let palette = ThemePalette::for_app(&app);
-    assert_eq!(palette.background, Color::Rgb(8, 13, 25));
-    assert_eq!(palette.selection_background, Color::Rgb(29, 62, 91));
-    assert_eq!(palette.warning, Color::Rgb(255, 207, 124));
-    assert_eq!(palette.progress, Color::Rgb(106, 235, 178));
-    assert_eq!(palette.informational, Color::Rgb(98, 222, 255));
-    assert_eq!(palette.error, Color::Rgb(255, 117, 145));
+    assert_eq!(palette.background, Color::Rgb(12, 21, 29));
+    assert_eq!(palette.selection_background, Color::Rgb(46, 72, 86));
+    assert_eq!(palette.warning, Color::Rgb(248, 204, 124));
+    assert_eq!(palette.progress, Color::Rgb(112, 225, 165));
+    assert_eq!(palette.informational, Color::Rgb(116, 215, 241));
+    assert_eq!(palette.error, Color::Rgb(255, 124, 132));
 }
 
 #[test]
@@ -266,7 +266,7 @@ fn literal_cockpit_uses_reference_tiers_and_typed_history() {
     assert!(row(5 + table).contains("Log Viewer"));
     assert!(row(5 + table + log).contains("Job History"));
     assert_eq!(buffer[(navigator, 5 + table + log + history - 1)].symbol(), "╰");
-    let meters = row(2);
+    let meters = row(0);
     for metric in ["CPU", "RAM", "RX", "TX"] {
         assert!(meters.contains(metric), "{meters}");
     }

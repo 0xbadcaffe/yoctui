@@ -116,8 +116,11 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
             ImagesView::Artifacts => {
                 "↑/↓ select | Enter/o/e view/decompile | v rootfs files | p rootfs | Tab view | Alt+q QEMU | Alt+w create Wic | Alt+d write device | x cancel | [/] output | Alt+o open output | / search | Alt+r refresh | b build | m manifest | l license | s SPDX | w Wic"
             }
+            ImagesView::RootfsPackages if app.rootfs_package_drilled => {
+                "↑/↓ package | PgUp/PgDn page | ←/Esc groups | r refresh | Tab filesystem"
+            }
             ImagesView::RootfsPackages => {
-                "h/l group | j/k package | PgUp/PgDn page | r refresh | Tab filesystem | Shift+Tab artifacts"
+                "↑/↓ group | PgUp/PgDn page | Enter/→ zoom | ← Navigator | r refresh | Tab filesystem"
             }
             ImagesView::RootfsFilesystem => {
                 "j/k select path | Enter/→ explore actual IMAGE_ROOTFS | r refresh | Tab view"
@@ -188,7 +191,7 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
             } else if app.selected_terminal_is_writer() {
                 "Alt+o sessions | Alt+/ find output | Ctrl+B ? shortcuts | Ctrl+B [ copy | Ctrl+B r rename"
             } else {
-                "o type in terminal | Alt+o sessions | / find output | Ctrl+B ? shortcuts | Ctrl+B [ copy | r rename"
+                "Esc sessions | o type in terminal | / find output | Ctrl+B ? shortcuts | Ctrl+B [ copy | r rename"
             }
         }
         Screen::Layers => {
@@ -274,8 +277,11 @@ pub(crate) fn responsive_footer_shortcuts(app: &App, width: u16) -> String {
                 "↑↓ select | Enter view | p rootfs | Tab view | Alt+q QEMU | Alt+w Wic | Alt+d write"
                     .into()
             }
+            ImagesView::RootfsPackages if app.rootfs_package_drilled => {
+                "↑/↓ package | PgUp/PgDn | ←/Esc groups | Tab view".into()
+            }
             ImagesView::RootfsPackages => {
-                "h/l group | j/k package | PgUp/PgDn | r refresh | Tab view".into()
+                "↑/↓ group | PgUp/PgDn | Enter zoom | ← back | Tab view".into()
             }
             ImagesView::RootfsFilesystem => "j/k path | PgUp/PgDn | r refresh | Tab view".into(),
             ImagesView::SystemdServices => "j/k service | Enter/e view | → rootfs | Tab view".into(),

@@ -1,6 +1,10 @@
 pub fn recipe_editor_action(editor: &yoctui_model::RecipeEditor, key: Input) -> Option<Action> {
     use yoctui_model::{RecipeEditorFocus as Focus, TextAreaMode};
 
+    if editor.large_preview() && matches!(key, Input::CtrlB | Input::CtrlS | Input::Alt('g') | Input::Char('G')) {
+        return None;
+    }
+
     if editor.context != yoctui_model::SourceEditorContext::Recipe && key == Input::CtrlB {
         return None;
     }
@@ -70,7 +74,9 @@ pub fn recipe_editor_action(editor: &yoctui_model::RecipeEditor, key: Input) -> 
         Input::CtrlB => Some(Action::BeginRecipeEditorBuild),
         Input::CtrlF => Some(Action::BeginRecipeEditorSearch),
         Input::CtrlShiftF => Some(Action::OpenRecipeEditorWorkspaceSearch),
-        Input::Char('e') if editor.document.mode() != TextAreaMode::Insert => {
+        Input::Esc | Input::Char('q') if editor.large_preview() => Some(Action::CloseRecipeEditor),
+        Input::Tab | Input::BackTab if editor.large_preview() => None,
+        Input::Char('e') if editor.document.mode() != TextAreaMode::Insert && !editor.large_preview() => {
             Some(Action::OpenRecipeEditorExternal)
         }
         Input::Char('G') if editor.document.mode() != TextAreaMode::Insert => {
@@ -129,21 +135,17 @@ pub fn config_workspace_action(searching: bool, key: Input) -> Option<Action> {
 
 pub fn config_source_picker_action(key: Input) -> Option<Action> {
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectConfigSource { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectConfigSource { delta: 1 }),
         Input::Enter => Some(Action::OpenSelectedConfigSourceChoice),
-        Input::Esc => Some(Action::CancelConfigSourcePicker),
-        _ => None,
+        Input::Esc | Input::Left => Some(Action::CancelConfigSourcePicker),
+        _ => row_or_page_delta(key).map(|delta| Action::SelectConfigSource { delta }),
     }
 }
 
 pub fn config_scope_picker_action(key: Input) -> Option<Action> {
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectConfigScope { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectConfigScope { delta: 1 }),
         Input::Enter => Some(Action::ConfirmConfigScope),
-        Input::Esc => Some(Action::CancelConfigScopePicker),
-        _ => None,
+        Input::Esc | Input::Left => Some(Action::CancelConfigScopePicker),
+        _ => row_or_page_delta(key).map(|delta| Action::SelectConfigScope { delta }),
     }
 }
 

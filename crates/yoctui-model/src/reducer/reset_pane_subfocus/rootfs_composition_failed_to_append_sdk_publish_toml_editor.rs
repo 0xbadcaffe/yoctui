@@ -31,8 +31,37 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 .and_then(|identity| rows.iter().position(|row| &row.identity == identity))
                 .unwrap_or(0);
             let next = shifted_index(current, delta, rows.len());
+            app.focus = FocusTarget::Workspace;
             app.rootfs_group_selection = Some(rows[next].identity.clone());
             app.rootfs_package_selection = rows[next].members.first().cloned();
+            if current != next {
+                app.rootfs_pie_frames = 4;
+            }
+        }
+        Action::ZoomRootfsGroup => {
+            let rows = rootfs_group_rows(app);
+            if let Some(group) = rows
+                .iter()
+                .find(|group| Some(&group.identity) == app.rootfs_group_selection.as_ref())
+                .or_else(|| rows.first())
+                && let Some(inventory) = app
+                    .rootfs_composition
+                    .composition()
+                    .and_then(RootfsComposition::package_inventory)
+            {
+                app.rootfs_package_selection = inventory
+                    .packages_in_group(group)
+                    .first()
+                    .map(|package| package.identity.clone());
+                app.rootfs_group_selection = Some(group.identity.clone());
+                app.rootfs_package_drilled = true;
+                app.rootfs_pie_frames = 6;
+                app.focus = FocusTarget::Workspace;
+            }
+        }
+        Action::CloseRootfsGroup => {
+            app.rootfs_package_drilled = false;
+            app.rootfs_pie_frames = 4;
         }
         Action::SelectRootfsPackage { delta } => {
             let rows = rootfs_group_rows(app);
@@ -44,6 +73,28 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 app.rootfs_package_selection = None;
                 return None;
             };
+            app.focus = FocusTarget::Workspace;
+            if app.rootfs_package_drilled
+                && let Some(inventory) = app
+                    .rootfs_composition
+                    .composition()
+                    .and_then(RootfsComposition::package_inventory)
+            {
+                let packages = inventory.packages_in_group(row);
+                let current = packages
+                    .iter()
+                    .position(|package| {
+                        Some(&package.identity) == app.rootfs_package_selection.as_ref()
+                    })
+                    .unwrap_or(0);
+                let next = shifted_index(current, delta, packages.len());
+                app.rootfs_package_selection =
+                    packages.get(next).map(|package| package.identity.clone());
+                if next != current {
+                    app.rootfs_pie_frames = 3;
+                }
+                return None;
+            }
             let current = app
                 .rootfs_package_selection
                 .as_ref()

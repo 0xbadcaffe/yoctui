@@ -366,6 +366,8 @@ Missing evidence is not estimated.
 ## Image, SDK, QEMU, and Wic operations
 
 Images: `i` chooses a target, `b` reviews a build, `R` rescans, `o` opens an artifact.
+The built-in viewer opens text artifacts up to 8 MiB, including SPDX JSON.
+Text artifacts over 1 MiB open as read-only previews.
 Artifacts refresh automatically after builds, on returning to the screen, and when
 the deploy directory changes. Modification dates come from filesystem metadata
 and use the client's local timezone (including its UTC offset), not the filename

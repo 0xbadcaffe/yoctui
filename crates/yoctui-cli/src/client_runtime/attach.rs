@@ -81,6 +81,7 @@ impl InteractiveDaemonRuntime {
             local_build_dir,
             next_request: 1,
             last_pty_resize: None,
+            pending_terminal_viewport: None,
             pending_terminal_completions: Vec::new(),
             terminal_completions: Vec::new(),
             pending_terminal_removals: Vec::new(),

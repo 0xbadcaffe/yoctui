@@ -236,6 +236,10 @@ pub struct TransientStatus {
 }
 
 impl RecipeEditor {
+    pub fn large_preview(&self) -> bool {
+        self.document.text.len() > TEXTAREA_MAX_BYTES
+    }
+
     pub fn file_viewport(&self, rows: usize) -> std::ops::Range<usize> {
         centered_viewport_range(
             (!self.files.is_empty()).then_some(self.selection),

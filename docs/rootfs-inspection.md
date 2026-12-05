@@ -17,6 +17,13 @@ filesystem/service scan. The inspector labels details still loading; those views
 fill in when the same image/daemon generation finishes. Refresh reacquires data;
 stale or cancelled replies cannot replace the current image.
 
+Select a category with the arrows or click its slice or table row. Enter, Right,
+or a second click on the selected category zooms into a pie of its packages.
+In that view, Page Up and Page Down scroll the packages. Click **Other packages**
+to bring the next page into the pie. Left or Esc returns to the categories.
+Reduced motion skips the zoom animation. The tables offer the same selections
+when the chart is unavailable.
+
 ## Logical filesystem
 
 The recipe's exact IMAGE_ROOTFS supplies filesystem content. Instance/generation/

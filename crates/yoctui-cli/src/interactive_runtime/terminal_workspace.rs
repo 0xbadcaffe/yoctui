@@ -15,8 +15,7 @@ pub(crate) fn terminal_writer_key_effect(
     key: crossterm::event::KeyEvent,
 ) -> Option<Effect> {
     let workbench_terminal = app.screen == Screen::Workbench
-        && app.workbench.form.is_none()
-        && app.workbench.menu.is_none()
+        && !app.workbench.modal_open()
         && app
             .workbench
             .current()
@@ -36,7 +35,10 @@ pub(crate) fn terminal_writer_key_effect(
     }
     let details = app.selected_terminal_details()?;
     let application_cursor = app
-        .selected_terminal_screen()
+        .daemon
+        .pty_screens
+        .iter()
+        .find(|screen| screen.session_id == details.id)
         .is_some_and(|screen| screen.application_cursor);
     Some(Effect::Terminal(yoctui_model::TerminalEffect::Input {
         session_id: details.id,

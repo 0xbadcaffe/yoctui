@@ -2,6 +2,7 @@ pub const MAX_IMAGE_ARTIFACT_RECORDS: usize = 4_096;
 pub const MAX_IMAGE_ARTIFACT_ASSOCIATED_FILES: usize = 256;
 pub const MAX_IMAGE_ARTIFACT_CHECKSUMS: usize = 64;
 pub const MAX_IMAGE_ARTIFACT_LIMITATIONS: usize = 64;
+pub const MAX_IMAGE_ARTIFACT_TEXT_BYTES: usize = 8 * 1024 * 1024;
 
 /// Local adapter observation; binary content never enters a text widget.
 #[derive(Debug, Clone, PartialEq, Eq)]

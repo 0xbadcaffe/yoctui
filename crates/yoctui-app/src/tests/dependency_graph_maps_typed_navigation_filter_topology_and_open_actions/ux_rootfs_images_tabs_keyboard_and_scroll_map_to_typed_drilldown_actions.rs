@@ -15,11 +15,11 @@ fn ux_rootfs_images_tabs_keyboard_and_scroll_map_to_typed_drilldown_actions() {
     );
     assert_eq!(
         images_workspace_action_for_view(false, ImagesView::RootfsPackages, Input::Left),
-        Some(Action::SelectRootfsGroup { delta: -1 })
+        None
     );
     assert_eq!(
         images_workspace_action_for_view(false, ImagesView::RootfsPackages, Input::PageDown),
-        Some(Action::SelectRootfsPackage { delta: 10 })
+        Some(Action::SelectRootfsGroup { delta: 10 })
     );
     assert_eq!(
         images_workspace_action_for_view(false, ImagesView::RootfsFilesystem, Input::Down),

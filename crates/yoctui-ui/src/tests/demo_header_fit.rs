@@ -8,9 +8,9 @@ fn header_buffer(app: &App, width: u16) -> ratatui::buffer::Buffer {
     terminal.backend().buffer().clone()
 }
 
-fn identity_row(buffer: &ratatui::buffer::Buffer) -> String {
+fn header_row(buffer: &ratatui::buffer::Buffer, row: u16) -> String {
     (0..buffer.area.width)
-        .map(|x| buffer[(x, 1)].symbol())
+        .map(|x| buffer[(x, row)].symbol())
         .collect()
 }
 
@@ -37,12 +37,12 @@ fn header_omits_complete_optional_metadata_before_it_clips_into_health() {
     app.daemon.bitbake = yoctui_model::ClientDaemonLifecycle::Running;
     for width in [80, 100, 130, 160, 180, 200, 240] {
         let buffer = header_buffer(&app, width);
-        let row = identity_row(&buffer);
+        let row = header_row(&buffer, 1);
         assert!(
             row.contains(concat!("yoctui v", env!("CARGO_PKG_VERSION"))),
             "{width}: {row}"
         );
-        assert!(row.contains("Connected/Local"), "{row}");
+        assert!(header_row(&buffer, 2).contains("Connected/Local"));
         if width >= 100 {
             assert!(row.contains("19:28"), "{row}");
         }
@@ -83,12 +83,12 @@ fn long_unicode_primary_context_is_explicitly_bounded_without_losing_version_or_
             });
         for width in [80, 100, 130, 160] {
             let buffer = header_buffer(&app, width);
-            let row = identity_row(&buffer);
+            let row = header_row(&buffer, 1);
             assert!(
                 row.contains(concat!("yoctui v", env!("CARGO_PKG_VERSION"))),
                 "{row}"
             );
-            assert!(row.contains("Disconnected/Local"), "{row}");
+            assert!(header_row(&buffer, 2).contains("Disconnected/Local"));
             if width >= 100 {
                 assert!(row.contains("19:28"), "{row}");
             }
@@ -139,10 +139,10 @@ fn header_keeps_target_and_counts_together_below_status_at_supported_widths() {
         let identity = line(1);
         let live_status = line(2);
         let build = line(3);
-        assert!(identity.contains("Connected/Local"), "{identity}");
+        assert!(live_status.contains("Connected/Local"), "{live_status}");
         assert!(!identity.contains("core-image-minimal"), "{identity}");
         assert!(
-            live_status.contains("BitBake connecting") && live_status.contains("CPU"),
+            live_status.contains("BitBake connecting") && line(0).contains("CPU"),
             "{live_status}"
         );
         assert!(build.contains("Target: core-image-minimal"), "{build}");

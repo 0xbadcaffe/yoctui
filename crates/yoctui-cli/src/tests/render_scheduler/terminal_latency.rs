@@ -70,3 +70,26 @@ fn terminal_browser_overlays_scrollback_and_exited_sessions_keep_the_idle_budget
     app.daemon.pty_sessions[0].lifecycle = yoctui_model::ClientDaemonLifecycle::Exited;
     assert_eq!(foreground_frame_interval(&app), ORDINARY_FRAME_INTERVAL);
 }
+
+#[test]
+fn focused_workbench_shell_uses_the_terminal_echo_budget() {
+    use yoctui_model::{Action, FocusTarget, WorkbenchAction, WorkbenchFocus, update};
+
+    let mut app = terminal();
+    update(
+        &mut app,
+        Action::Workbench(WorkbenchAction::OpenRecipe {
+            recipe: "demo".into(),
+            root: "/source".into(),
+        }),
+    );
+    app.screen = Screen::Workbench;
+    app.focus = FocusTarget::Workspace;
+    let session = app.workbench.current_mut().unwrap();
+    session.focus = WorkbenchFocus::Terminal;
+    session.terminal = Some(1);
+    assert_eq!(foreground_frame_interval(&app), TERMINAL_FRAME_INTERVAL);
+
+    app.workbench.current_mut().unwrap().focus = WorkbenchFocus::Editor;
+    assert_eq!(foreground_frame_interval(&app), ORDINARY_FRAME_INTERVAL);
+}

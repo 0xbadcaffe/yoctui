@@ -38,6 +38,18 @@ impl App {
 
     pub fn selected_terminal_screen(&self) -> Option<&ClientDaemonPtyScreen> {
         let id = self.selected_terminal_session()?.id;
+        self.terminal_screen(id)
+    }
+
+    pub fn terminal_screen(&self, id: u64) -> Option<&ClientDaemonPtyScreen> {
+        if self.terminal.scrollback_offset > 0
+            && let Some((instance, screen)) = &self.terminal.history_screen
+            && Some(*instance) == self.daemon.instance_id
+            && screen.session_id == id
+            && self.selected_terminal_session().is_some_and(|session| session.id == id)
+        {
+            return Some(screen);
+        }
         self.daemon
             .pty_screens
             .iter()

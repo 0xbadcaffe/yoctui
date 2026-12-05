@@ -1,6 +1,10 @@
 impl TextAreaState {
-    pub fn new(mut text: String) -> Self {
-        truncate_utf8(&mut text, TEXTAREA_MAX_BYTES);
+    pub fn new(text: String) -> Self {
+        Self::with_limit(text, TEXTAREA_MAX_BYTES)
+    }
+
+    pub(crate) fn with_limit(mut text: String, limit: usize) -> Self {
+        truncate_utf8(&mut text, limit);
         let cursor = text.len();
         let revision = TextAreaRevision::of(&text);
         let base_text = text.clone();

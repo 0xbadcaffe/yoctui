@@ -33,6 +33,7 @@ pub struct InteractiveDaemonRuntime {
     local_build_dir: Option<PathBuf>,
     next_request: u64,
     last_pty_resize: Option<(u64, u64, TerminalDimensions)>,
+    pending_terminal_viewport: Option<RequestId>,
     pending_terminal_completions: Vec<PendingTerminalCompletion>,
     terminal_completions: Vec<TerminalCompletionOutcome>,
     pending_terminal_removals: Vec<(Option<yoctui_model::DaemonModelInstanceId>, u64)>,

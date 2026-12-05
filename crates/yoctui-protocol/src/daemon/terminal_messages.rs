@@ -66,6 +66,9 @@ pub struct PtyViewport {
     pub request_id: RequestId,
     pub session_id: PtySessionId,
     pub scrollback_offset: u32,
+    /// Opt into a requester-only reply. Older peers use journaled screens.
+    #[serde(default)]
+    pub client_only: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

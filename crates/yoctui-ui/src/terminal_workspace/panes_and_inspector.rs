@@ -13,12 +13,7 @@ pub(crate) fn terminal_session_panes(frame: &mut Frame, app: &App, area: Rect) {
         let title = session
             .map(|session| format!(" {} #{} {:?} ", session.name, id.0, session.lifecycle))
             .unwrap_or_else(|| format!(" pane #{} ", id.0));
-        let screen = session.and_then(|session| {
-            app.daemon
-                .pty_screens
-                .iter()
-                .find(|screen| screen.session_id == session.id)
-        });
+        let screen = session.and_then(|session| app.terminal_screen(session.id));
         let details = session.and_then(|session| {
             app.daemon
                 .pty_details

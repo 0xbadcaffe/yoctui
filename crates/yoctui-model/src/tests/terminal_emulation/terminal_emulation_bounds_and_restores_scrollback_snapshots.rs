@@ -28,6 +28,12 @@ fn terminal_emulation_bounds_and_restores_scrollback_snapshots() {
             rows: 5
         }
     );
+    let resized_history = terminal.snapshot(usize::MAX).unwrap();
+    assert!(resized_history.scrollback_offset > 0);
+    assert!(resized_history.plain_text.contains("one"));
+    assert_eq!(resized_history.cells.len(), 20 * 5);
+    assert!(resized_history.cells[19].contents.is_empty());
+    assert_eq!(terminal.snapshot(0).unwrap().scrollback_offset, 0);
     assert!(matches!(
         TerminalEmulator::new(
             PtyDimensions {

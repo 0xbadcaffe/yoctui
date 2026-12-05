@@ -109,7 +109,7 @@ pub fn focus_action(focus: FocusTarget, key: Input) -> Option<Action> {
             FocusTarget::Navigator | FocusTarget::Workspace | FocusTarget::Inspector,
             Input::BackTab,
         ) => Some(Action::CycleFocus { backwards: true }),
-        (FocusTarget::Workspace | FocusTarget::Inspector, Input::Esc) => {
+        (FocusTarget::Workspace | FocusTarget::Inspector, Input::Esc | Input::Left) => {
             Some(Action::Focus(FocusTarget::Navigator))
         }
         _ => None,
@@ -117,6 +117,8 @@ pub fn focus_action(focus: FocusTarget, key: Input) -> Option<Action> {
 }
 
 pub fn focus_action_for_app(app: &yoctui_model::App, key: Input) -> Option<Action> {
+    use yoctui_model::{ImagesView, LogWorkspaceView};
+
     if terminal_owns_input(app)
         || (app.focus == FocusTarget::Workspace && workspace_text_input_active(app))
     {
@@ -125,7 +127,26 @@ pub fn focus_action_for_app(app: &yoctui_model::App, key: Input) -> Option<Actio
     if matches!(app.focus, FocusTarget::Dialog | FocusTarget::CommandPalette) {
         return focus_action(app.focus, key);
     }
-    if key == Input::Esc {
+    if key == Input::Left
+        && app.focus == FocusTarget::Workspace
+        && match app.screen {
+            Screen::Settings | Screen::Dependencies | Screen::Hardware | Screen::BuildPerformance
+            | Screen::DiffTool | Screen::Workbench => true,
+            Screen::Layers => app.layer_browser.is_some(),
+            Screen::Images => app.images_view == ImagesView::RootfsFilesystem && app.rootfs_browser().is_some(),
+            Screen::Logs => app.log_workspace_view == LogWorkspaceView::BitBake && app.logs.horizontal_offset > 0,
+            Screen::BuildHistory => app.saved_builds.view.is_some(),
+            _ => false,
+        }
+    {
+        return None;
+    }
+    if key == Input::Esc || (key == Input::Left && app.focus != FocusTarget::Navigator) {
+        if app.focus == FocusTarget::Workspace && app.screen == Screen::Images
+            && app.images_view == ImagesView::RootfsPackages && app.rootfs_package_drilled
+        {
+            return Some(Action::CloseRootfsGroup);
+        }
         if app.screen == Screen::RawMode && app.raw_mode.owns_escape()
             && (app.focus == FocusTarget::Workspace || app.raw_mode.view == yoctui_model::RawModeView::Execution) {
             return None;

@@ -31,6 +31,7 @@ pub enum PrefixCommand {
 pub enum PrefixEvent {
     Awaiting,
     Command(PrefixCommand),
+    SendEscape,
     Literal(Input),
 }
 
@@ -114,6 +115,7 @@ impl PrefixState {
                 }
                 Input::Alt('k') | Input::Char('K') => PrefixEvent::Command(PrefixCommand::Kill),
                 Input::Char('z') => PrefixEvent::Command(PrefixCommand::Zoom),
+                Input::Esc => PrefixEvent::SendEscape,
                 // A second prefix sends a literal Ctrl+B to the terminal.
                 Input::CtrlB => PrefixEvent::Literal(Input::CtrlB),
                 other => PrefixEvent::Literal(other),

@@ -60,6 +60,21 @@ pub enum RootfsGroupIdentity {
     Other,
 }
 
+pub const ROOTFS_PIE_SLICES: usize = 8;
+
+impl RootfsPackageInventory {
+    pub fn packages_in_group(&self, group: &RootfsGroupRow) -> Vec<&RootfsInstalledPackage> {
+        let mut packages = self.packages.iter()
+            .filter(|package| group.members.binary_search(&package.identity).is_ok())
+            .collect::<Vec<_>>();
+        packages.sort_unstable_by(|left, right| {
+            right.installed_size_bytes.cmp(&left.installed_size_bytes)
+                .then_with(|| left.identity.cmp(&right.identity))
+        });
+        packages
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RootfsGroupRow {
     pub identity: RootfsGroupIdentity,

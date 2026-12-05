@@ -93,7 +93,7 @@ pub fn start(
             CommandOutcome::ConfirmationRequired { .. } => bail!(
                 "daemon build requires explicit interactive confirmation; no build was automatically confirmed"
             ),
-            CommandOutcome::RootfsSources { .. } => {
+            CommandOutcome::RootfsSources { .. } | CommandOutcome::PtyViewport { .. } => {
                 bail!("unexpected metadata reply to build command")
             }
         }

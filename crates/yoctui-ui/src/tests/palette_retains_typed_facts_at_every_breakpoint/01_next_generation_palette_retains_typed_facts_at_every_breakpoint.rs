@@ -266,14 +266,7 @@ fn compact_resource_meters_remain_visible_across_workspace_sizes() {
         app.screen = screen;
         for (width, height) in [(181, 43), (160, 48), (130, 40), (100, 30), (80, 24)] {
             let output = rendered_text_at(&app, width, height, literal_now());
-            for expected in [
-                "CPU 42%",
-                "RAM 75%",
-                "RX n/a",
-                "⣿",
-                "⠂",
-                "do_compile",
-            ] {
+            for expected in ["CPU 42%", "RAM 75%", "DISK 60%", "RX n/a", "⢰", "do_compile"] {
                 assert!(
                     output.contains(expected),
                     "{screen:?} {width}x{height}: missing {expected}: {output}"

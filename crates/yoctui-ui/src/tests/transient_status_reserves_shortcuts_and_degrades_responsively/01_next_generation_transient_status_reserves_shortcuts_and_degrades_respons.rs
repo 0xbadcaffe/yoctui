@@ -83,7 +83,7 @@ fn transient_status_uses_the_row_above_shortcuts_and_daemon_waiting_is_braille()
         throbber_widgets_tui::BRAILLE_EIGHT_DOUBLE
             .symbols
             .iter()
-            .any(|symbol| status.trim_start_matches('│').starts_with(symbol)),
+            .any(|symbol| status.contains(symbol)),
         "{status}"
     );
     assert!(status.contains("BitBake connecting"), "{status}");

@@ -1,6 +1,6 @@
-╭ Dashboard   Tasks   Logs   Errors 1   History   Recipes                                                                                                      ╮
-│ yoctui v0.1.375  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
-│BitBake: ✕ Failed                                                  CPU 24% ⣿⡇⠂⠂⠂⠂ RAM n/a         DISK n/a       RX n/a                 TX n/a                │
+╭ Dashboard   Tasks   Logs   Errors 1   History   Recipes          All screens  CPU 24%    ⢀ RAM n/a       DISK n/a     RX n/a              TX n/a             ╮
+│ yoctui v0.1.376  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│Daemon: ✓ Connected/Local · BitBake: ✕ Failed                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                          Tasks: 4/10 · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ──────────────╮╭Build errors─────────────────────────────────────────────────────────────────────────╮╭ Inspector: Error ──────────────────────────╮

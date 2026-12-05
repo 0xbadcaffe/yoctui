@@ -178,6 +178,9 @@ pub fn mouse_action_for_app(
             if let Some(action) = workspace_tab_click(app, region.area, mouse) {
                 return Some(action);
             }
+            if let Some(action) = crate::rootfs_chart::rootfs_chart_click(app, region.area, mouse) {
+                return Some(action);
+            }
             if let Some(action) = file_browser_row_click(mouse, app, region.area) {
                 return Some(action);
             }

@@ -20,4 +20,10 @@ fn ux_terminal_prefix_opens_the_terminal_workbench() {
         state.feed(Input::CtrlB, now);
         assert_eq!(state.feed(input, now), PrefixEvent::Command(command));
     }
+    state.feed(Input::CtrlB, now);
+    assert_eq!(state.feed(Input::Esc, now), PrefixEvent::SendEscape);
+    assert_eq!(
+        state.feed(Input::Esc, now),
+        PrefixEvent::Literal(Input::Esc)
+    );
 }

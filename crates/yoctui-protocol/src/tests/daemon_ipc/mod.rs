@@ -73,6 +73,8 @@ mod daemon_listener_wakes_for_pending_output_without_peer_input;
 
 mod server_write_timeout_poisoning_prevents_a_followup_frame;
 
+mod client_partial_write_forces_reconnect;
+
 mod security_daemon_enforces_private_runtime_and_same_uid_peer;
 
 mod daemon_ipc_removes_only_owned_stale_socket_and_reconnects;

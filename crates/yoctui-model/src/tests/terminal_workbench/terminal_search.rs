@@ -25,7 +25,15 @@ fn terminal_search_clear_and_history_preserve_mode_query_and_writer_lease() {
     assert_eq!(app.terminal.mode, TerminalWorkbenchMode::Search);
     update(&mut app, Action::TerminalAppendSearch('/'));
     assert_eq!(app.terminal.query, "/");
-    update(&mut app, Action::TerminalFinishSearch);
+    update(&mut app, Action::TerminalScroll { delta: 10 });
+    assert_eq!(
+        update(&mut app, Action::TerminalFinishSearch),
+        Some(Effect::Terminal(TerminalEffect::Viewport {
+            session_id,
+            scrollback_offset: 0,
+        }))
+    );
+    assert_eq!(app.terminal.scrollback_offset, 0);
     assert_eq!(app.terminal.mode, TerminalWorkbenchMode::Live);
     assert!(app.selected_terminal_is_writer());
 }

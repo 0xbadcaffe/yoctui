@@ -463,6 +463,7 @@ pub(crate) async fn tui(
         detached_terminal_operation,
         render_measurement_started,
         prefix_state,
+        pending_terminal_event: None,
         startup_platform_inspection,
         #[cfg(unix)]
         termination,

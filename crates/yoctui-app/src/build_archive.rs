@@ -206,18 +206,16 @@ pub fn saved_build_workspace_action(
         Input::Char('r') => A::Refresh,
         Input::Enter if browsing => A::Open,
         Input::Esc if browsing && app.saved_builds.view.is_some() => A::Close,
-        Input::Up | Input::Char('k') if browsing && app.saved_builds.view.is_none() => {
-            A::Select(-1)
-        }
-        Input::Down | Input::Char('j') if browsing && app.saved_builds.view.is_none() => {
-            A::Select(1)
-        }
-        Input::Up | Input::Char('k') if browsing => A::Scroll(-1),
-        Input::Down | Input::Char('j') if browsing => A::Scroll(1),
         Input::Left if browsing && app.saved_builds.view.is_some() => A::ShiftView(-1),
         Input::Right if browsing && app.saved_builds.view.is_some() => A::ShiftView(1),
-        Input::PageUp if browsing => A::Scroll(-10),
-        Input::PageDown if browsing => A::Scroll(10),
+        input if browsing => {
+            let delta = crate::row_or_page_delta(input)?;
+            if app.saved_builds.view.is_some() {
+                A::Scroll(delta)
+            } else {
+                A::Select(delta)
+            }
+        }
         _ => return None,
     };
     Some(Action::SavedBuild(action))

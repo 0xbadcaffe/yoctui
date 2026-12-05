@@ -287,6 +287,18 @@ impl InteractiveRuntime {
                     });
                     return Ok(true);
                 }
+                PrefixEvent::SendEscape => {
+                    if let Some(effect) =
+                        terminal_workspace::terminal_writer_key_effect(&runtime.app, k)
+                    {
+                        let _ = submit_daemon_effect(
+                            &mut runtime.daemon_runtime,
+                            &mut runtime.app,
+                            &effect,
+                        );
+                        return Ok(true);
+                    }
+                }
                 PrefixEvent::Literal(next) => input = next,
             }
         }

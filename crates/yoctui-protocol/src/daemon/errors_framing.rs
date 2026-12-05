@@ -64,6 +64,9 @@ pub enum CommandOutcome {
     RootfsSources {
         sources: Box<crate::rootfs::RootfsSourcesData>,
     },
+    PtyViewport {
+        screen: Box<PtyScreenSnapshot>,
+    },
     ConfirmationRequired {
         confirmation: ConfirmationLease,
         affected_jobs: Vec<JobId>,

@@ -6,7 +6,10 @@ fn layers_workspace_owns_horizontal_hierarchy_keys_before_pane_focus() {
     app.screen = Screen::Layers;
     app.focus = FocusTarget::Workspace;
     assert_eq!(focus_action_for_app(&app, Input::Right), None);
-    assert_eq!(focus_action_for_app(&app, Input::Left), None);
+    assert_eq!(
+        focus_action_for_app(&app, Input::Left),
+        Some(Action::Focus(FocusTarget::Navigator))
+    );
 
     let _ = yoctui_model::update(
         &mut app,

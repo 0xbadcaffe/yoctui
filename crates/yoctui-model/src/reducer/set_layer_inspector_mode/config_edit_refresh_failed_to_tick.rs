@@ -247,7 +247,8 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             app.build.errors = app.build.errors.max(1);
         }
         Action::Tick if !app.reduced_motion => {
-            app.animation_frame = app.animation_frame.wrapping_add(1)
+            app.animation_frame = app.animation_frame.wrapping_add(1);
+            app.rootfs_pie_frames = app.rootfs_pie_frames.saturating_sub(1);
         }
         Action::Tick => {}
         _ => unreachable!("action routed to the wrong reducer"),

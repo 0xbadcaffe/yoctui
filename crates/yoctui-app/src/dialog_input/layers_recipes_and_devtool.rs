@@ -273,11 +273,9 @@ pub fn devtool_update_confirmation_action(key: Input) -> Option<Action> {
 
 pub fn devtool_patch_picker_action(key: Input) -> Option<Action> {
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectDevtoolPatchLayer { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectDevtoolPatchLayer { delta: 1 }),
         Input::Enter => Some(Action::PreviewDevtoolPatch),
         Input::Esc => Some(Action::CancelDevtoolPatch),
-        _ => None,
+        _ => row_or_page_delta(key).map(|delta| Action::SelectDevtoolPatchLayer { delta }),
     }
 }
 
@@ -291,11 +289,9 @@ pub fn devtool_patch_confirmation_action(key: Input) -> Option<Action> {
 
 pub fn devtool_finish_picker_action(key: Input) -> Option<Action> {
     match key {
-        Input::Up | Input::Char('k') => Some(Action::SelectDevtoolFinishLayer { delta: -1 }),
-        Input::Down | Input::Char('j') => Some(Action::SelectDevtoolFinishLayer { delta: 1 }),
         Input::Enter => Some(Action::PreviewDevtoolFinish),
         Input::Esc => Some(Action::CancelDevtoolFinish),
-        _ => None,
+        _ => row_or_page_delta(key).map(|delta| Action::SelectDevtoolFinishLayer { delta }),
     }
 }
 

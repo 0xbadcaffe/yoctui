@@ -137,6 +137,7 @@ fn terminal_resize_rejects_ended_writer_without_sending_a_request() {
         local_build_dir: None,
         next_request: 1,
         last_pty_resize: None,
+        pending_terminal_viewport: None,
         pending_terminal_completions: vec![],
         terminal_completions: vec![],
         pending_terminal_removals: vec![],

@@ -84,10 +84,14 @@ impl DaemonClientTransport {
         timeout: Duration,
     ) -> Result<Option<ClientServerEvent>, ClientTransportError> {
         self.require_attached()?;
-        self.connection
+        let connection = self
+            .connection
             .as_ref()
-            .ok_or(ClientTransportError::Disconnected)?
-            .set_timeout(Some(timeout))?;
+            .ok_or(ClientTransportError::Disconnected)?;
+        if !connection.is_readable()? {
+            return Ok(None);
+        }
+        connection.set_read_timeout(Some(timeout))?;
         match self.receive() {
             Ok(event) => Ok(Some(event)),
             Err(ClientTransportError::Ipc(IpcError::Timeout(_))) => Ok(None),
