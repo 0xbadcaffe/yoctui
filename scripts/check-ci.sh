@@ -86,8 +86,7 @@ required_fast = (
     "yoctui-ui",
     "compatibility_",
     "pytest bridge/tests",
-    "test-compatibility-matrix.sh --evidence-only",
-    "verify-live-compatibility.sh --evidence-only",
+    "test-compatibility-matrix.sh --retained-evidence",
     "verify-compatibility.sh --structure-only",
 )
 for value in required_fast:

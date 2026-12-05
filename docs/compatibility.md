@@ -72,5 +72,8 @@ source/build/machine/distro/host identity, then run [live tests](testing.md#live
 Core smoke does not complete an image. Maintained-role validation uses
 YOCTUI_LIVE_COMPATIBILITY=1 with test-compatibility-matrix.sh --live latest/older;
 development additionally needs an exact revision and cannot establish support.
-Retain commands/outcomes/limits/hashes/freshness; offline --evidence-only validates
-records without fetching/building. Missing prerequisites remain blockers.
+Retain commands, outcomes, limits, hashes, and observation dates. Run
+`./scripts/test-compatibility-matrix.sh --evidence-only` to require fresh evidence.
+Push CI uses `--retained-evidence` to verify historical records and their source
+revisions offline. Expired records are reported as historical. Live validation
+can refresh results for pinned releases still within their support window.

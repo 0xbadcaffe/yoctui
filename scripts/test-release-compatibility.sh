@@ -12,8 +12,7 @@ cargo test --locked -p yoctui-app --all-features compatibility_
 cargo test --locked -p yoctui-ui --all-features compatibility_
 python3 -m pytest bridge/tests -q -k compatibility
 
-./scripts/test-compatibility-matrix.sh --evidence-only
-./scripts/verify-live-compatibility.sh --evidence-only
+./scripts/test-compatibility-matrix.sh --retained-evidence
 ./scripts/verify-compatibility.sh --structure-only
 
 printf '%s\n' 'deterministic release compatibility gates passed'

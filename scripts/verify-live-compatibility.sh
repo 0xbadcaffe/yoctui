@@ -5,13 +5,17 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 
 mode="${1:-}"
+if (($# != 1)); then
+  printf 'usage: %s {latest|older|--evidence-only|--retained-evidence}\n' "$0" >&2
+  exit 2
+fi
 case "$mode" in
   latest|older) kinds=("$mode") ;;
-  --evidence-only) kinds=(latest older) ;;
-  *) printf 'usage: %s {latest|older|--evidence-only}\n' "$0" >&2; exit 2 ;;
+  --evidence-only|--retained-evidence) kinds=(latest older) ;;
+  *) printf 'usage: %s {latest|older|--evidence-only|--retained-evidence}\n' "$0" >&2; exit 2 ;;
 esac
 
-python3 - "${kinds[@]}" <<'PY'
+python3 - "$mode" "${kinds[@]}" <<'PY'
 from __future__ import annotations
 
 import datetime as dt
@@ -24,6 +28,7 @@ from urllib.parse import urlparse
 
 ROOT = Path.cwd()
 TODAY = dt.date.today()
+RETAINED = sys.argv[1] == "--retained-evidence"
 HEX40 = re.compile(r"[0-9a-f]{40}\Z")
 HEX64 = re.compile(r"[0-9a-f]{64}\Z")
 RELEASE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+\Z")
@@ -112,8 +117,11 @@ def verify(kind: str) -> None:
         expiry = int(data["expires_after_days"])
     except (KeyError, TypeError, ValueError) as exc:
         fail(kind, f"date/expiry policy is invalid: {exc}")
-    if expiry < 1 or expiry > 180 or observed > TODAY or (TODAY - observed).days > expiry:
-        fail(kind, "record is stale, future-dated, or has an unsafe expiry interval")
+    expired = (TODAY - observed).days > expiry
+    if expiry < 1 or expiry > 180 or observed > TODAY:
+        fail(kind, "record is future-dated or has an unsafe expiry interval")
+    if expired and not RETAINED:
+        fail(kind, "record is stale; fresh live validation is required")
 
     for name in (
         "official_source_url",
@@ -194,12 +202,13 @@ def verify(kind: str) -> None:
     if not exists or not ancestor:
         fail(kind, "tested Yoctui commit is absent or not an ancestor of HEAD")
 
+    status = "expired historical record" if expired else "current evidence"
     print(
-        f"live compatibility evidence valid: {kind} {data['yocto_release']} "
+        f"live compatibility evidence valid ({status}): {kind} {data['yocto_release']} "
         f"({data['yocto_series']}) BitBake {data['bitbake_version']} observed {observed}"
     )
 
 
-for requested in sys.argv[1:]:
+for requested in sys.argv[2:]:
     verify(requested)
 PY

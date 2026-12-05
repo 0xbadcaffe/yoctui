@@ -108,8 +108,11 @@ def main():
             terminal = start_terminal(ROOT, environment, 180, 52, "attach")
             terminal.dismiss_onboarding()
             send(terminal, b"\x1b[18~")  # F7 recipes
-            terminal.wait_for("Daemon connected · Loading recipes")
             terminal.wait_for("Loading recipes…", absent="No recipes supplied")
+            assert any(
+                "Connected/Local" in line and "Loading recipes" in line
+                for line in terminal.screen.text().splitlines()[:5]
+            ), terminal.screen.text()
             if args.capture_dir:
                 args.capture_dir.mkdir(parents=True, exist_ok=True)
                 (args.capture_dir / "loading-recipes.txt").write_text(terminal.screen.text())

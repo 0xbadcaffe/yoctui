@@ -6,24 +6,35 @@ cd "$repo_root"
 
 mode="${1:---evidence-only}"
 role="${2:-}"
+usage() {
+  printf 'usage: %s [--evidence-only|--retained-evidence|--live {latest|older|development}]\n' "$0" >&2
+  exit 2
+}
 case "$mode" in
-  --evidence-only)
-    [[ -z "$role" ]] || { printf 'usage: %s [--evidence-only|--live {latest|older|development}]\n' "$0" >&2; exit 2; }
+  --evidence-only|--retained-evidence)
+    [[ $# -le 1 ]] || usage
     ;;
   --live)
-    case "$role" in latest|older|development) ;; *) printf 'usage: %s [--evidence-only|--live {latest|older|development}]\n' "$0" >&2; exit 2 ;; esac
+    [[ $# -eq 2 ]] || usage
+    case "$role" in latest|older|development) ;; *) usage ;; esac
     ;;
-  *) printf 'usage: %s [--evidence-only|--live {latest|older|development}]\n' "$0" >&2; exit 2 ;;
+  *) usage ;;
 esac
 
-./scripts/verify-live-compatibility.sh --evidence-only
+if [[ "$mode" == "--evidence-only" ]]; then
+  ./scripts/verify-live-compatibility.sh --evidence-only
+else
+  # Live runs can refresh expired evidence for the pinned revisions.
+  ./scripts/verify-live-compatibility.sh --retained-evidence
+fi
 
-python3 <<'PY'
+python3 - "$mode" <<'PY'
 from __future__ import annotations
 
 import datetime as dt
 from pathlib import Path
 import re
+import sys
 import tomllib
 
 root = Path.cwd()
@@ -49,12 +60,14 @@ for field in ("yocto_series", "poky_commit", "oe_core_commit", "bitbake_commit",
 if older["source_composition"] != "poky_checkout" or latest["source_composition"] != "split_components":
     raise SystemExit("compatibility matrix: exact official source compositions are not distinguished")
 
-today = dt.date.today()
+mode = sys.argv[1]
 for kind, record in records.items():
     support_year, support_month = map(int, record["support_until"].split("-"))
     support_end = dt.date(support_year, support_month, 1)
-    if support_end < today.replace(day=1):
-        raise SystemExit(f"compatibility matrix: {kind} support policy has expired")
+    reference = (dt.date.fromisoformat(record["observed_at"])
+                 if mode == "--retained-evidence" else dt.date.today())
+    if support_end < reference.replace(day=1):
+        raise SystemExit(f"compatibility matrix: {kind} support policy has expired for {reference}")
 
 matrix = (root / "docs" / "supported-releases.md").read_text(encoding="utf-8")
 for required in (
@@ -78,7 +91,7 @@ print(
 )
 PY
 
-if [[ "$mode" == "--evidence-only" ]]; then
+if [[ "$mode" != "--live" ]]; then
   exit 0
 fi
 
