@@ -1,5 +1,7 @@
 //! Daemon publish sdk.
 use super::*;
+#[cfg(unix)]
+use crate::daemon_publish_job::{job_event, job_output_event};
 
 #[cfg(unix)]
 pub(crate) fn publish_daemon_sdk_event(
@@ -7,9 +9,7 @@ pub(crate) fn publish_daemon_sdk_event(
     event: daemon_sdk::DaemonSdkEvent,
 ) -> Result<()> {
     use daemon_sdk::DaemonSdkEvent;
-    use yoctui_protocol::daemon::{
-        DaemonEvent, JobKind, JobSummary, LifecycleState, LogRecord, LogSeverity,
-    };
+    use yoctui_protocol::daemon::{JobKind, LifecycleState};
     let job_id = event.job_id();
     let existing = journal
         .snapshot()
@@ -20,84 +20,36 @@ pub(crate) fn publish_daemon_sdk_event(
     let label = existing
         .map(|job| job.label)
         .unwrap_or_else(|| "SDK".into());
+    let job_changed =
+        |label, lifecycle, exit_code| job_event(job_id, JobKind::Sdk, label, lifecycle, exit_code);
     let mapped = match event {
-        DaemonSdkEvent::Started { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Sdk,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonSdkEvent::Started { .. } => job_changed(label, LifecycleState::Running, None),
         DaemonSdkEvent::Output {
             stream,
             line,
             truncated,
             ..
-        } => DaemonEvent::Log(LogRecord {
-            source: format!("sdk:{stream:?}"),
-            severity: if matches!(stream, yoctui_model::SdkOutputStream::Stderr) {
-                LogSeverity::Warning
-            } else {
-                LogSeverity::Info
-            },
-            message: if truncated {
-                format!("{line} [truncated]")
-            } else {
-                line
-            },
-            unix_ms: unix_ms(),
-            recipe: None,
-            task: None,
-            path: None,
-            build: None,
-        }),
-        DaemonSdkEvent::Completed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Sdk,
-            label,
-            lifecycle: LifecycleState::Exited,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonSdkEvent::Failed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Sdk,
-            label,
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonSdkEvent::Cancelled { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Sdk,
-            label,
-            lifecycle: LifecycleState::Cancelled,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonSdkEvent::TimedOut { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Sdk,
-            label,
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonSdkEvent::Lost { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Sdk,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Lost,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        } => job_output_event(
+            format!("sdk:{stream:?}"),
+            matches!(stream, yoctui_model::SdkOutputStream::Stderr),
+            line,
+            truncated,
+        ),
+        DaemonSdkEvent::Completed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Exited, exit_code)
+        }
+        DaemonSdkEvent::Failed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Failed, exit_code)
+        }
+        DaemonSdkEvent::Cancelled { exit_code, .. } => {
+            job_changed(label, LifecycleState::Cancelled, exit_code)
+        }
+        DaemonSdkEvent::TimedOut { exit_code, .. } => {
+            job_changed(label, LifecycleState::Failed, exit_code)
+        }
+        DaemonSdkEvent::Lost { message, .. } => {
+            job_changed(format!("{label}: {message}"), LifecycleState::Lost, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())

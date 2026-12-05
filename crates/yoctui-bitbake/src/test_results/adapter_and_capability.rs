@@ -11,7 +11,6 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 use thiserror::Error;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, BufReader},
     process::{Child, Command},
     time::Instant,
 };
@@ -23,7 +22,6 @@ use yoctui_model::{
 };
 
 use crate::{
-    output_text,
     test_runner::{discover_executable, validate_path_directories},
 };
 

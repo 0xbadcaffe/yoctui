@@ -15,6 +15,7 @@ enum Target {
     BitBakeSetup,
     SetupOperation,
     Raw(Box<yoctui_model::RawModeAction>),
+    RawRecipeSearch,
     Single(fn(char) -> Action),
 }
 
@@ -175,9 +176,7 @@ fn target(app: &App) -> Option<Target> {
             }));
         }
         if app.raw_mode.recipe_picker.is_some() {
-            return Some(Target::Single(|c| {
-                Action::RawMode(Raw::AppendRecipePickerQuery(c))
-            }));
+            return Some(Target::RawRecipeSearch);
         }
         if app.raw_mode.search.editing {
             return Some(Target::Single(|c| Action::RawMode(Raw::AppendSearch(c))));
@@ -276,6 +275,10 @@ pub fn text_paste_actions(
             source,
         })],
         Target::Raw(action) => {
+            let text = text.trim_end_matches(['\r', '\n']).to_owned();
+            if text.is_empty() {
+                return Ok(Some(Vec::new()));
+            }
             let command = PopupEditorCommand::PasteText { text, source };
             vec![Action::RawMode(match *action {
                 yoctui_model::RawModeAction::EditParameterInput { parameter, .. } => {
@@ -287,6 +290,9 @@ pub fn text_paste_actions(
                 _ => unreachable!(),
             })]
         }
+        Target::RawRecipeSearch => vec![Action::RawMode(
+            yoctui_model::RawModeAction::PasteRecipePickerQuery(text.trim().to_owned()),
+        )],
         target => {
             if text.chars().any(char::is_control)
                 || text.len() > yoctui_model::MAX_KERNEL_DEBUG_FIELD_BYTES

@@ -10,193 +10,124 @@ pub(crate) fn config_variables(app: &App) -> Vec<(&String, &String)> {
     variables
 }
 
-pub(crate) fn config_inspector(app: &App) -> String {
-    let variables = config_variables(app);
-    let Some((name, summary_value)) = variables.get(app.config_selection).copied() else {
-        let state = if app.workspace.variables.is_empty() {
-            "No configuration variables supplied by the backend."
-        } else {
-            "No configuration variables match the active search."
-        };
-        return format!("{state}\n\n{}", config_copy_status(app));
-    };
-    let identity = VariableIdentity {
-        name: name.clone(),
-        recipe: app.config_scope.clone(),
-    };
-    if app.variable_detail_loading.contains(&identity) {
-        return format!(
-            "Variable: {name}\nEffective summary: {summary_value}\n\nLoading authoritative detail…\n\n{}",
-            config_copy_status(app)
-        );
-    }
-    if let Some(error) = app.variable_detail_errors.get(&identity) {
-        return format!(
-            "Variable: {name}\nEffective summary: {summary_value}\n\nDetail unavailable: {error}\nPress Enter to retry.\n\n{}",
-            config_copy_status(app)
-        );
-    }
-    let Some(detail) = app.variable_details.get(&identity) else {
-        return format!(
-            "Variable: {name}\nEffective summary: {summary_value}\nScope: {}\n\nDetail not loaded; press Enter to inspect.\n\n{}",
-            app.config_scope.as_deref().unwrap_or("global"),
-            config_copy_status(app)
-        );
-    };
-    config_variable_details(app, detail, false)
-}
+include!("config_render/details.rs");
 
-fn config_variable_details(
-    app: &App,
-    detail: &yoctui_model::VariableDetail,
-    compact: bool,
-) -> String {
-    let operations = if detail.operations.is_empty() {
-        "none reported".into()
-    } else {
-        detail
-            .operations
-            .iter()
-            .map(|operation| {
-                let source = operation.file.as_ref().map_or_else(
-                    || "source unavailable".into(),
-                    |file| {
-                        operation.line.map_or_else(
-                            || file.display().to_string(),
-                            |line| format!("{}:{line}", file.display()),
-                        )
-                    },
-                );
-                format!(
-                    "{} @ {}{}",
-                    operation.operation,
-                    source,
-                    operation
-                        .value
-                        .as_ref()
-                        .map_or_else(String::new, |value| format!(" = {value}"))
-                )
-            })
-            .collect::<Vec<_>>()
-            .join("\n  ")
-    };
-    let identity = if compact {
-        // The selected pane already shows exact variable and scope summaries.
-        String::new()
-    } else {
-        format!(
-            "Variable: {}\nScope: {}\n",
-            detail.identity.name,
-            detail.identity.recipe.as_deref().unwrap_or("global")
-        )
-    };
-    let operations_separator = if compact { " " } else { "\n  " };
-    format!(
-        "{identity}Effective value: {}\nUnexpanded value: {}\nProvenance: {}\nActive overrides: {}\nOperations:{operations_separator}{}\n{}",
-        detail.effective_value.as_deref().unwrap_or("unavailable"),
-        detail.unexpanded_value.as_deref().unwrap_or("unavailable"),
-        detail.provenance.as_deref().unwrap_or("unavailable"),
-        if detail.active_overrides.is_empty() {
-            "none reported".into()
-        } else {
-            detail.active_overrides.join(", ")
-        },
-        operations,
-        config_copy_status(app),
-    )
-}
-
-pub(crate) fn config_copy_status(app: &App) -> String {
-    let mut copy_disabled_reasons = Vec::new();
-    let copy = [
-        ("Alt+c effective", ConfigCopyValue::Effective),
-        ("Alt+u unexpanded", ConfigCopyValue::Unexpanded),
-    ]
-    .into_iter()
-    .map(|(label, value)| {
-        selected_config_copy_value(app, value).map_or_else(
-            |reason| {
-                copy_disabled_reasons.push(format!("{label}: {reason}"));
-                format!("{label}: disabled")
+fn config_action_summary(app: &App) -> Vec<Line<'static>> {
+    let palette = ThemePalette::for_app(app);
+    let key = palette.role(palette.informational, Modifier::BOLD);
+    let control = |label, enabled| {
+        [
+            Span::styled(label, key),
+            if enabled {
+                Span::styled("enabled", palette.role(palette.success, Modifier::BOLD))
+            } else {
+                Span::styled("disabled", palette.role(palette.muted, Modifier::DIM))
             },
-            |_| format!("{label}: enabled"),
-        )
-    })
-    .collect::<Vec<_>>()
-    .join(" | ");
-    let source = config_source_disabled_reason(app).map_or_else(
-        || "o source: enabled".into(),
-        |reason| format!("o source: disabled ({reason})"),
-    );
-    let scope = if app.workspace.recipes.is_empty() {
-        "s scope: global only (no recipes reported)".into()
-    } else {
-        format!(
-            "s scope: enabled ({} recipes; active {})",
-            app.workspace.recipes.len(),
-            app.config_scope.as_deref().unwrap_or("global")
-        )
+        ]
     };
-    let compare = config_comparison(app).map_or_else(
-        |reason| format!("c compare: disabled ({reason})"),
-        |_| "c compare: enabled".into(),
-    );
-    let edit = if config_edit_disabled_reason(app).is_none() {
-        "Alt+e edit: enabled"
-    } else {
-        "Alt+e edit: disabled"
-    };
-    let copy_disabled_reasons = if copy_disabled_reasons.is_empty() {
-        String::new()
-    } else {
-        format!("\n{}", copy_disabled_reasons.join("\n"))
-    };
-    format!("{copy} | {edit}\n{scope}\n{compare}\n{source}{copy_disabled_reasons}")
-}
-
-fn config_action_summary(app: &App) -> String {
-    let enabled = |available| if available { "enabled" } else { "disabled" };
     let scope = if app.workspace.recipes.is_empty() {
         "global only".into()
     } else {
         bounded_cell_text(app.config_scope.as_deref().unwrap_or("global"), 12)
     };
-    format!(
-        "Alt+c effective: {} | Alt+u unexpanded: {}\nAlt+e edit: {} | c compare: {}\no source: {} | s scope: {}",
-        enabled(selected_config_copy_value(app, ConfigCopyValue::Effective).is_ok()),
-        enabled(selected_config_copy_value(app, ConfigCopyValue::Unexpanded).is_ok()),
-        enabled(config_edit_disabled_reason(app).is_none()),
-        enabled(config_comparison(app).is_ok()),
-        enabled(config_source_disabled_reason(app).is_none()),
-        scope,
-    )
+    let separator = Span::raw(" | ");
+    [
+        [
+            control(
+                "Alt+c effective: ",
+                selected_config_copy_value(app, ConfigCopyValue::Effective).is_ok(),
+            ),
+            control(
+                "Alt+u unexpanded: ",
+                selected_config_copy_value(app, ConfigCopyValue::Unexpanded).is_ok(),
+            ),
+        ],
+        [
+            control("Alt+e edit: ", config_edit_disabled_reason(app).is_none()),
+            control("c compare: ", config_comparison(app).is_ok()),
+        ],
+        [
+            control("o source: ", config_source_disabled_reason(app).is_none()),
+            [
+                Span::styled("s scope: ", key),
+                Span::styled(scope, palette.role(palette.syntax_keyword, Modifier::BOLD)),
+            ],
+        ],
+    ]
+    .into_iter()
+    .map(|[left, right]| {
+        Line::from(
+            left.into_iter()
+                .chain([separator.clone()])
+                .chain(right)
+                .collect::<Vec<_>>(),
+        )
+        .style(palette.title_strip())
+    })
+    .collect()
+}
+
+#[derive(Clone, Copy)]
+enum ConfigDetailState<'a> {
+    Unloaded,
+    Loading,
+    Failed(&'a str),
+    Loaded(&'a yoctui_model::VariableDetail),
+}
+
+fn config_detail_state<'a>(app: &'a App, identity: &VariableIdentity) -> ConfigDetailState<'a> {
+    if app.variable_detail_loading.contains(identity) {
+        ConfigDetailState::Loading
+    } else if let Some(error) = app.variable_detail_errors.get(identity) {
+        ConfigDetailState::Failed(error)
+    } else if let Some(detail) = app.variable_details.get(identity) {
+        ConfigDetailState::Loaded(detail)
+    } else {
+        ConfigDetailState::Unloaded
+    }
+}
+
+fn config_detail_state_style(palette: &ThemePalette, state: ConfigDetailState<'_>) -> Style {
+    let tone = match state {
+        ConfigDetailState::Unloaded => StatusTone::Muted,
+        ConfigDetailState::Loading => StatusTone::Pending,
+        ConfigDetailState::Failed(_) => StatusTone::Error,
+        ConfigDetailState::Loaded(_) => StatusTone::Success,
+    };
+    status_tone_style(palette, tone)
 }
 
 fn config_detail_state_summary(
     app: &App,
+    palette: &ThemePalette,
     selected: Option<(&String, &String)>,
     width: u16,
-) -> String {
+) -> Line<'static> {
     let Some((name, _)) = selected else {
-        return "No selected configuration variable.".into();
+        return Line::styled(
+            "No selected configuration variable.",
+            palette.role(palette.muted, Modifier::DIM),
+        );
     };
     let identity = VariableIdentity {
         name: name.clone(),
         recipe: app.config_scope.clone(),
     };
-    let state = if app.variable_detail_loading.contains(&identity) {
-        "Loading authoritative detail…".into()
-    } else if let Some(error) = app.variable_detail_errors.get(&identity) {
-        format!("Detail unavailable: {error}; Enter retry")
-    } else if app.variable_details.contains_key(&identity) {
-        format!("Variable: {name} · authoritative detail loaded")
-    } else {
-        "Detail not loaded; Enter inspect".into()
+    let state = config_detail_state(app, &identity);
+    let text = match state {
+        ConfigDetailState::Unloaded => "Detail not loaded; Enter inspect".into(),
+        ConfigDetailState::Loading => "Loading authoritative detail…".into(),
+        ConfigDetailState::Failed(error) => format!("Detail unavailable: {error}; Enter retry"),
+        ConfigDetailState::Loaded(_) => format!("Variable: {name} · authoritative detail loaded"),
     };
-    bounded_cell_text(&state, width)
+    Line::styled(
+        bounded_cell_text(&text, width),
+        config_detail_state_style(palette, state),
+    )
 }
 
 pub(crate) fn config(frame: &mut Frame, app: &App, area: Rect) {
+    let palette = ThemePalette::for_app(app);
     let variables = config_variables(app);
     let variable_count = variables.len();
     let chunks = Layout::vertical([Constraint::Percentage(32), Constraint::Min(5)]).split(area);
@@ -211,7 +142,8 @@ pub(crate) fn config(frame: &mut Frame, app: &App, area: Rect) {
             SearchNavigation::Results,
             SearchExit::Done,
             list[0].width,
-        )),
+        ))
+        .style(palette.title_strip()),
         list[0],
     );
     let capacity = usize::from(list[1].height.saturating_sub(3)).max(1);
@@ -220,6 +152,18 @@ pub(crate) fn config(frame: &mut Frame, app: &App, area: Rect) {
         variable_count,
         capacity,
     );
+    let title = format!(
+        "Effective configuration (shown: {} of {}, r refresh · Alt+e edit)",
+        variable_count,
+        app.workspace.variables.len()
+    );
+    let focused = pane_has_focus(app, FocusTarget::Workspace);
+    let table_block = pane_block(app, &title, focused);
+    let table_block = if focused {
+        table_block
+    } else {
+        table_block.border_style(palette.role(palette.disabled, Modifier::empty()))
+    };
     frame.render_widget(
         Table::new(
             variables[viewport.clone()]
@@ -227,58 +171,48 @@ pub(crate) fn config(frame: &mut Frame, app: &App, area: Rect) {
                 .enumerate()
                 .map(|(index, (name, value))| {
                     let index = viewport.start + index;
-                    Row::new(vec![Cell::from(name.as_str()), Cell::from(value.as_str())])
-                        .style(selected_style(app, index == app.config_selection))
+                    Row::new([
+                        Cell::from(name.as_str())
+                            .style(palette.role(palette.syntax_name, Modifier::BOLD)),
+                        Cell::from(value.as_str())
+                            .style(palette.role(palette.syntax_value, Modifier::empty())),
+                    ])
+                    .style(selected_style(app, index == app.config_selection))
                 }),
             [Constraint::Percentage(35), Constraint::Percentage(65)],
         )
         .header(
             Row::new(["Variable", "Effective value"])
-                .style(Style::default().add_modifier(Modifier::BOLD)),
+                .style(palette.title_strip().add_modifier(Modifier::BOLD)),
         )
-        .block(
-            Block::default()
-                .title(format!(
-                    "Effective configuration (shown: {} of {}, r refresh · Alt+e edit)",
-                    variable_count,
-                    app.workspace.variables.len()
-                ))
-                .borders(Borders::ALL),
-        ),
+        .block(table_block),
         list[1],
     );
     let selected = variables.get(app.config_selection).copied();
-    let detail = selected
-        .map(|(name, _)| VariableIdentity {
-            name: name.clone(),
-            recipe: app.config_scope.clone(),
-        })
-        .filter(|identity| {
-            !app.variable_detail_loading.contains(identity)
-                && !app.variable_detail_errors.contains_key(identity)
-        })
-        .and_then(|identity| app.variable_details.get(&identity))
-        .map_or_else(
-            || config_inspector(app),
-            |detail| config_variable_details(app, detail, true),
-        );
-    let action_summary = config_action_summary(app);
-    let state_summary =
-        config_detail_state_summary(app, selected, chunks[1].width.saturating_sub(2));
+    let mut detail = config_action_summary(app);
+    detail.push(config_detail_state_summary(
+        app,
+        &palette,
+        selected,
+        chunks[1].width.saturating_sub(2),
+    ));
+    detail.extend(config_details(app, selected, true).lines);
+    detail.extend([Line::default(), Line::styled(
+        "r refreshes values; Enter refreshes detail; Alt+e edits local.conf; o opens provenance.",
+        palette.role(palette.muted, Modifier::DIM),
+    )]);
     frame.render_widget(
-        Paragraph::new(format!(
-            "{action_summary}\n{state_summary}\n{detail}\n\nr refreshes values; Enter refreshes detail; Alt+e edits local.conf; o opens provenance."
-        ))
-        .block(
-            Block::default()
-                .title("Selected variable")
-                .borders(Borders::ALL),
-        )
-        .wrap(Wrap { trim: false }),
+        Paragraph::new(detail)
+            .block(
+                pane_block(app, "Selected variable", false)
+                    .border_style(palette.role(palette.disabled, Modifier::empty())),
+            )
+            .wrap(Wrap { trim: false }),
         chunks[1],
     );
 }
 pub(crate) fn bbmask(frame: &mut Frame, app: &App, area: Rect) {
+    let palette = ThemePalette::for_app(app);
     let value = app.workspace.variables.get("BBMASK").map_or(
         "(BBMASK is not set in the effective configuration)",
         String::as_str,
@@ -288,22 +222,46 @@ pub(crate) fn bbmask(frame: &mut Frame, app: &App, area: Rect) {
         .variable_provenance
         .get("BBMASK")
         .map_or("backend did not provide source provenance", String::as_str);
-    let patterns = value
-        .split_whitespace()
-        .enumerate()
-        .map(|(index, pattern)| format!("{:>3}. {pattern}", index + 1))
-        .collect::<Vec<_>>();
-    let pattern_text = if patterns.is_empty() {
-        "No masked recipe patterns are active.".into()
-    } else {
-        patterns.join("\n")
-    };
+    let mut lines = vec![Line::styled(
+        "Effective BBMASK patterns:",
+        palette.role(palette.heading, Modifier::BOLD),
+    )];
+    lines.extend(
+        value
+            .split_whitespace()
+            .enumerate()
+            .map(|(index, pattern)| {
+                Line::from(vec![
+                    Span::styled(
+                        format!("{:>3}. ", index + 1),
+                        palette.role(palette.muted, Modifier::DIM),
+                    ),
+                    Span::styled(
+                        pattern,
+                        palette.role(palette.syntax_value, Modifier::empty()),
+                    ),
+                ])
+            }),
+    );
+    if lines.len() == 1 {
+        lines.push(Line::from("No masked recipe patterns are active."));
+    }
+    lines.push(Line::default());
+    lines.extend(config_field(
+        &palette,
+        "Provenance: ",
+        provenance,
+        palette.role(palette.syntax_keyword, Modifier::UNDERLINED),
+    ));
+    lines.extend([Line::default(), Line::from("e edits the value; Yoctui previews the exact local.conf assignment and requires confirmation.")]);
     frame.render_widget(
-        Paragraph::new(format!(
-            "Effective BBMASK patterns:\n{pattern_text}\n\nProvenance: {provenance}\n\ne edits the value; Yoctui previews the exact local.conf assignment and requires confirmation."
-        ))
-        .block(Block::default().title("Effective BBMASK").borders(Borders::ALL))
-        .wrap(Wrap { trim: false }),
+        Paragraph::new(lines)
+            .block(pane_block(
+                app,
+                "Effective BBMASK",
+                pane_has_focus(app, FocusTarget::Workspace),
+            ))
+            .wrap(Wrap { trim: false }),
         area,
     );
 }

@@ -104,8 +104,8 @@ pub(crate) fn apply_task_event(app: &mut App, event: TaskEvent) {
                     ..TaskInfo::default()
                 }
             };
-            task.progress = Some(100);
             task.state = if success {
+                task.progress = Some(100);
                 TaskState::Completed
             } else {
                 TaskState::Failed

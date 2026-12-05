@@ -55,6 +55,9 @@ pub fn raw_argv_editor_action(editing: bool, key: Input) -> Option<RawArgvEditor
     if key == Input::Enter {
         return Some(RawArgvEditorAction::Validate);
     }
+    if key == Input::CtrlV {
+        return Some(RawArgvEditorAction::Edit(PopupEditorCommand::Paste));
+    }
     let Action::EditActivePopup(command) = popup_editor_action(editing, key)? else {
         return None;
     };
@@ -158,9 +161,11 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
             Input::Home => Some(RawModeAction::SelectRecipePicker { delta: isize::MIN }),
             Input::End => Some(RawModeAction::SelectRecipePicker { delta: isize::MAX }),
             Input::CtrlU => Some(RawModeAction::ClearRecipePickerQuery),
+            Input::CtrlC => Some(RawModeAction::CopySelectedText),
             Input::Enter => Some(RawModeAction::ConfirmRecipePicker),
             Input::Esc => Some(RawModeAction::CancelRecipePicker),
             Input::Backspace => Some(RawModeAction::BackspaceRecipePickerQuery),
+            Input::Char('/') => None,
             Input::Char(character) => Some(RawModeAction::AppendRecipePickerQuery(character)),
             _ => None,
         };
@@ -254,6 +259,7 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
             match key {
                 Input::Tab => return Some(RawModeAction::SelectFormField { delta: 1 }),
                 Input::BackTab => return Some(RawModeAction::SelectFormField { delta: -1 }),
+                Input::CtrlC => return Some(RawModeAction::CopySelectedText),
                 _ => {}
             }
             if !editing {
@@ -265,7 +271,7 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
                         return Some(RawModeAction::SelectFormField { delta: -1 });
                     }
                     Input::Char('q') | Input::Esc => return Some(RawModeAction::Back),
-                    Input::Char('r') if parameter.is_some() => {
+                    Input::Char('r' | '/') if parameter.is_some() => {
                         let parameter = parameter?;
                         let command = yoctui_model::builtin_raw_catalog().command(&form.command)?;
                         let definition = command
@@ -278,7 +284,8 @@ pub fn raw_mode_input<C: RawModeInputContext + ?Sized>(
                                 raw_form_parameter_selector(app, command, parameter).ok()?;
                             let recipes = selector
                                 .inventory
-                                .choices()?
+                                .choices()
+                                .unwrap_or_default()
                                 .iter()
                                 .filter_map(|choice| match &choice.value {
                                     yoctui_model::RawParameterValue::Recipe(recipe) => {

@@ -1,14 +1,13 @@
 //! Daemon publish devtool.
 use super::*;
+use crate::daemon_publish_job::{job_event, job_output_event};
 
 pub(crate) fn publish_daemon_devtool_event(
     journal: &mut yoctui_protocol::daemon::DaemonSnapshotJournal,
     event: daemon_devtool::DaemonDevtoolEvent,
 ) -> Result<()> {
     use daemon_devtool::DaemonDevtoolEvent;
-    use yoctui_protocol::daemon::{
-        DaemonEvent, JobKind, JobSummary, LifecycleState, LogRecord, LogSeverity,
-    };
+    use yoctui_protocol::daemon::{DaemonEvent, JobKind, LifecycleState};
     if let DaemonDevtoolEvent::Status(status) = event {
         journal.publish(DaemonEvent::DevtoolStatusChanged(Box::new(
             yoctui_app::devtool_status_to_protocol(&status),
@@ -28,76 +27,37 @@ pub(crate) fn publish_daemon_devtool_event(
         .as_ref()
         .map(|job| job.label.clone())
         .unwrap_or_else(|| "Devtool".into());
+    let job_changed = |label, lifecycle, exit_code| {
+        job_event(job_id, JobKind::Devtool, label, lifecycle, exit_code)
+    };
     let mapped = match event {
         DaemonDevtoolEvent::Status(_) => unreachable!("status returned before job mapping"),
-        DaemonDevtoolEvent::Started { label, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Devtool,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonDevtoolEvent::Started { label, .. } => {
+            job_changed(label, LifecycleState::Running, None)
+        }
         DaemonDevtoolEvent::Output {
             stream,
             line,
             truncated,
             ..
-        } => DaemonEvent::Log(LogRecord {
-            source: format!("devtool:{stream:?}"),
-            severity: if matches!(stream, yoctui_bitbake::DevtoolOutputStream::Stderr) {
-                LogSeverity::Warning
-            } else {
-                LogSeverity::Info
-            },
-            message: if truncated {
-                format!("{line} [truncated]")
-            } else {
-                line
-            },
-            unix_ms: unix_ms(),
-            recipe: None,
-            task: None,
-            path: None,
-            build: None,
-        }),
-        DaemonDevtoolEvent::Completed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Devtool,
-            label,
-            lifecycle: LifecycleState::Exited,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonDevtoolEvent::Failed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Devtool,
-            label,
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonDevtoolEvent::Cancelled { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Devtool,
-            label,
-            lifecycle: LifecycleState::Cancelled,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonDevtoolEvent::Lost { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Devtool,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Lost,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        } => job_output_event(
+            format!("devtool:{stream:?}"),
+            matches!(stream, yoctui_bitbake::DevtoolOutputStream::Stderr),
+            line,
+            truncated,
+        ),
+        DaemonDevtoolEvent::Completed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Exited, exit_code)
+        }
+        DaemonDevtoolEvent::Failed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Failed, exit_code)
+        }
+        DaemonDevtoolEvent::Cancelled { exit_code, .. } => {
+            job_changed(label, LifecycleState::Cancelled, exit_code)
+        }
+        DaemonDevtoolEvent::Lost { message, .. } => {
+            job_changed(format!("{label}: {message}"), LifecycleState::Lost, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())

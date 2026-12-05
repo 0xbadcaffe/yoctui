@@ -94,6 +94,7 @@ fn runqueue_completion_does_not_promote_failures_or_unobserved_tasks() {
     );
     assert_eq!(app.completed_tasks.len(), 2);
     assert_eq!(app.completed_tasks[0].task.state, TaskState::Failed);
+    assert_eq!(app.completed_tasks[0].task.progress, None);
     assert_eq!(app.completed_tasks[1].task.state, TaskState::Lost);
     assert!(app.completed_tasks.iter().all(|task| !task.success));
 }

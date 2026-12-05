@@ -181,7 +181,9 @@ mod telemetry_gauges;
 use telemetry_gauges::{format_bytes_pair, render_disk_gauge};
 
 mod telemetry_strip;
-use telemetry_strip::{render_resource_meters, render_tasks_context_zoom};
+use telemetry_strip::{
+    RESOURCE_METERS_MAX_WIDTH, render_resource_meters, render_tasks_context_zoom,
+};
 
 mod dashboard_render;
 use dashboard_render::{command_center_context_line, dashboard_recent_work_line};

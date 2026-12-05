@@ -110,7 +110,10 @@ fn raw_recipe_picker_renders_searchable_inventory_above_the_form() {
         build_directory: "/work/build".into(),
     });
 
-    let open = yoctui_app::raw_mode_input(&app, yoctui_app::Input::Char('r')).unwrap();
+    let form = rendered_text(&app, 80, 24);
+    assert!(form.contains("/ search recipes"), "{form}");
+    assert!(form.contains("Ctrl+V paste"), "{form}");
+    let open = yoctui_app::raw_mode_input(&app, yoctui_app::Input::Char('/')).unwrap();
     let _ = update(&mut app, Action::RawMode(open));
     for character in "linux".chars() {
         let filter = yoctui_app::raw_mode_input(&app, yoctui_app::Input::Char(character)).unwrap();
@@ -119,7 +122,8 @@ fn raw_recipe_picker_renders_searchable_inventory_above_the_form() {
     let output = rendered_text(&app, 120, 36);
     for expected in [
         "Choose recipe",
-        "Search: linux",
+        "Search recipes: linux",
+        "Type or paste to filter",
         "linux-aspeed",
         "Enter use recipe",
     ] {

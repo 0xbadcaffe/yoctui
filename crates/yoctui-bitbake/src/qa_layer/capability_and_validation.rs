@@ -9,7 +9,6 @@ use std::{
 
 use thiserror::Error;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, BufReader},
     process::{Child, Command},
     time::Instant,
 };
@@ -19,8 +18,6 @@ use yoctui_model::{
     QaLayerOperationId, QaLayerOperationPreview, QaLayerRunCapability, QaLayerSessionId,
     QaOutputStream,
 };
-
-use crate::output_text;
 
 const QA_LAYER_EVENT_CHANNEL_CAPACITY: usize = 256;
 const QA_LAYER_OPERATION_TIMEOUT: Duration = Duration::from_secs(30 * 60);

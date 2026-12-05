@@ -37,10 +37,12 @@ fn header_status_places_local_clock_message_and_health_above_shortcut_only_foote
 
     app.notification = None;
     terminal.draw(|frame| render_at(frame, &app, now)).unwrap();
-    let health = row(terminal.backend().buffer(), 140, 2);
-    assert!(health.contains("Daemon health:"), "{health}");
-    assert!(health.contains("Disconnected"), "{health}");
-    assert!(health.contains("BitBake:"), "{health}");
+    let buffer = terminal.backend().buffer();
+    let identity = row(buffer, 140, 1);
+    let status = row(buffer, 140, 2);
+    assert!(identity.contains("Daemon: ✕ Disconnected"), "{identity}");
+    assert!(status.contains("BitBake: – Unavailable"), "{status}");
+    assert!(!status.contains("Disconnected"), "{status}");
 }
 
 #[test]
@@ -116,10 +118,8 @@ fn pending_recipe_metadata_is_distinct_from_empty_and_failed() {
         .draw(|frame| render_at(frame, &app, UNIX_EPOCH))
         .unwrap();
     let status = row(terminal.backend().buffer(), 80, 2);
-    assert!(
-        status.contains("Daemon connected · Loading recipes"),
-        "{status}"
-    );
+    assert!(status.contains("Loading recipes"), "{status}");
+    assert!(row(terminal.backend().buffer(), 80, 1).contains("Connected/Local"));
     assert!(!status.contains('%'), "{status}");
 }
 

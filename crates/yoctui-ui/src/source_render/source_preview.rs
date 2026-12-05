@@ -7,11 +7,12 @@ fn highlight_source_preview(content: &str, file_name: &str, app: &App) -> Text<'
         .iter()
         .any(|extension| file_name.ends_with(&format!(".{extension}")));
     let markdown = file_name.ends_with(".md") || file_name.ends_with(".markdown");
+    let toml = file_name.ends_with(".toml");
     let palette = ThemePalette::for_app(app);
-    if palette.attribute_only {
+    if palette.attribute_only && !bitbake_source && !toml {
         return Text::from(content.to_owned());
     }
-    if !bitbake_source && !markdown {
+    if !bitbake_source && !markdown && !toml {
         return generic_source_preview(
             content,
             yoctui_model::SourceLanguage::from_source(Path::new(file_name), content),
@@ -32,60 +33,7 @@ fn highlight_source_preview(content: &str, file_name: &str, app: &App) -> Text<'
                     };
                     return Line::from(Span::styled(line.to_owned(), style));
                 }
-                let (code, comment) = line
-                    .split_once('#')
-                    .map_or((line, None), |(code, comment)| (code, Some(comment)));
-                let mut spans = Vec::new();
-                let trimmed = code.trim_start();
-                let indent_len = code.len().saturating_sub(trimmed.len());
-                if indent_len > 0 {
-                    spans.push(Span::raw(code[..indent_len].to_owned()));
-                }
-                if [
-                    "inherit",
-                    "require",
-                    "include",
-                    "export",
-                    "addtask",
-                    "deltask",
-                    "part",
-                    "partition",
-                ]
-                .iter()
-                .any(|keyword| trimmed.starts_with(keyword))
-                {
-                    let keyword_end = trimmed.find(char::is_whitespace).unwrap_or(trimmed.len());
-                    spans.push(Span::styled(
-                        trimmed[..keyword_end].to_owned(),
-                        Style::default().fg(palette.syntax_keyword),
-                    ));
-                    spans.push(Span::raw(trimmed[keyword_end..].to_owned()));
-                } else if let Some(equals) = trimmed.find('=') {
-                    let lhs_end = trimmed[..equals]
-                        .trim_end_matches([' ', '?', '+', ':'])
-                        .len();
-                    spans.push(Span::styled(
-                        trimmed[..lhs_end].to_owned(),
-                        Style::default().fg(palette.syntax_name),
-                    ));
-                    spans.push(Span::styled(
-                        trimmed[lhs_end..=equals].to_owned(),
-                        Style::default().fg(palette.syntax_operator),
-                    ));
-                    spans.push(Span::styled(
-                        trimmed[equals + 1..].to_owned(),
-                        Style::default().fg(palette.syntax_value),
-                    ));
-                } else {
-                    spans.push(Span::raw(trimmed.to_owned()));
-                }
-                if let Some(comment) = comment {
-                    spans.push(Span::styled(
-                        format!("#{comment}"),
-                        Style::default().fg(palette.syntax_comment),
-                    ));
-                }
-                Line::from(spans)
+                assignment_source_line(line, &palette, toml)
             })
             .collect::<Vec<_>>(),
     )
@@ -220,13 +168,12 @@ pub(crate) fn generic_source_preview(
         yoctui_model::SourceLanguage::Json => &["false", "null", "true"],
         yoctui_model::SourceLanguage::Toml => &["false", "true"],
         yoctui_model::SourceLanguage::Yaml => &[
-            "false", "False", "FALSE", "null", "Null", "NULL", "off", "on", "true",
-            "True", "TRUE", "yes", "no",
+            "false", "False", "FALSE", "null", "Null", "NULL", "off", "on", "true", "True", "TRUE",
+            "yes", "no",
         ],
         yoctui_model::SourceLanguage::Make => &[
-            "define", "else", "endef", "endif", "export", "ifdef", "ifeq", "ifndef",
-            "ifneq", "include", "override", "private", "sinclude", "undefine", "unexport",
-            "vpath",
+            "define", "else", "endef", "endif", "export", "ifdef", "ifeq", "ifndef", "ifneq",
+            "include", "override", "private", "sinclude", "undefine", "unexport", "vpath",
         ],
         _ => &[],
     };

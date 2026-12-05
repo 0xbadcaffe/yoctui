@@ -129,7 +129,7 @@ impl App {
                         WidgetRole::Progress,
                     ),
                     (None, TaskState::Active) => {
-                        GaugeProjection::indeterminate(label, "progress unknown")
+                        GaugeProjection::indeterminate(label, "No % reported by BitBake")
                     }
                     (None, _) => explicit(
                         &label,

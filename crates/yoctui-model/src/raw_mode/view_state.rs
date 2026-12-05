@@ -69,6 +69,10 @@ impl RawRecipePicker {
             .filter(|recipe| query.is_empty() || recipe.to_lowercase().contains(&query))
             .collect()
     }
+
+    pub fn selected_recipe(&self) -> Option<&str> {
+        self.filtered().get(self.selection).copied()
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -308,10 +312,12 @@ pub enum RawModeAction {
         delta: isize,
     },
     AppendRecipePickerQuery(char),
+    PasteRecipePickerQuery(String),
     BackspaceRecipePickerQuery,
     ClearRecipePickerQuery,
     ConfirmRecipePicker,
     CancelRecipePicker,
+    CopySelectedText,
     EditParameterInput {
         parameter: RawParameterId,
         command: PopupEditorCommand,

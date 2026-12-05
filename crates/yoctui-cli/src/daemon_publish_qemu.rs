@@ -1,5 +1,7 @@
 //! Daemon publish qemu.
 use super::*;
+#[cfg(unix)]
+use crate::daemon_publish_job::{job_event, job_output_event};
 
 #[cfg(unix)]
 pub(crate) fn publish_daemon_qemu_event(
@@ -7,9 +9,7 @@ pub(crate) fn publish_daemon_qemu_event(
     event: daemon_qemu::DaemonQemuEvent,
 ) -> Result<()> {
     use daemon_qemu::DaemonQemuEvent;
-    use yoctui_protocol::daemon::{
-        DaemonEvent, JobKind, JobSummary, LifecycleState, LogRecord, LogSeverity,
-    };
+    use yoctui_protocol::daemon::{JobKind, LifecycleState};
     let job_id = match &event {
         DaemonQemuEvent::Started { job_id, .. }
         | DaemonQemuEvent::Output { job_id, .. }
@@ -25,77 +25,37 @@ pub(crate) fn publish_daemon_qemu_event(
         .find(|job| job.id == job_id)
         .map(|job| job.label.clone())
         .unwrap_or_else(|| "QEMU".into());
+    let job_changed =
+        |label, lifecycle, exit_code| job_event(job_id, JobKind::Qemu, label, lifecycle, exit_code);
     let mapped = match event {
-        DaemonQemuEvent::Started { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qemu,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonQemuEvent::Started { .. } => job_changed(label, LifecycleState::Running, None),
         DaemonQemuEvent::Output {
             stream,
             line,
             truncated,
             ..
-        } => DaemonEvent::Log(LogRecord {
-            source: format!("qemu:{stream:?}"),
-            severity: if matches!(stream, yoctui_bitbake::QemuRunnerOutputStream::Stderr) {
-                LogSeverity::Warning
-            } else {
-                LogSeverity::Info
-            },
-            message: if truncated {
-                format!("{line} [truncated]")
-            } else {
-                line
-            },
-            unix_ms: unix_ms(),
-            recipe: None,
-            task: None,
-            path: None,
-            build: None,
-        }),
-        DaemonQemuEvent::Completed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qemu,
-            label,
-            lifecycle: LifecycleState::Exited,
-            progress_current: None,
-            progress_total: None,
-            exit_code: Some(exit_code),
-        }),
+        } => job_output_event(
+            format!("qemu:{stream:?}"),
+            matches!(stream, yoctui_bitbake::QemuRunnerOutputStream::Stderr),
+            line,
+            truncated,
+        ),
+        DaemonQemuEvent::Completed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Exited, Some(exit_code))
+        }
         DaemonQemuEvent::Failed {
             exit_code, message, ..
-        } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qemu,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
+        } => job_changed(
+            format!("{label}: {message}"),
+            LifecycleState::Failed,
             exit_code,
-        }),
-        DaemonQemuEvent::Cancelled { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qemu,
-            label,
-            lifecycle: LifecycleState::Cancelled,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonQemuEvent::Lost { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qemu,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Lost,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        ),
+        DaemonQemuEvent::Cancelled { exit_code, .. } => {
+            job_changed(label, LifecycleState::Cancelled, exit_code)
+        }
+        DaemonQemuEvent::Lost { message, .. } => {
+            job_changed(format!("{label}: {message}"), LifecycleState::Lost, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())

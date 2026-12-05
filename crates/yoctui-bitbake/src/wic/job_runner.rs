@@ -1,68 +1,4 @@
-#[derive(Debug)]
-enum WicPipeEvent {
-    Output {
-        stream: WicRunnerOutputStream,
-        line: String,
-        truncated: bool,
-    },
-    Failed(String),
-}
-
-async fn read_wic_output<R>(
-    stream: R,
-    kind: WicRunnerOutputStream,
-    sender: tokio::sync::mpsc::Sender<WicPipeEvent>,
-) where
-    R: AsyncRead + Unpin,
-{
-    let mut reader = BufReader::new(stream);
-    let mut bytes = Vec::new();
-    let mut truncated = false;
-    loop {
-        let buffer = match reader.fill_buf().await {
-            Ok(buffer) => buffer,
-            Err(error) => {
-                let _ = sender.send(WicPipeEvent::Failed(error.to_string())).await;
-                return;
-            }
-        };
-        if buffer.is_empty() {
-            if !bytes.is_empty() || truncated {
-                let _ = sender
-                    .send(WicPipeEvent::Output {
-                        stream: kind,
-                        line: output_text(&bytes),
-                        truncated,
-                    })
-                    .await;
-            }
-            return;
-        }
-        let newline = buffer.iter().position(|byte| *byte == b'\n');
-        let take = newline.unwrap_or(buffer.len());
-        if !truncated {
-            let remaining = MAX_WIC_LINE_BYTES.saturating_sub(bytes.len());
-            bytes.extend_from_slice(&buffer[..take.min(remaining)]);
-            truncated = take > remaining;
-        }
-        reader.consume(take + usize::from(newline.is_some()));
-        if newline.is_some() {
-            if sender
-                .send(WicPipeEvent::Output {
-                    stream: kind,
-                    line: output_text(&bytes),
-                    truncated,
-                })
-                .await
-                .is_err()
-            {
-                return;
-            }
-            bytes.clear();
-            truncated = false;
-        }
-    }
-}
+type WicPipeEvent = crate::process_output::ProcessPipeEvent<WicRunnerOutputStream>;
 
 pub struct WicJobRunner {
     build_dir: PathBuf,
@@ -178,14 +114,16 @@ impl WicJobRunner {
             .take()
             .ok_or_else(|| WicAdapterError::Spawn("stderr is unavailable".into()))?;
         let (sender, receiver) = tokio::sync::mpsc::channel(WIC_EVENT_CHANNEL_CAPACITY);
-        tokio::spawn(read_wic_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stdout,
             WicRunnerOutputStream::Stdout,
+            MAX_WIC_LINE_BYTES,
             sender.clone(),
         ));
-        tokio::spawn(read_wic_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stderr,
             WicRunnerOutputStream::Stderr,
+            MAX_WIC_LINE_BYTES,
             sender.clone(),
         ));
         drop(sender);
@@ -227,7 +165,7 @@ impl WicJobRunner {
                         truncated,
                     });
                 }
-                Ok(Some(WicPipeEvent::Failed(message))) => {
+                Ok(Some(WicPipeEvent::Failed { message, .. })) => {
                     self.kill_and_clear().await;
                     return Ok(WicRunnerEvent::Lost { message });
                 }

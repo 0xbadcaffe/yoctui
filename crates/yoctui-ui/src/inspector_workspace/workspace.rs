@@ -38,7 +38,10 @@ pub(crate) fn inspector(
         );
         return;
     }
-    let details = match app.screen {
+    let details = if app.screen == Screen::Configuration {
+        config_inspector(app)
+    } else {
+        Text::from(match app.screen {
         Screen::Recipes | Screen::Devtool => app.workspace.recipes.get(app.recipe_selection).map_or_else(
             || "No recipe selected.".into(),
             |recipe| recipe_inspector(app, recipe),
@@ -76,7 +79,6 @@ pub(crate) fn inspector(
                 )
             },
         ),
-        Screen::Configuration => config_inspector(app),
         Screen::Logs => match app.log_workspace_view {
             LogWorkspaceView::BitBake => app.logs.selected().map_or_else(
                 || "No BitBake logs retained.".into(),
@@ -162,6 +164,7 @@ pub(crate) fn inspector(
             app.build.target.as_deref().unwrap_or("not selected"),
             app.build.status
         ),
+        })
     };
     let destination = yoctui_model::workspace_screen_destination(app.screen);
     let actions = compatibility_workspace_actions(app, destination);
@@ -199,7 +202,7 @@ pub(crate) fn inspector(
     let document = inspector_document(
         app,
         InspectorDocumentSections {
-            primary: &details,
+            primary: details,
             secondary: secondary.as_deref(),
             related_paths: &related_paths,
             recent_output,

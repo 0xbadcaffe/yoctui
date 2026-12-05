@@ -1,4 +1,5 @@
 use super::*;
+use crate::task_render::{TaskTableColumn, task_table_columns};
 use ratatui::{Terminal, backend::TestBackend};
 use yoctui_model::{TaskId, TaskInfo};
 
@@ -46,6 +47,7 @@ fn progress_layout_reserves_task_progress_before_long_identity_columns() {
                 task: format!("do_{id}_{}", "long_task_".repeat(20)),
                 state: TaskState::Active,
                 progress,
+                started: Some(UNIX_EPOCH - Duration::from_secs(15)),
                 worker: Some("worker-1".into()),
                 pid: Some(123),
                 ..TaskInfo::default()
@@ -62,7 +64,12 @@ fn progress_layout_reserves_task_progress_before_long_identity_columns() {
                 .unwrap();
             let output = text(&terminal);
             assert!(output.contains("42%"), "{width}: {output}");
-            assert!(output.contains("progress unknown"), "{width}: {output}");
+            let expected = if task_table_columns(width, &rows).contains(&TaskTableColumn::Elapsed) {
+                "No % reported"
+            } else {
+                "00:00:15 elapsed"
+            };
+            assert!(output.contains(expected), "{width}: {output}");
             assert!(output.contains("Overall"), "{width}: {output}");
         }
     }

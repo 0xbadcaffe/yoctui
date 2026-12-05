@@ -90,7 +90,7 @@ fn config_loaded_partial_copy_availability_remains_truthful_with_long_details() 
         "Alt+u unexpanded: disabled",
         "authoritative detail loaded",
     );
-    let detailed = crate::config_render::config_inspector(&app);
+    let detailed = crate::config_render::config_inspector(&app).to_string();
     assert!(detailed.contains("Effective value: romulus"));
     assert!(detailed.contains("Unexpanded value: unavailable"));
     assert!(detailed.contains("/machine.conf"));

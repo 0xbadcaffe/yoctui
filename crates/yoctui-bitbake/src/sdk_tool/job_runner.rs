@@ -28,79 +28,7 @@ pub enum SdkToolRunnerEvent {
     },
 }
 
-#[derive(Debug)]
-enum SdkToolPipeEvent {
-    Output {
-        stream: SdkOutputStream,
-        line: String,
-        truncated: bool,
-    },
-    Failed {
-        stream: SdkOutputStream,
-        message: String,
-    },
-}
-
-async fn read_sdk_tool_output<R>(
-    stream: R,
-    kind: SdkOutputStream,
-    sender: tokio::sync::mpsc::Sender<SdkToolPipeEvent>,
-) where
-    R: AsyncRead + Unpin,
-{
-    let mut reader = BufReader::new(stream);
-    let mut bytes = Vec::new();
-    let mut truncated = false;
-    loop {
-        let buffer = match reader.fill_buf().await {
-            Ok(buffer) => buffer,
-            Err(error) => {
-                let _ = sender
-                    .send(SdkToolPipeEvent::Failed {
-                        stream: kind,
-                        message: error.to_string(),
-                    })
-                    .await;
-                break;
-            }
-        };
-        if buffer.is_empty() {
-            if !bytes.is_empty() || truncated {
-                let _ = sender
-                    .send(SdkToolPipeEvent::Output {
-                        stream: kind,
-                        line: output_text(&bytes),
-                        truncated,
-                    })
-                    .await;
-            }
-            break;
-        }
-        let newline = buffer.iter().position(|byte| *byte == b'\n');
-        let take = newline.unwrap_or(buffer.len());
-        if !truncated {
-            let remaining = MAX_SDK_TOOL_LINE_BYTES.saturating_sub(bytes.len());
-            bytes.extend_from_slice(&buffer[..take.min(remaining)]);
-            truncated = take > remaining;
-        }
-        reader.consume(take + usize::from(newline.is_some()));
-        if newline.is_some() {
-            if sender
-                .send(SdkToolPipeEvent::Output {
-                    stream: kind,
-                    line: output_text(&bytes),
-                    truncated,
-                })
-                .await
-                .is_err()
-            {
-                break;
-            }
-            bytes.clear();
-            truncated = false;
-        }
-    }
-}
+type SdkToolPipeEvent = crate::process_output::ProcessPipeEvent<SdkOutputStream>;
 
 pub struct SdkToolJobRunner {
     child: Option<Child>,
@@ -207,14 +135,16 @@ impl SdkToolJobRunner {
             ));
         };
         let (sender, receiver) = tokio::sync::mpsc::channel(SDK_TOOL_EVENT_CHANNEL_CAPACITY);
-        tokio::spawn(read_sdk_tool_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stdout,
             SdkOutputStream::Stdout,
+            MAX_SDK_TOOL_LINE_BYTES,
             sender.clone(),
         ));
-        tokio::spawn(read_sdk_tool_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stderr,
             SdkOutputStream::Stderr,
+            MAX_SDK_TOOL_LINE_BYTES,
             sender.clone(),
         ));
         drop(sender);

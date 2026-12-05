@@ -4,7 +4,9 @@ fn dashboard_current_build_outcome(app: &App) -> (String, String) {
     }
     (
         app.build.status.to_string(),
-        app.build.exit_code.map_or_else(|| "none".into(), |code| code.to_string()),
+        app.build
+            .exit_code
+            .map_or_else(|| "none".into(), |code| code.to_string()),
     )
 }
 
@@ -132,7 +134,14 @@ pub(crate) fn render_dashboard_build(
             app.build.target.as_deref().unwrap_or("none")
         )),
         Line::from(format!("Current Task  : {task}")),
-        Line::from(dashboard_build_status_line(app, columns[0].width.saturating_sub(1))),
+        Line::styled(
+            dashboard_build_status_line(app, columns[0].width.saturating_sub(1)),
+            if app.is_offline() {
+                palette.role(palette.warning, Modifier::BOLD)
+            } else {
+                build_status_style(app)
+            },
+        ),
         Line::from(format!(
             "Daemon Status : {}",
             header::daemon_status_label(app.daemon.status)
@@ -142,6 +151,11 @@ pub(crate) fn render_dashboard_build(
             app.build.warnings, app.build.errors
         )),
     ];
+    let right = Rect {
+        x: columns[1].x.saturating_add(1),
+        width: columns[1].width.saturating_sub(1),
+        ..columns[1]
+    };
     frame.render_widget(
         Paragraph::new(current).block(
             Block::default()
@@ -163,13 +177,16 @@ pub(crate) fn render_dashboard_build(
         Paragraph::new(vec![
             Line::styled(
                 "Last Build / Job",
-                palette.role(palette.heading, Modifier::BOLD),
+                palette
+                    .title_strip()
+                    .fg(palette.informational)
+                    .add_modifier(Modifier::BOLD),
             ),
             Line::from(result),
             Line::from(detail),
         ])
         .wrap(Wrap { trim: false }),
-        columns[1],
+        right,
     );
 }
 

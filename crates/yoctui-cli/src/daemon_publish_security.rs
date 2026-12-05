@@ -1,5 +1,7 @@
 //! Daemon publish security.
 use super::*;
+#[cfg(unix)]
+use crate::daemon_publish_job::{job_event, job_output_event};
 
 #[cfg(unix)]
 pub(crate) fn publish_daemon_security_event(
@@ -7,7 +9,7 @@ pub(crate) fn publish_daemon_security_event(
     event: daemon_security::DaemonSecurityEvent,
 ) -> Result<()> {
     use daemon_security::DaemonSecurityEvent;
-    use yoctui_protocol::daemon::{DaemonEvent, JobKind, JobSummary, LifecycleState};
+    use yoctui_protocol::daemon::{DaemonEvent, JobKind, LifecycleState};
     let (job_id, generation) = match &event {
         DaemonSecurityEvent::Started { job_id, generation }
         | DaemonSecurityEvent::Completed {
@@ -25,16 +27,11 @@ pub(crate) fn publish_daemon_security_event(
         .find(|job| job.id == job_id)
         .map(|job| job.label.clone())
         .unwrap_or_else(|| format!("Security report scan {generation}"));
+    let job_changed = |label, lifecycle, exit_code| {
+        job_event(job_id, JobKind::Security, label, lifecycle, exit_code)
+    };
     let mapped = match event {
-        DaemonSecurityEvent::Started { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Security,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonSecurityEvent::Started { .. } => job_changed(label, LifecycleState::Running, None),
         DaemonSecurityEvent::Completed {
             reports,
             limitations,
@@ -47,34 +44,16 @@ pub(crate) fn publish_daemon_security_event(
                     limitations,
                 },
             ))?;
-            DaemonEvent::JobChanged(JobSummary {
-                id: job_id,
-                kind: JobKind::Security,
-                label,
-                lifecycle: LifecycleState::Exited,
-                progress_current: None,
-                progress_total: None,
-                exit_code: Some(0),
-            })
+            job_changed(label, LifecycleState::Exited, Some(0))
         }
-        DaemonSecurityEvent::Failed { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Security,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
-            exit_code: Some(1),
-        }),
-        DaemonSecurityEvent::Cancelled { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Security,
-            label,
-            lifecycle: LifecycleState::Cancelled,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonSecurityEvent::Failed { message, .. } => job_changed(
+            format!("{label}: {message}"),
+            LifecycleState::Failed,
+            Some(1),
+        ),
+        DaemonSecurityEvent::Cancelled { .. } => {
+            job_changed(label, LifecycleState::Cancelled, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())
@@ -86,9 +65,7 @@ pub(crate) fn publish_daemon_security_mapper_event(
     event: daemon_security::DaemonSecurityMapperEvent,
 ) -> Result<()> {
     use daemon_security::DaemonSecurityMapperEvent;
-    use yoctui_protocol::daemon::{
-        DaemonEvent, JobKind, JobSummary, LifecycleState, LogRecord, LogSeverity,
-    };
+    use yoctui_protocol::daemon::{JobKind, LifecycleState};
     let job_id = match &event {
         DaemonSecurityMapperEvent::Started { job_id, .. }
         | DaemonSecurityMapperEvent::Output { job_id, .. }
@@ -104,81 +81,36 @@ pub(crate) fn publish_daemon_security_mapper_event(
         .find(|job| job.id == job_id)
         .map(|job| job.label.clone())
         .unwrap_or_else(|| "Security package map".into());
+    let job_changed = |label, lifecycle, exit_code| {
+        job_event(job_id, JobKind::Security, label, lifecycle, exit_code)
+    };
     let mapped = match event {
-        DaemonSecurityMapperEvent::Started { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Security,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonSecurityMapperEvent::Started { .. } => {
+            job_changed(label, LifecycleState::Running, None)
+        }
         DaemonSecurityMapperEvent::Output {
             stream,
             line,
             truncated,
             ..
-        } => DaemonEvent::Log(LogRecord {
-            source: format!("security-map:{stream:?}"),
-            severity: if matches!(stream, yoctui_model::SecurityOutputStream::Stderr) {
-                LogSeverity::Warning
-            } else {
-                LogSeverity::Info
-            },
-            message: if truncated {
-                format!("{line} [truncated]")
-            } else {
-                line
-            },
-            unix_ms: unix_ms(),
-            recipe: None,
-            task: None,
-            path: None,
-            build: None,
-        }),
+        } => job_output_event(
+            format!("security-map:{stream:?}"),
+            matches!(stream, yoctui_model::SecurityOutputStream::Stderr),
+            line,
+            truncated,
+        ),
         DaemonSecurityMapperEvent::Completed { exit_code, .. } => {
-            DaemonEvent::JobChanged(JobSummary {
-                id: job_id,
-                kind: JobKind::Security,
-                label,
-                lifecycle: LifecycleState::Exited,
-                progress_current: None,
-                progress_total: None,
-                exit_code,
-            })
+            job_changed(label, LifecycleState::Exited, exit_code)
         }
         DaemonSecurityMapperEvent::Failed { exit_code, .. } => {
-            DaemonEvent::JobChanged(JobSummary {
-                id: job_id,
-                kind: JobKind::Security,
-                label,
-                lifecycle: LifecycleState::Failed,
-                progress_current: None,
-                progress_total: None,
-                exit_code,
-            })
+            job_changed(label, LifecycleState::Failed, exit_code)
         }
         DaemonSecurityMapperEvent::Cancelled { exit_code, .. } => {
-            DaemonEvent::JobChanged(JobSummary {
-                id: job_id,
-                kind: JobKind::Security,
-                label,
-                lifecycle: LifecycleState::Cancelled,
-                progress_current: None,
-                progress_total: None,
-                exit_code,
-            })
+            job_changed(label, LifecycleState::Cancelled, exit_code)
         }
-        DaemonSecurityMapperEvent::Lost { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Security,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Lost,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonSecurityMapperEvent::Lost { message, .. } => {
+            job_changed(format!("{label}: {message}"), LifecycleState::Lost, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())

@@ -32,27 +32,26 @@ pub(crate) fn render_task_table(
         .saturating_sub(visible_rows / 2)
         .min(rows.len().saturating_sub(visible_rows));
     let columns = task_table_columns(area.width, rows);
-    let table_rows = rows
-        .iter()
-        .enumerate()
-        .skip(viewport_start)
-        .take(visible_rows)
-        .map(|(index, row)| {
-            let state = match row {
-                TaskRowRef::WaitingSummary(_) => TaskState::Waiting,
-                TaskRowRef::Task { state, .. } => *state,
-            };
-            Row::new(
-                columns
-                    .iter()
-                    .map(|column| task_table_cell(app, row, *column, now)),
-            )
-            .style(task_table_row_style(
-                app,
-                state,
-                index == app.task_progress_scroll,
-            ))
-        });
+    let show_elapsed_in_progress = !columns.contains(&TaskTableColumn::Elapsed);
+    let table_rows =
+        rows.iter()
+            .enumerate()
+            .skip(viewport_start)
+            .take(visible_rows)
+            .map(|(index, row)| {
+                let state = match row {
+                    TaskRowRef::WaitingSummary(_) => TaskState::Waiting,
+                    TaskRowRef::Task { state, .. } => *state,
+                };
+                Row::new(columns.iter().map(|column| {
+                    task_table_cell(app, row, *column, now, show_elapsed_in_progress)
+                }))
+                .style(task_table_row_style(
+                    app,
+                    state,
+                    index == app.task_progress_scroll,
+                ))
+            });
     let constraints = columns
         .iter()
         .map(|column| column.constraint())
@@ -62,8 +61,13 @@ pub(crate) fn render_task_table(
         .map(|column| column.header())
         .collect::<Vec<_>>();
     frame.render_widget(
-        Table::new(table_rows, constraints)
-            .header(Row::new(headers).style(Style::default().add_modifier(Modifier::BOLD))),
+        Table::new(table_rows, constraints).header(
+            Row::new(headers).style(
+                ThemePalette::for_app(app)
+                    .title_strip()
+                    .add_modifier(Modifier::BOLD),
+            ),
+        ),
         table_area,
     );
 }
@@ -88,7 +92,7 @@ pub(crate) fn render_task_log(
         frame,
         area,
         Text::from(matching_task_logs_ref(app, selected, limit)),
-        Block::default().title(title).borders(Borders::ALL),
+        pane_block(app, &title, false),
         true,
     );
 }

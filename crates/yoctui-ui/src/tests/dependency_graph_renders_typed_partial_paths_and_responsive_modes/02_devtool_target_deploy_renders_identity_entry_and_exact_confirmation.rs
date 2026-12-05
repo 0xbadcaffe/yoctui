@@ -337,28 +337,30 @@ fn layer_tree_binary_preview_and_responsive_modes_never_render_bytes() {
 #[test]
 fn bitbake_preview_highlights_assignments_and_comments() {
     let app = App::new(10, 1_000);
+    let palette = ThemePalette::for_app(&app);
     let preview = source_preview("SUMMARY = \"demo\" # explanation", "demo.bb", &app);
     assert_eq!(
         preview.lines[0].spans[0].style.fg,
-        Some(Color::Rgb(226, 170, 0))
+        Some(palette.syntax_name)
     );
     assert_eq!(
         preview.lines[0].spans[1].style.fg,
-        Some(Color::Rgb(176, 126, 214))
+        Some(palette.syntax_operator)
     );
     assert_eq!(
         preview.lines[0].spans[2].style.fg,
-        Some(Color::Rgb(139, 211, 0))
+        Some(palette.syntax_value)
     );
     assert_eq!(
         preview.lines[0].spans[3].style.fg,
-        Some(Color::Rgb(155, 166, 172))
+        Some(palette.syntax_comment)
     );
 }
 
 #[test]
 fn device_tree_preview_highlights_directives_nodes_properties_values_and_comments() {
     let app = App::new(10, 1_000);
+    let palette = ThemePalette::for_app(&app);
     let preview = source_preview(
         "#include \"soc.dtsi\"\n/dts-v1/;\nuart0: serial@1000 {\n  compatible = \"http://vendor/\\\"device\"; // UART\n  interrupt-controller;\n  /* retained */ status = \"okay\";\n};",
         "board.dts",
@@ -388,11 +390,11 @@ fn device_tree_preview_highlights_directives_nodes_properties_values_and_comment
     assert!(
         styled
             .iter()
-            .any(|(text, color)| { *text == "// UART" && *color == Color::Rgb(155, 166, 172) })
+            .any(|(text, color)| { *text == "// UART" && *color == palette.syntax_comment })
     );
     assert!(
         styled.iter().any(|(text, color)| {
-            *text == "/* retained */" && *color == Color::Rgb(155, 166, 172)
+            *text == "/* retained */" && *color == palette.syntax_comment
         })
     );
 }

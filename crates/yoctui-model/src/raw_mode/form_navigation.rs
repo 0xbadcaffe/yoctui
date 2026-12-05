@@ -334,10 +334,15 @@ fn edit_raw_parameter_input(
             column,
             extend,
         } => field.editor.select_position(line, column, extend),
-        PopupEditorCommand::PasteText { text, source } if field.editor.editing => {
-            let _ = field.editor.paste_text(&text, source);
+        PopupEditorCommand::PasteText { text, source } => {
+            if let Err(error) = field.editor.paste_text(&text, source) {
+                state.notification = Some(format!(
+                    "Could not paste into {}: {error:?}",
+                    definition.label
+                ));
+                return;
+            }
         }
-        PopupEditorCommand::PasteText { .. } => {}
         PopupEditorCommand::SelectValue => {
             field.editor.select_range(0, field.editor.text.len());
             field.editor.set_mode(crate::TextAreaMode::Insert);
@@ -348,8 +353,14 @@ fn edit_raw_parameter_input(
         PopupEditorCommand::Paste if field.editor.editing => field.editor.paste(),
         PopupEditorCommand::Paste => {}
     }
-    if field.editor.text.len() > raw_parameter_input_limit(definition.kind) {
+    let limit = raw_parameter_input_limit(definition.kind);
+    if field.editor.text.len() > limit {
         field.editor = previous;
+        state.notification = Some(format!(
+            "{} accepts up to {limit} bytes.",
+            definition.label
+        ));
+        return;
     }
     match definition.parse_value(&field.editor.text) {
         Ok(value) => {

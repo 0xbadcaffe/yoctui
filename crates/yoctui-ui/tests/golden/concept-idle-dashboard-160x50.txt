@@ -1,50 +1,50 @@
-┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
-│yoctui v0.1.373 • Project: yocto • Machine: qemux86-64 • T:core-image-minimal                                  D:✓ Connected/Local • Local 19:28 • BB:– Exited│
-│Daemon health: ✓ Connected/Local · BitBake: – Exited                             CPU 18% ⣿⡇⠂⠂⠂⠂  RAM 42% ⣿⣿⡇⠂⠂  RX n/a                  TX n/a                │
-│Workspace: /workspace/yocto  |  Build: core-image-minimal  |  Task: 0 / —  |  Elapsed: --:--:--  |  Workers: 0                                                │
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
-┌Navigator────────────────┐┌Build Overview───────────────────────────────────────────────────────────────────────┐┌Project Inspector───────────────────────────┐
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│ yoctui v0.1.374  · Project: yocto · Machine: qemux86-64                                                               Daemon: ✓ Connected/Local · Local 19:28│
+│BitBake: – Exited                                                  CPU 18% ⣿⡇⠂⠂⠂⠂ RAM 42% ⣿⣿⣿⠂⠂⠂⠂ DISK 63% ⣿⣿⣿⡇⠂ RX n/a                 TX n/a                │
+│Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
+╭ Navigator ──────────────╮╭ Build Overview ─────────────────────────────────────────────────────────────────────╮╭ Project Inspector ─────────────────────────╮
 │▾ OVERVIEW               ││Overall  build not started · 0%                                                      ││Environment                                 │
-│  ▱ Dashboard            ││Active 0  Waiting 0  Warnings 0  Errors 0  Elapsed --                                ││Project          : core-image-minimal       │
-│    Tasks                ││Current Build : core-image-minimal        │Last Build / Job                          ││Machine          : qemux86-64               │
-│  ▱ Insights             ││Current Task  : none                      │✓ Succeeded core-image-minimal · 00:04:55 ││Distro           : poky                     │
-│▾ CONTENT                ││Build Status  : Idle · Exit code: none    │Work · core-image-minimal                 ││Yocto release    : scarthgap                │
+│▌ ▱ Dashboard            ││Active 0  Waiting 0  Warnings 0  Errors 0  Elapsed --                                ││Project          : core-image-minimal       │
+│    Tasks                ││Current Build : core-image-minimal        │ Last Build / Job                         ││Machine          : qemux86-64               │
+│  ▱ Insights             ││Current Task  : none                      │ ✓ Succeeded core-image-minimal · 00:04:55││Distro           : poky                     │
+│▾ CONTENT                ││Build Status  : Idle · Exit code: none    │ Work · core-image-minimal                ││Yocto release    : scarthgap                │
 │    Layers               ││Daemon Status : Connected                 │                                          ││Layers enabled   : 7                        │
 │    Recipes              ││Warnings: 0  Errors: 0                    │                                          ││                                            │
-│    Packages             │└─────────────────────────────────────────────────────────────────────────────────────┘│Workspace                                   │
-│    Images               │┌Recent Builds · Job History──────────────────────────────────────────────────────────┐│Source           : /workspace/yocto         │
-│  ▱ Hardware             ││#   Image / Operation                                       Result         Duration  ││Build directory  : /workspace/yocto/build   │
-│    Kernel               ││1   core-image-minimal                                      ✓ Succeeded    00:04:55  ││Disk             : 55.5 GiB free            │
-│    U-Boot / BIOS        ││2   busybox                                                 ✓ Succeeded    00:00:17  ││                                            │
-│    SDK                  ││3   core-image-minimal                                      ✕ Failed       00:01:48  ││Enabled Actions                             │
-│▾ BUILD                  ││4   virtual/kernel                                          ✓ Succeeded    00:00:54  ││[Alt+b] Build image                         │
-│  ▱ Workbench            ││                                                                                     ││[F2] Monitor tasks                          │
-│  ▱ Performance          ││                                                                                     ││[l] View logs                               │
-│  ▱ Logs             LIVE││                                                                                     ││[e] View errors                             │
-│  ▱ Errors               ││                                                                                     ││[Alt+e] Verify environment                  │
-│    Configuration        ││                                                                                     ││[t] Open terminal                           │
-│    Dependencies         ││                                                                                     ││[d] Open devtool                            │
-│  ▱ Build directory      ││                                                                                     ││                                            │
-│▾ VALIDATE               ││                                                                                     ││Active Tasks                                │
-│    Testing              ││                                                                                     ││No active task events                       │
-│    Security             ││                                                                                     ││Next Action                                 │
-│    QA                   ││                                                                                     ││Build image [Alt+b]                         │
-│▾ TOOLS                  ││                                                                                     ││Attention                                   │
-│    Raw Mode             ││                                                                                     ││No retained warnings or errors              │
-│    Terminal Sessions    ││                                                                                     ││Workbench Center                            │
-│    Devtool              │└─────────────────────────────────────────────────────────────────────────────────────┘│Context: Work · core-image-minimal          │
-│    QEMU / Wic           │┌Build cache──────────────────────────────────────────────────────────────────────────┐│Active: tasks 0 · jobs 0                    │
-│    Maintenance          ││Sstate: summary not reported                                                         ││Favorite: none                              │
-│  ▱ Build environment    ││Downloads: 0 completed, 0 failed, 0 active                                           ││Terminal: none                              │
-│  ▱ Compatibility        ││Network: unknown; offline readiness: unverified                                      ││[t] Terminal sessions                       │
-│  ▱ Daemons              │└─────────────────────────────────────────────────────────────────────────────────────┘│Artifact: none retained                     │
-│  ▱ Diff tool            │┌Quick Actions────────────────────────────────────────────────────────────────────────┐│Recent: ✓ Succeeded core-image-minimal ·    │
-│  ▱ GitUI                ││[Alt+b] Build image        │[t] Open terminal           │[Alt+e] Verify environment  ││00:04:55                                    │
-│  ▱ Settings             ││                           │                            │                            ││                                            │
-│                         ││Start the selected BitBake │Use the initialized Yocto   │Check layers and            ││                                            │
-│                         ││target                     │shell                       │configuration               ││                                            │
-│                         ││                           │                            │                            ││                                            │
-└─────────────────────────┘└─────────────────────────────────────────────────────────────────────────────────────┘└────────────────────────────────────────────┘
-┌──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┐
+│    Packages             │╰─────────────────────────────────────────────────────────────────────────────────────╯│Workspace                                   │
+│    Images               │╭ Recent Builds · Job History ──────────────────────╮╭ Quick Actions ─────────────────╮│Source           : /workspace/yocto         │
+│  ▱ Hardware             ││#   Image / Operation     Result         Duration  ││[Alt+b] Build image             ││Build directory  : /workspace/yocto/build   │
+│    Kernel               ││1   core-image-minimal    ✓ Succeeded    00:04:55  ││Run the selected BitBake target ││Disk             : 55.5 GiB free            │
+│    U-Boot / BIOS        ││2   busybox               ✓ Succeeded    00:00:17  ││                                ││                                            │
+│    SDK                  ││3   core-image-minimal    ✕ Failed       00:01:48  ││[t] Open terminal               ││Enabled Actions                             │
+│▾ BUILD                  ││4   virtual/kernel        ✓ Succeeded    00:00:54  ││Open the initialized Yocto shell││[Alt+b] Build image                         │
+│  ▱ Workbench            ││                                                   ││                                ││[F2] Monitor tasks                          │
+│  ▱ Performance          ││                                                   ││[Alt+e] Verify environment      ││[l] View logs                               │
+│  ▱ Logs             LIVE││                                                   ││Check layers and configuration  ││[e] View errors                             │
+│  ▱ Errors               ││                                                   ││                                ││[Alt+e] Verify environment                  │
+│    Configuration        ││                                                   │╰────────────────────────────────╯│[t] Open terminal                           │
+│    Dependencies         ││                                                   │╭ Build cache ───────────────────╮│[d] Open devtool                            │
+│  ▱ Build directory      ││                                                   ││Sstate: summary not reported    ││                                            │
+│▾ VALIDATE               ││                                                   ││Downloads: 0 completed, 0       ││Active Tasks                                │
+│    Testing              ││                                                   ││failed, 0 active                ││No active task events                       │
+│    Security             ││                                                   ││Network: unknown; offline       ││Next Action                                 │
+│    QA                   ││                                                   ││readiness: unverified           ││Build image [Alt+b]                         │
+│▾ TOOLS                  ││                                                   ││                                ││Attention                                   │
+│    Raw Mode             ││                                                   ││                                ││No retained warnings or errors              │
+│    Terminal Sessions    ││                                                   ││                                ││Workbench Center                            │
+│    Devtool              ││                                                   ││                                ││Context: Work · core-image-minimal          │
+│    QEMU / Wic           ││                                                   ││                                ││Active: tasks 0 · jobs 0                    │
+│    Maintenance          ││                                                   ││                                ││Favorite: none                              │
+│  ▱ Build environment    ││                                                   ││                                ││Terminal: none                              │
+│  ▱ Compatibility        ││                                                   ││                                ││[t] Terminal sessions                       │
+│  ▱ Daemons              ││                                                   ││                                ││Artifact: none retained                     │
+│  ▱ Diff tool            ││                                                   ││                                ││Recent: ✓ Succeeded core-image-minimal ·    │
+│  ▱ GitUI                ││                                                   ││                                ││00:04:55                                    │
+│  ▱ Settings             ││                                                   ││                                ││                                            │
+│                         ││                                                   ││                                ││                                            │
+│                         ││                                                   ││                                ││                                            │
+│                         ││                                                   ││                                ││                                            │
+╰─────────────────────────╯╰───────────────────────────────────────────────────╯╰────────────────────────────────╯╰────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │↑/↓ select   h/l groups   Enter open   Ctrl+B prefix   q Quit   F1 Help · F12 Menu                                                                            │
-└──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┘
+╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

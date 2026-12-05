@@ -80,7 +80,7 @@ fn responsive_shell_uses_semantic_content_at_every_breakpoint() {
 
     let wide = rendered_text(&app, 130, 24);
     assert!(wide.contains("Navigator"));
-    assert!(wide.contains("Build"));
+    assert!(wide.contains("Target: not selected"));
     assert!(wide.contains("Inspector"));
 
     let medium = rendered_text(&app, 129, 24);

@@ -7,11 +7,11 @@ use std::{
     time::{Duration, Instant},
 };
 
-use crate::{WicRunnerEvent, WicRunnerOutputStream, output_text};
+use crate::{WicRunnerEvent, WicRunnerOutputStream};
 use serde::Deserialize;
 use thiserror::Error;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, BufReader},
+    io::AsyncReadExt,
     process::{Child, Command},
 };
 use yoctui_model::{

@@ -51,20 +51,25 @@ pub(crate) fn collect_terminal_panes(
 }
 
 pub(crate) fn pane_switcher(frame: &mut Frame, app: &App, area: Rect) {
-    let label = |target: FocusTarget, name: &str| {
+    let palette = ThemePalette::for_app(app);
+    let mut tabs = vec![Span::styled("Panes: ", palette.surface().fg(palette.muted))];
+    for target in yoctui_model::pane_focus_targets(app) {
         if app.focus == target {
-            format!("[{name}]")
+            tabs.push(Span::styled(
+                format!("[{}]", target.label()),
+                palette.selected().add_modifier(Modifier::BOLD),
+            ));
         } else {
-            name.to_owned()
+            tabs.push(Span::raw(target.label()));
         }
-    };
-    let panes = yoctui_model::pane_focus_targets(app)
-        .map(|target| label(target, target.label()))
-        .collect::<Vec<_>>()
-        .join("  ");
+        tabs.push(Span::raw("  "));
+    }
+    tabs.push(Span::styled(
+        "Tab/Shift+Tab",
+        palette.surface().fg(palette.muted),
+    ));
     frame.render_widget(
-        Paragraph::new(format!("Panes: {panes}  Tab/Shift+Tab"))
-            .style(ThemePalette::for_app(app).focus()),
+        Paragraph::new(Line::from(tabs)).style(palette.surface()),
         area,
     );
 }
@@ -72,25 +77,29 @@ pub(crate) fn pane_switcher(frame: &mut Frame, app: &App, area: Rect) {
 pub(crate) fn pane_block<'a>(app: &App, title: &'a str, focused: bool) -> Block<'a> {
     let palette = ThemePalette::for_app(app);
     let focused = focused && !background_input_suspended(app);
-    PaneShell::new(
-        Line::styled(
-            title,
-            if focused {
-                palette.focus().add_modifier(Modifier::BOLD)
-            } else {
-                palette.role(palette.secondary_foreground, Modifier::empty())
-            },
-        ),
-        focused,
-        pane_styles(app),
-    )
-    .block()
+    let title_style = if focused {
+        palette.selected().add_modifier(Modifier::BOLD)
+    } else {
+        palette.title_strip().add_modifier(Modifier::BOLD)
+    };
+    PaneShell::new(format!(" {title} "), focused, pane_styles(app))
+        .block()
+        .title_style(title_style)
+        .border_type(workbench_border_type(app))
+}
+
+pub(crate) fn workbench_border_type(app: &App) -> BorderType {
+    if app.preferences.symbols == SymbolPreference::Unicode {
+        BorderType::Rounded
+    } else {
+        BorderType::Plain
+    }
 }
 
 pub(crate) fn pane_styles(app: &App) -> PaneStyles {
     let palette = ThemePalette::for_app(app);
     PaneStyles {
-        base: palette.base(),
+        base: palette.surface(),
         border: Style::default().fg(palette.inactive_border),
         focused_border: palette.focus(),
         selected: palette.selected(),

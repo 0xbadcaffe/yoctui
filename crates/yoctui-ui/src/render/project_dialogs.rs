@@ -226,18 +226,27 @@ fn render_project_dialogs(frame: &mut Frame, app: &App, area: Rect) -> bool {
             area.height / 2,
         );
         clear_popup(frame, app, popup);
+        let palette = ThemePalette::for_app(app);
+        let heading = palette.role(palette.heading, Modifier::BOLD);
+        let mut lines = vec![
+            Line::styled("Destination:", heading),
+            Line::styled(
+                request.destination.display().to_string(),
+                palette.role(palette.syntax_keyword, Modifier::UNDERLINED),
+            ),
+            Line::default(),
+            Line::styled("Exact assignment:", heading),
+        ];
+        lines.extend(source_preview(&request.assignment, "local.conf", app).lines);
+        lines.extend([Line::default(), Line::from("Enter confirms; Esc cancels.")]);
         frame.render_widget(
-            Paragraph::new(format!(
-                "Destination:\n{}\n\nExact assignment:\n{}\n\nEnter confirms; Esc cancels.",
-                request.destination.display(),
-                request.assignment
-            ))
-            .block(dialog_block(
-                app,
-                "Preview configuration edit",
-                DialogTone::Confirmation,
-            ))
-            .wrap(Wrap { trim: false }),
+            Paragraph::new(lines)
+                .block(dialog_block(
+                    app,
+                    "Preview configuration edit",
+                    DialogTone::Confirmation,
+                ))
+                .wrap(Wrap { trim: false }),
             popup,
         );
         return true;
@@ -249,29 +258,62 @@ fn render_project_dialogs(frame: &mut Frame, app: &App, area: Rect) -> bool {
             area.height * 3 / 5,
         );
         clear_popup(frame, app, popup);
-        let field = |name: &str, value: &yoctui_model::ConfigComparisonField| {
-            format!(
-                "{name}: {:?}\n  global: {}\n  {}: {}",
-                value.outcome,
-                value.global.as_deref().unwrap_or("unavailable"),
-                comparison.recipe,
-                value.recipe.as_deref().unwrap_or("unavailable")
-            )
-        };
+        let palette = ThemePalette::for_app(app);
+        let mut lines = crate::config_render::config_field(
+            &palette,
+            "Variable: ",
+            &comparison.variable,
+            palette.role(palette.syntax_name, Modifier::BOLD),
+        );
+        lines.extend(crate::config_render::config_field(
+            &palette,
+            "Global vs recipe ",
+            &comparison.recipe,
+            palette.role(palette.syntax_keyword, Modifier::BOLD),
+        ));
+        for (name, field) in [
+            ("Effective: ", &comparison.effective),
+            ("Unexpanded: ", &comparison.unexpanded),
+        ] {
+            use yoctui_model::ConfigComparisonOutcome;
+            let tone = match field.outcome {
+                ConfigComparisonOutcome::Equal => StatusTone::Success,
+                ConfigComparisonOutcome::Different => StatusTone::Warning,
+                ConfigComparisonOutcome::Unavailable => StatusTone::Muted,
+            };
+            lines.push(Line::default());
+            lines.extend(crate::config_render::config_field(
+                &palette,
+                name,
+                &format!("{:?}", field.outcome),
+                status_tone_style(&palette, tone),
+            ));
+            let recipe_label = format!("  {}: ", comparison.recipe);
+            for (label, value) in [
+                ("  global: ", field.global.as_deref()),
+                (recipe_label.as_str(), field.recipe.as_deref()),
+            ] {
+                let style = value.map_or_else(
+                    || palette.role(palette.muted, Modifier::DIM),
+                    |_| palette.role(palette.syntax_value, Modifier::empty()),
+                );
+                lines.extend(crate::config_render::config_field(
+                    &palette,
+                    label,
+                    value.unwrap_or("unavailable"),
+                    style,
+                ));
+            }
+        }
+        lines.extend([Line::default(), Line::from("Enter or Esc closes.")]);
         frame.render_widget(
-            Paragraph::new(format!(
-                "Variable: {}\nGlobal vs recipe {}\n\n{}\n\n{}\n\nEnter or Esc closes.",
-                comparison.variable,
-                comparison.recipe,
-                field("Effective", &comparison.effective),
-                field("Unexpanded", &comparison.unexpanded),
-            ))
-            .block(dialog_block(
-                app,
-                "Configuration comparison",
-                DialogTone::Result,
-            ))
-            .wrap(Wrap { trim: false }),
+            Paragraph::new(lines)
+                .block(dialog_block(
+                    app,
+                    "Configuration comparison",
+                    DialogTone::Result,
+                ))
+                .wrap(Wrap { trim: false }),
             popup,
         );
         return true;

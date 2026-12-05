@@ -21,8 +21,11 @@ pub(crate) fn task_inspector_primary(inspector: &TaskInspectorRef<'_>) -> String
             version.unwrap_or("unavailable"),
             revision.unwrap_or("unavailable"),
             task_state_label(*state),
-            task.progress
-                .map_or_else(|| "unknown".into(), |value| format!("{value}%")),
+            match (task.progress, state) {
+                (Some(value), _) => format!("{value}%"),
+                (None, TaskState::Active) => "No % reported by BitBake".into(),
+                (None, _) => "unavailable".into(),
+            },
         ),
     }
 }

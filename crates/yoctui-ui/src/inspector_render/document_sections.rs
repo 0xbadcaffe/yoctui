@@ -37,7 +37,7 @@ pub(crate) fn push_inspector_section(
 }
 
 pub(crate) struct InspectorDocumentSections<'a> {
-    pub(crate) primary: &'a str,
+    pub(crate) primary: Text<'static>,
     pub(crate) secondary: Option<&'a str>,
     pub(crate) related_paths: &'a [String],
     pub(crate) recent_output: Option<&'a str>,
@@ -50,8 +50,12 @@ pub(crate) fn inspector_document(
     sections: InspectorDocumentSections<'_>,
     width: u16,
 ) -> Text<'static> {
-    let mut lines = Vec::new();
-    push_inspector_section(&mut lines, app, "PRIMARY FACTS", sections.primary);
+    let palette = ThemePalette::for_app(app);
+    let mut lines = vec![Line::styled(
+        "▾ PRIMARY FACTS",
+        palette.role(palette.heading, Modifier::BOLD),
+    )];
+    lines.extend(sections.primary.lines);
     if let Some(secondary) = sections.secondary {
         push_inspector_section(&mut lines, app, "SECONDARY FACTS", secondary);
     }

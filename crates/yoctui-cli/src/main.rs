@@ -360,6 +360,7 @@ mod daemon_server;
 use daemon_server::*;
 mod daemon_publish_build;
 use daemon_publish_build::*;
+mod daemon_publish_job;
 mod daemon_publish_pty;
 use daemon_publish_pty::*;
 mod daemon_publish_raw;

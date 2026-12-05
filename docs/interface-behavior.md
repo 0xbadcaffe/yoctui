@@ -5,9 +5,14 @@ this guide defines shared behavior.
 
 ## Layout and focus
 
-Header shows identity/status/telemetry; Navigator chooses destinations; the main
-pane shows content; Footer shows a short set of controls for the current input owner. The header prioritizes
-project, machine, target and daemon connection. Open Help for full workspace
+The first header row shows project, machine, daemon connection, and local time.
+The next row pairs BitBake activity with resource meters. The last row groups
+the build target with task count, elapsed time, and workers, and shows the
+workspace path when there is room.
+The Navigator highlights the open workspace and shows the keyboard selection
+when it has focus. The footer shows shortcuts for the current input owner. On
+wide terminals the Dashboard puts build history beside quick actions and cache
+status. Narrow terminals use a pane switcher. Open Help for full workspace
 identity and Git status. Terminal consoles label writer and read-only states,
 and Ctrl+B exposes terminal prefix commands. Inspector defaults off: Alt+i toggles
 this session; Preferences saves startup visibility. Hidden panes cannot take focus.
@@ -45,6 +50,9 @@ high-contrast, accessible-chart, and reduced-motion modes retain facts/actions.
 ## Builds, forms, and editors
 
 Progress uses aggregates and observed timing; unknown totals/durations stay absent.
+The Tasks table uses BitBake's reported percentages for individual tasks. When a
+running task reports no percentage, the Progress column shows elapsed time if
+the Time column is hidden, or indicates that no percentage was reported.
 Build success cannot turn Lost tasks into successes. Log navigation pauses follow;
 loss/truncation is independent of outcome. Dialogs trap input; confirmation
 revalidates authority. Editors provide modes/search/undo/diff/conflict-checked saves;
@@ -76,9 +84,10 @@ recursively watched. A workspace change discards stale watcher setup.
 ## Rendering and validation
 
 Input and resize are independent of dirty-frame cadence. The persistent
-header shows local CPU and RAM utilization and live network RX and TX rates to the
-right of the BitBake status. When a long status and the readings cannot fit together,
-the meters use the bottom of the header. Network bars share a scale based on the
+header shows CPU and RAM utilization, build filesystem usage, and live network
+RX and TX rates to the right of the BitBake status. The readings take precedence
+over their bars on narrow terminals. When a long status and the readings cannot fit together, the
+meters use the bottom of the header. Network bars share a scale based on the
 peak among the last 60 valid samples in each direction. Missing readings appear
 as `n/a`. Tests cover 80x24, larger/below-minimum sizes,
 resize, themes, and ownership. [Six production scenes](design/README.md#ui-regression-scenes)

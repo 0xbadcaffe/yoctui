@@ -33,7 +33,14 @@ pub(crate) fn toml_popup_editor(
     let popup = dialog_popup_rect(area, 110, area.height.saturating_sub(4).min(34));
     clear_popup(frame, app, popup);
     let mode = textarea_mode_label(editor.mode());
-    let content = popup_editor_text(editor);
+    let palette = ThemePalette::for_app(app);
+    let content = popup_editor_document(
+        editor,
+        |line| crate::source_render::toml_source_line(line, &palette),
+        palette.title_strip().fg(palette.muted),
+        palette.selected().add_modifier(Modifier::BOLD),
+        palette.role(palette.error, Modifier::BOLD),
+    );
     let block = dialog_block(app, format!("{title} — {mode}"), DialogTone::Standard);
     let inner = block.inner(popup);
     frame.render_widget(block, popup);
@@ -93,59 +100,88 @@ pub(crate) fn toml_popup_editor(
 }
 
 pub(crate) fn popup_editor_text(editor: &yoctui_model::PopupEditor) -> String {
-    let mut raw = String::with_capacity(editor.text.len() + 7);
-    let selection = editor.selection;
-    for (index, character) in editor.text.char_indices() {
-        let empty_selection = selection.is_some_and(|(start, end)| start == index && end == index);
-        if selection.is_some_and(|(start, _)| start == index) {
-            raw.push('⟦');
+    popup_editor_document(
+        editor,
+        |line| Line::from(line.to_owned()),
+        Style::default(),
+        Style::default(),
+        Style::default(),
+    )
+    .to_string()
+}
+
+fn popup_editor_document(
+    editor: &yoctui_model::PopupEditor,
+    highlight: impl Fn(&str) -> Line<'static>,
+    gutter_style: Style,
+    marker_style: Style,
+    validation_style: Style,
+) -> Text<'static> {
+    let mut markers = Vec::with_capacity(3);
+    if let Some((start, end)) = editor.selection {
+        if start < end {
+            markers.push((end, "⟧"));
         }
-        if editor.cursor == index {
-            raw.push('▏');
-        }
-        if empty_selection {
-            raw.push('⟧');
-        }
-        raw.push(character);
-        let next = index + character.len_utf8();
-        if selection.is_some_and(|(start, end)| start < end && end == next) {
-            raw.push('⟧');
-        }
+        markers.push((start, "⟦"));
     }
-    let empty_selection_at_end = selection
-        .is_some_and(|(start, end)| start == editor.text.len() && end == editor.text.len());
-    if selection.is_some_and(|(start, _)| start == editor.text.len()) {
-        raw.push('⟦');
-    }
-    if editor.cursor == editor.text.len() {
-        raw.push('▏');
-    }
-    if empty_selection_at_end
-        || selection.is_some_and(|(start, end)| start < end && end == editor.text.len())
+    markers.push((editor.cursor, "▏"));
+    if let Some((start, end)) = editor.selection
+        && start == end
     {
-        raw.push('⟧');
+        markers.push((end, "⟧"));
     }
-    let line_count = editor.line_count();
-    let number_width = line_count.to_string().len();
-    raw.split('\n')
-        .enumerate()
-        .map(|(line, text)| {
-            let diagnostic = editor.validation().iter().any(|span| {
-                editor.text[..span.start]
-                    .bytes()
-                    .filter(|byte| *byte == b'\n')
-                    .count()
-                    == line
-            });
-            format!(
-                "{:>number_width$} │ {}{}",
-                line + 1,
-                text,
-                if diagnostic { "  [validation]" } else { "" }
-            )
-        })
-        .collect::<Vec<_>>()
-        .join("\n")
+    markers.retain(|(offset, _)| editor.text.is_char_boundary(*offset));
+    markers.sort_by_key(|(offset, _)| *offset);
+
+    let number_width = editor.line_count().to_string().len();
+    let mut markers = markers.into_iter().peekable();
+    let mut offset = 0;
+    let lines = editor.text.split('\n').enumerate().map(|(row, source)| {
+        let number = row + 1;
+        let mut line = Line::from(Span::styled(
+            format!("{number:>number_width$} │ "),
+            gutter_style,
+        ));
+        let line_end = offset + source.len();
+        // Insert decorations after highlighting the raw bytes so a cursor near a quote or
+        // escape cannot change which part of the line is a string or comment.
+        for span in highlight(source).spans {
+            let end = offset + span.content.len();
+            let mut start = 0;
+            while let Some((position, marker)) = markers.next_if(|(position, _)| *position < end) {
+                let split = position - offset;
+                if start < split {
+                    line.spans.push(Span::styled(
+                        span.content[start..split].to_owned(),
+                        span.style,
+                    ));
+                }
+                line.spans.push(Span::styled(marker, marker_style));
+                start = split;
+            }
+            if start < span.content.len() {
+                line.spans
+                    .push(Span::styled(span.content[start..].to_owned(), span.style));
+            }
+            offset = end;
+        }
+        while let Some((_, marker)) = markers.next_if(|(position, _)| *position == line_end) {
+            line.spans.push(Span::styled(marker, marker_style));
+        }
+        if editor.validation().iter().any(|span| {
+            editor.text[..span.start]
+                .bytes()
+                .filter(|byte| *byte == b'\n')
+                .count()
+                == row
+        }) {
+            line.spans
+                .push(Span::styled("  [validation]", validation_style));
+        }
+        offset = line_end + 1;
+        line
+    });
+    Text::from(lines.collect::<Vec<_>>())
 }
 
 pub(crate) fn textarea_mode_label(mode: yoctui_model::TextAreaMode) -> &'static str {

@@ -14,10 +14,8 @@ pub(super) fn fit_header_spans(spans: Vec<Span<'static>>, width: u16) -> Vec<Spa
             remaining -= span_width;
             fitted.push(span);
         } else {
-            let text = bounded_cell_text(
-                &format!("{}…", span.content),
-                remaining.saturating_add(1),
-            );
+            let text =
+                bounded_cell_text(&format!("{}…", span.content), remaining.saturating_add(1));
             fitted.push(Span::styled(text, span.style));
             return fitted;
         }
@@ -28,9 +26,11 @@ pub(super) fn fit_header_spans(spans: Vec<Span<'static>>, width: u16) -> Vec<Spa
 
 // Share available cells across the identity values, returning unused short-field
 // space to longer fields. The separators and labels are budgeted separately.
-pub(super) fn header_value_widths(fields: &[(&str, &str, String); 3], budget: usize) -> [u16; 3] {
-    let requested = fields.each_ref().map(|(_, _, value)| Line::from(value.as_str()).width());
-    let mut widths = [0; 3];
+pub(super) fn header_value_widths(fields: &[(&str, String); 2], budget: usize) -> [u16; 2] {
+    let requested = fields
+        .each_ref()
+        .map(|(_, value)| Line::from(value.as_str()).width());
+    let mut widths = [0; 2];
     let mut remaining = budget;
     while remaining > 0 {
         let before = remaining;

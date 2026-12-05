@@ -1,5 +1,7 @@
 //! Daemon publish qa.
 use super::*;
+#[cfg(unix)]
+use crate::daemon_publish_job::{job_event, job_output_event};
 
 #[cfg(unix)]
 pub(crate) fn publish_daemon_qa_event(
@@ -7,9 +9,7 @@ pub(crate) fn publish_daemon_qa_event(
     event: daemon_qa::DaemonQaEvent,
 ) -> Result<()> {
     use daemon_qa::DaemonQaEvent;
-    use yoctui_protocol::daemon::{
-        DaemonEvent, JobKind, JobSummary, LifecycleState, LogRecord, LogSeverity,
-    };
+    use yoctui_protocol::daemon::{JobKind, LifecycleState};
     let job_id = match &event {
         DaemonQaEvent::Started { job_id, .. }
         | DaemonQaEvent::Output { job_id, .. }
@@ -25,75 +25,33 @@ pub(crate) fn publish_daemon_qa_event(
         .find(|job| job.id == job_id)
         .map(|job| job.label.clone())
         .unwrap_or_else(|| "QA layer check".into());
+    let job_changed =
+        |label, lifecycle, exit_code| job_event(job_id, JobKind::Qa, label, lifecycle, exit_code);
     let mapped = match event {
-        DaemonQaEvent::Started { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonQaEvent::Started { .. } => job_changed(label, LifecycleState::Running, None),
         DaemonQaEvent::Output {
             stream,
             line,
             truncated,
             ..
-        } => DaemonEvent::Log(LogRecord {
-            source: format!("qa:{stream:?}"),
-            severity: if matches!(stream, yoctui_model::QaOutputStream::Stderr) {
-                LogSeverity::Warning
-            } else {
-                LogSeverity::Info
-            },
-            message: if truncated {
-                format!("{line} [truncated]")
-            } else {
-                line
-            },
-            unix_ms: unix_ms(),
-            recipe: None,
-            task: None,
-            path: None,
-            build: None,
-        }),
-        DaemonQaEvent::Completed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label,
-            lifecycle: LifecycleState::Exited,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonQaEvent::Failed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label,
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonQaEvent::Cancelled { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label,
-            lifecycle: LifecycleState::Cancelled,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
-        DaemonQaEvent::Lost { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Lost,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        } => job_output_event(
+            format!("qa:{stream:?}"),
+            matches!(stream, yoctui_model::QaOutputStream::Stderr),
+            line,
+            truncated,
+        ),
+        DaemonQaEvent::Completed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Exited, exit_code)
+        }
+        DaemonQaEvent::Failed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Failed, exit_code)
+        }
+        DaemonQaEvent::Cancelled { exit_code, .. } => {
+            job_changed(label, LifecycleState::Cancelled, exit_code)
+        }
+        DaemonQaEvent::Lost { message, .. } => {
+            job_changed(format!("{label}: {message}"), LifecycleState::Lost, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())
@@ -105,7 +63,7 @@ pub(crate) fn publish_daemon_qa_report_event(
     event: daemon_qa::DaemonQaReportEvent,
 ) -> Result<()> {
     use daemon_qa::DaemonQaReportEvent;
-    use yoctui_protocol::daemon::{DaemonEvent, JobKind, JobSummary, LifecycleState};
+    use yoctui_protocol::daemon::{DaemonEvent, JobKind, LifecycleState};
     let (job_id, generation) = match &event {
         DaemonQaReportEvent::Started { job_id, generation }
         | DaemonQaReportEvent::Completed {
@@ -123,16 +81,10 @@ pub(crate) fn publish_daemon_qa_report_event(
         .find(|job| job.id == job_id)
         .map(|job| job.label.clone())
         .unwrap_or_else(|| format!("QA report scan {generation}"));
+    let job_changed =
+        |label, lifecycle, exit_code| job_event(job_id, JobKind::Qa, label, lifecycle, exit_code);
     let mapped = match event {
-        DaemonQaReportEvent::Started { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonQaReportEvent::Started { .. } => job_changed(label, LifecycleState::Running, None),
         DaemonQaReportEvent::Completed {
             reports,
             limitations,
@@ -147,34 +99,16 @@ pub(crate) fn publish_daemon_qa_report_event(
                     limitations,
                 },
             ))?;
-            DaemonEvent::JobChanged(JobSummary {
-                id: job_id,
-                kind: JobKind::Qa,
-                label,
-                lifecycle: LifecycleState::Exited,
-                progress_current: None,
-                progress_total: None,
-                exit_code: Some(0),
-            })
+            job_changed(label, LifecycleState::Exited, Some(0))
         }
-        DaemonQaReportEvent::Failed { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
-            exit_code: Some(1),
-        }),
-        DaemonQaReportEvent::Cancelled { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Qa,
-            label,
-            lifecycle: LifecycleState::Cancelled,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonQaReportEvent::Failed { message, .. } => job_changed(
+            format!("{label}: {message}"),
+            LifecycleState::Failed,
+            Some(1),
+        ),
+        DaemonQaReportEvent::Cancelled { .. } => {
+            job_changed(label, LifecycleState::Cancelled, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())

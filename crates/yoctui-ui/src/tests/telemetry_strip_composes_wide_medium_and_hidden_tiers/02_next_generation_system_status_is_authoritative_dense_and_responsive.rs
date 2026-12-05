@@ -179,7 +179,7 @@ fn next_generation_health_indicators_cover_backend_disk_compat_logs_and_workspac
     }
 
     let render_header = |app: &App| {
-        let mut terminal = Terminal::new(TestBackend::new(180, 2)).unwrap();
+        let mut terminal = Terminal::new(TestBackend::new(180, 5)).unwrap();
         terminal
             .draw(|frame| workbench_header(frame, app, frame.area(), literal_now()))
             .unwrap();

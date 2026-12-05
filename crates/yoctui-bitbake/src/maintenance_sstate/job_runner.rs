@@ -121,14 +121,16 @@ impl MaintenanceSstateJobRunner {
             ));
         };
         let (sender, receiver) = tokio::sync::mpsc::channel(SSTATE_EVENT_CHANNEL_CAPACITY);
-        tokio::spawn(read_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stdout,
             MaintenanceOutputStream::Stdout,
+            MAX_MAINTENANCE_TEXT_BYTES,
             sender.clone(),
         ));
-        tokio::spawn(read_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stderr,
             MaintenanceOutputStream::Stderr,
+            MAX_MAINTENANCE_TEXT_BYTES,
             sender.clone(),
         ));
         drop(sender);

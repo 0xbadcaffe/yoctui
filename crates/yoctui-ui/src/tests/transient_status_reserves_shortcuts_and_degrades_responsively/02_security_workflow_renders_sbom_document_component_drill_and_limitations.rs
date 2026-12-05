@@ -187,14 +187,8 @@ fn semantic_theme_exposes_complete_role_catalog_for_every_theme() {
         let palette = ThemePalette::for_app(&app);
         let mut terminal = Terminal::new(TestBackend::new(100, 25)).unwrap();
         terminal.draw(|frame| render(frame, &app)).unwrap();
-        assert!(
-            terminal
-                .backend()
-                .buffer()
-                .content
-                .iter()
-                .any(|cell| cell.bg == palette.background)
-        );
+        let buffer = terminal.backend().buffer();
+        assert_eq!(Some(buffer[(0, 1)].bg), palette.surface().bg);
         if theme == Theme::Monochrome {
             assert!(palette.attribute_only);
             assert!(palette.focus().add_modifier.contains(Modifier::BOLD));

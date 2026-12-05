@@ -119,3 +119,37 @@ fn header_span_fitting_marks_exact_boundary_and_preserves_wide_cell_budget() {
         assert_eq!(line.spans.last().unwrap().style, style);
     }
 }
+
+#[test]
+fn header_keeps_target_and_counts_together_below_status_at_supported_widths() {
+    let mut app = App::new(32, 8192);
+    app.workspace.source_dir = Some("/work/yocto".into());
+    app.build.target = Some("core-image-minimal".into());
+    app.build.completed = 1173;
+    app.build.total = Some(4375);
+    app.daemon.status = yoctui_model::ClientReplicaStatus::Current;
+    app.daemon.bitbake = yoctui_model::ClientDaemonLifecycle::Connecting;
+    for width in [80, 100, 160] {
+        let buffer = header_buffer(&app, width);
+        let line = |y| {
+            (0..width)
+                .map(|x| buffer[(x, y)].symbol())
+                .collect::<String>()
+        };
+        let identity = line(1);
+        let live_status = line(2);
+        let build = line(3);
+        assert!(identity.contains("Connected/Local"), "{identity}");
+        assert!(!identity.contains("core-image-minimal"), "{identity}");
+        assert!(
+            live_status.contains("BitBake connecting") && live_status.contains("CPU"),
+            "{live_status}"
+        );
+        assert!(build.contains("Target: core-image-minimal"), "{build}");
+        assert!(build.contains("Tasks: 1173/4375"), "{build}");
+        assert!(build.contains("Workers:"), "{build}");
+        if width >= 160 {
+            assert!(build.contains("Workspace: /work/yocto"), "{build}");
+        }
+    }
+}

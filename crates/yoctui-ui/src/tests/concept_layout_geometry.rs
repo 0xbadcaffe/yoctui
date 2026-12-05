@@ -11,7 +11,7 @@ fn dashboard_concept_has_distinct_regions_and_resizes_without_mutation() {
         let buffer = terminal.backend().buffer();
         let [nav, work, _] = yoctui_app::workbench_pane_widths(&app, width, height);
         for x in [0, nav, nav + work] {
-            assert_eq!(buffer[(x, 5)].symbol(), "┌");
+            assert_eq!(buffer[(x, 5)].symbol(), "╭");
         }
         let region_text = |x: u16, y: u16, w: u16, h: u16| {
             (y..y + h)
@@ -19,13 +19,19 @@ fn dashboard_concept_has_distinct_regions_and_resizes_without_mutation() {
                 .collect::<String>()
         };
         assert!(region_text(nav, 5, work, 9).contains("Build Overview"));
-        assert!(region_text(nav, 14, work, height - 35).contains("Recent Builds"));
-        assert!(region_text(nav, height - 15, work, 5).contains("Build cache"));
-        let meters = region_text(width - 79, 2, 78, 1);
-        for metric in ["CPU 18%", "RAM 42%", "RX", "TX", "⣿", "⠂"] {
+        let rail = (work / 3).clamp(34, 54);
+        assert!(region_text(nav, 14, work - rail, 1).contains("Recent Builds"));
+        assert!(region_text(nav + work - rail, 14, rail, 1).contains("Quick Actions"));
+        assert!(region_text(nav + work - rail, 25, rail, 1).contains("Build cache"));
+        let meters = region_text(
+            width - RESOURCE_METERS_MAX_WIDTH - 1,
+            2,
+            RESOURCE_METERS_MAX_WIDTH,
+            1,
+        );
+        for metric in ["CPU 18%", "RAM 42%", "DISK 63%", "RX", "TX", "⣿", "⠂"] {
             assert!(meters.contains(metric), "{meters}");
         }
-        assert!(region_text(nav, height - 10, work, 7).contains("Quick Actions"));
         assert!(
             region_text(nav + work, 5, width - nav - work, height - 8)
                 .contains("Project Inspector")

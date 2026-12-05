@@ -9,7 +9,6 @@ use std::{
 
 use thiserror::Error;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, BufReader},
     process::{Child, Command},
     time::Instant,
 };
@@ -17,8 +16,6 @@ use yoctui_model::{
     MAX_SECURITY_PATHS, MAX_SECURITY_TEXT_BYTES, SecurityOperation, SecurityOperationPreview,
     SecurityOutputStream, SecuritySessionId,
 };
-
-use crate::output_text;
 
 const MAX_SECURITY_MAPPER_ARGUMENTS: usize = 64;
 const MAX_SECURITY_MAPPER_LINE_BYTES: usize = MAX_SECURITY_TEXT_BYTES;

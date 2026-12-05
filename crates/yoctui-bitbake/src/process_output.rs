@@ -8,6 +8,83 @@ pub(crate) const MAX_DEPENDENCY_NODES: usize = 2_000;
 pub(crate) const MAX_DEPENDENCY_EDGES: usize = 4_000;
 pub(crate) const DEPENDENCY_GRAPH_TIMEOUT: Duration = Duration::from_secs(120);
 
+#[derive(Debug)]
+pub(crate) enum ProcessPipeEvent<S> {
+    Output {
+        stream: S,
+        line: String,
+        truncated: bool,
+    },
+    Failed {
+        stream: S,
+        message: String,
+    },
+}
+
+/// Retain the start of each line and drain its remainder before reading the next one.
+pub(crate) async fn read_process_pipe<R, S>(
+    stream: R,
+    kind: S,
+    limit: usize,
+    sender: tokio::sync::mpsc::Sender<ProcessPipeEvent<S>>,
+) where
+    R: AsyncRead + Unpin,
+    S: Copy,
+{
+    let mut reader = BufReader::new(stream);
+    let mut bytes = Vec::new();
+    let mut truncated = false;
+    loop {
+        let buffer = match reader.fill_buf().await {
+            Ok(buffer) => buffer,
+            Err(error) => {
+                let _ = sender
+                    .send(ProcessPipeEvent::Failed {
+                        stream: kind,
+                        message: error.to_string(),
+                    })
+                    .await;
+                return;
+            }
+        };
+        if buffer.is_empty() {
+            if !bytes.is_empty() || truncated {
+                let _ = sender
+                    .send(ProcessPipeEvent::Output {
+                        stream: kind,
+                        line: output_text(&bytes),
+                        truncated,
+                    })
+                    .await;
+            }
+            return;
+        }
+        let newline = buffer.iter().position(|byte| *byte == b'\n');
+        let take = newline.unwrap_or(buffer.len());
+        if !truncated {
+            let remaining = limit - bytes.len();
+            bytes.extend_from_slice(&buffer[..take.min(remaining)]);
+            truncated = take > remaining;
+        }
+        reader.consume(take + usize::from(newline.is_some()));
+        if newline.is_some() {
+            if sender
+                .send(ProcessPipeEvent::Output {
+                    stream: kind,
+                    line: output_text(&bytes),
+                    truncated,
+                })
+                .await
+                .is_err()
+            {
+                return;
+            }
+            bytes.clear();
+            truncated = false;
+        }
+    }
+}
+
 pub(crate) async fn read_output<R>(stream: R, sender: tokio::sync::mpsc::Sender<LogEntry>)
 where
     R: AsyncRead + Unpin,

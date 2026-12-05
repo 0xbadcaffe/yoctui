@@ -83,6 +83,7 @@ pub fn reduce_raw_mode(
                     query: String::new(),
                     selection: 0,
                 });
+                state.notification = None;
             } else {
                 state.notification = Some("No authoritative recipes are available to choose.".into());
             }
@@ -100,21 +101,42 @@ pub fn reduce_raw_mode(
             {
                 picker.query.push(character);
                 picker.selection = 0;
+                state.notification = None;
+            }
+        }
+        RawModeAction::PasteRecipePickerQuery(text) => {
+            if let Some(picker) = state.recipe_picker.as_mut() {
+                if text.chars().any(char::is_control)
+                    || picker.query.len().saturating_add(text.len()) > MAX_RAW_SEARCH_BYTES
+                {
+                    state.notification = Some(format!(
+                        "Recipe search accepts one line up to {MAX_RAW_SEARCH_BYTES} bytes."
+                    ));
+                } else if !text.is_empty() {
+                    picker.query.push_str(&text);
+                    picker.selection = 0;
+                    state.notification = None;
+                }
             }
         }
         RawModeAction::BackspaceRecipePickerQuery => {
             if let Some(picker) = state.recipe_picker.as_mut() {
                 picker.query.pop();
                 picker.selection = 0;
+                state.notification = None;
             }
         }
         RawModeAction::ClearRecipePickerQuery => {
-            if let Some(picker) = state.recipe_picker.as_mut() { picker.query.clear(); picker.selection = 0; }
+            if let Some(picker) = state.recipe_picker.as_mut() {
+                picker.query.clear();
+                picker.selection = 0;
+                state.notification = None;
+            }
         }
         RawModeAction::ConfirmRecipePicker => {
             let selected = state.recipe_picker.as_ref().and_then(|picker| {
-                picker.filtered().get(picker.selection).map(|recipe| {
-                    (picker.parameter.clone(), RawParameterValue::Recipe((*recipe).into()))
+                picker.selected_recipe().map(|recipe| {
+                    (picker.parameter.clone(), RawParameterValue::Recipe(recipe.into()))
                 })
             });
             if let Some((parameter, value)) = selected {
@@ -139,6 +161,7 @@ pub fn reduce_raw_mode(
             state.preview_scroll = shifted_index(state.preview_scroll, usize::from(u16::MAX), delta);
         }
         RawModeAction::ConfirmPreview
+        | RawModeAction::CopySelectedText
         | RawModeAction::CancelExecution(_)
         | RawModeAction::SetExecutionAttachment { .. } => {}
         RawModeAction::SubmissionFailed { request, message } => {

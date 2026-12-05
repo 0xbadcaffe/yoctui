@@ -119,6 +119,24 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             .compatibility_ui
             .clear_query(app.workspace_compatibility.authority()),
         Action::FinishCompatibilitySearch => app.compatibility_ui.finish_search(),
+        Action::RawMode(RawModeAction::CopySelectedText) => {
+            let state = &mut app.raw_mode;
+            let content = if let Some(picker) = &state.recipe_picker {
+                picker.selected_recipe().map(str::to_owned)
+            } else if state.view == RawModeView::Form {
+                let form = state.form.as_mut()?;
+                let editor = match form.field_order.get(form.field_selection) {
+                    Some(parameter) => &mut form.fields.get_mut(parameter)?.editor,
+                    None => &mut form.additional_arguments.editor,
+                };
+                Some(editor.copy_selection_or_line())
+            } else {
+                None
+            };
+            return content
+                .filter(|content| !content.is_empty())
+                .map(Effect::CopyToClipboard);
+        }
         Action::RawMode(RawModeAction::ConfirmPreview) => {
             app.raw_request_generation = app.raw_request_generation.wrapping_add(1).max(1);
             let nanos = SystemTime::now()

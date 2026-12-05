@@ -211,9 +211,7 @@ pub(crate) fn render_dashboard_compact(
         .terminals
         .first()
         .map_or("none", |terminal| terminal.name.as_str());
-    let block = Block::default()
-        .title("Operational Command Center")
-        .borders(Borders::ALL);
+    let block = pane_block(app, "Operational Command Center", false);
     let inner = block.inner(rows[1]);
     frame.render_widget(block, rows[1]);
     let lines = [
@@ -243,8 +241,17 @@ pub(crate) fn render_dashboard_compact(
 pub(crate) fn dashboard(frame: &mut Frame, app: &App, area: Rect, now: SystemTime) {
     let center = app.command_center_projection_at(now);
     let projection = &center.dashboard;
-    let concept_geometry = area.width >= 64 && area.height >= 34;
-    if concept_geometry {
+    if area.width >= 82 && area.height >= 27 {
+        let rows = Layout::vertical([Constraint::Length(9), Constraint::Min(18)]).split(area);
+        render_dashboard_build(frame, app, projection, rows[0], now);
+        let rail_width = (rows[1].width / 3).clamp(34, 54);
+        let columns =
+            Layout::horizontal([Constraint::Min(1), Constraint::Length(rail_width)]).split(rows[1]);
+        render_dashboard_recent_builds(frame, app, columns[0], now);
+        let rail = Layout::vertical([Constraint::Length(11), Constraint::Min(7)]).split(columns[1]);
+        render_dashboard_quick_actions(frame, app, rail[0]);
+        render_dashboard_cache(frame, app, rail[1]);
+    } else if area.width >= 64 && area.height >= 34 {
         let rows = Layout::vertical([
             Constraint::Length(9),
             Constraint::Min(8),
@@ -256,16 +263,21 @@ pub(crate) fn dashboard(frame: &mut Frame, app: &App, area: Rect, now: SystemTim
         render_dashboard_recent_builds(frame, app, rows[1], now);
         render_dashboard_cache(frame, app, rows[2]);
         render_dashboard_quick_actions(frame, app, rows[3]);
-        return;
+    } else {
+        render_dashboard_compact(frame, app, &center, area, now);
     }
-    render_dashboard_compact(frame, app, &center, area, now);
 }
 
 pub(crate) fn render_dashboard_cache(frame: &mut Frame, app: &App, area: Rect) {
-    let title = if app.is_offline() { "Build cache · last observed" } else { "Build cache" };
+    let title = if app.is_offline() {
+        "Build cache · last observed"
+    } else {
+        "Build cache"
+    };
     frame.render_widget(
         Paragraph::new(app.cache_status_lines().map(Line::from).to_vec())
-            .block(pane_block(app, title, false)),
+            .block(pane_block(app, title, false))
+            .wrap(Wrap { trim: false }),
         area,
     );
 }

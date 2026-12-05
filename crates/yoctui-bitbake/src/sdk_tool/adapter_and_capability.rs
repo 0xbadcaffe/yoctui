@@ -9,7 +9,6 @@ use std::{
 
 use thiserror::Error;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, BufReader},
     process::{Child, Command},
     time::Instant,
 };
@@ -17,8 +16,6 @@ use yoctui_model::{
     SdkArtifactIdentity, SdkNativeMode, SdkNativePreview, SdkNativeRequest, SdkOperation,
     SdkOutputStream, SdkPublishPreview, SdkToolCapability,
 };
-
-use crate::output_text;
 
 const SDK_TOOL_NAMES: [&str; 3] = ["oe-publish-sdk", "oe-find-native-sysroot", "oe-run-native"];
 const MAX_SDK_TOOL_ROOTS: usize = 32;

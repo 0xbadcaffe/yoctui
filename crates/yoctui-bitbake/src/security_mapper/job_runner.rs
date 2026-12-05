@@ -40,79 +40,7 @@ pub enum SecurityMapperRunnerEvent {
     },
 }
 
-#[derive(Debug)]
-enum SecurityMapperPipeEvent {
-    Output {
-        stream: SecurityOutputStream,
-        line: String,
-        truncated: bool,
-    },
-    Failed {
-        stream: SecurityOutputStream,
-        message: String,
-    },
-}
-
-async fn read_mapper_output<R>(
-    stream: R,
-    kind: SecurityOutputStream,
-    sender: tokio::sync::mpsc::Sender<SecurityMapperPipeEvent>,
-) where
-    R: AsyncRead + Unpin,
-{
-    let mut reader = BufReader::new(stream);
-    let mut bytes = Vec::new();
-    let mut truncated = false;
-    loop {
-        let buffer = match reader.fill_buf().await {
-            Ok(buffer) => buffer,
-            Err(error) => {
-                let _ = sender
-                    .send(SecurityMapperPipeEvent::Failed {
-                        stream: kind,
-                        message: error.to_string(),
-                    })
-                    .await;
-                break;
-            }
-        };
-        if buffer.is_empty() {
-            if !bytes.is_empty() || truncated {
-                let _ = sender
-                    .send(SecurityMapperPipeEvent::Output {
-                        stream: kind,
-                        line: output_text(&bytes),
-                        truncated,
-                    })
-                    .await;
-            }
-            break;
-        }
-        let newline = buffer.iter().position(|byte| *byte == b'\n');
-        let take = newline.unwrap_or(buffer.len());
-        if !truncated {
-            let remaining = MAX_SECURITY_MAPPER_LINE_BYTES.saturating_sub(bytes.len());
-            bytes.extend_from_slice(&buffer[..take.min(remaining)]);
-            truncated = take > remaining;
-        }
-        reader.consume(take + usize::from(newline.is_some()));
-        if newline.is_some() {
-            if sender
-                .send(SecurityMapperPipeEvent::Output {
-                    stream: kind,
-                    line: output_text(&bytes),
-                    truncated,
-                })
-                .await
-                .is_err()
-            {
-                break;
-            }
-            bytes.clear();
-            truncated = false;
-        }
-    }
-}
+type SecurityMapperPipeEvent = crate::process_output::ProcessPipeEvent<SecurityOutputStream>;
 
 pub struct SecurityMapperJobRunner {
     id: Option<SecuritySessionId>,
@@ -209,14 +137,16 @@ impl SecurityMapperJobRunner {
             ));
         };
         let (sender, receiver) = tokio::sync::mpsc::channel(SECURITY_MAPPER_EVENT_CHANNEL_CAPACITY);
-        tokio::spawn(read_mapper_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stdout,
             SecurityOutputStream::Stdout,
+            MAX_SECURITY_MAPPER_LINE_BYTES,
             sender.clone(),
         ));
-        tokio::spawn(read_mapper_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stderr,
             SecurityOutputStream::Stderr,
+            MAX_SECURITY_MAPPER_LINE_BYTES,
             sender.clone(),
         ));
         drop(sender);

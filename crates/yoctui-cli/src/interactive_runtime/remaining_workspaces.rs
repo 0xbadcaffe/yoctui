@@ -10,6 +10,10 @@ impl InteractiveRuntime {
             if let Some(action) = raw_mode_input(&runtime.app, input) {
                 let effect =
                     compatibility_workspace_action(&mut runtime.app, Action::RawMode(action));
+                if let Some(Effect::CopyToClipboard(content)) = effect {
+                    copy_to_clipboard(&mut runtime.app, content).await;
+                    return Ok(Some(KeyRouteOutcome::Handled));
+                }
                 if matches!(effect.as_ref(), Some(Effect::PersistSettings)) {
                     let favorites = runtime.app.raw_mode.favorites.clone();
                     if let Err(error) = persist_raw_favorites(

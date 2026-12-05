@@ -205,6 +205,7 @@ pub(crate) fn task_table_cell(
     row: &TaskRowRef<'_>,
     column: TaskTableColumn,
     now: SystemTime,
+    show_elapsed_in_progress: bool,
 ) -> Cell<'static> {
     match (row, column) {
         (TaskRowRef::WaitingSummary(count), TaskTableColumn::Task) => {
@@ -242,7 +243,12 @@ pub(crate) fn task_table_cell(
         (TaskRowRef::Task { task, state }, TaskTableColumn::Progress) => Cell::from(Span::styled(
             match (*state, task.progress) {
                 (TaskState::Active, None) => {
-                    format!("progress unknown {}", task_activity(app, None))
+                    let activity = task_activity(app, None);
+                    if show_elapsed_in_progress && let Some(elapsed) = task.elapsed_at(now) {
+                        format!("{activity} {} elapsed", format_duration(elapsed))
+                    } else {
+                        format!("{activity} No % reported")
+                    }
                 }
                 (_, Some(progress)) => task_progress_bar(app, progress),
                 _ => "--".into(),

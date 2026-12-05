@@ -202,7 +202,7 @@ fn style_invariants_enforce_focus_titles_status_progress_and_disabled_actions() 
             .buffer()
             .content
             .iter()
-            .filter(|cell| cell.symbol() == "┌" && cell.fg == palette.focused_border)
+            .filter(|cell| matches!(cell.symbol(), "╭" | "┌") && cell.fg == palette.focused_border)
             .count()
     };
 
@@ -234,11 +234,11 @@ fn style_invariants_enforce_focus_titles_status_progress_and_disabled_actions() 
     let buffer = terminal.backend().buffer();
     for y in 5..47 {
         for x in 0..160 {
-            if buffer[(x, y)].symbol() != "┌" {
+            if !matches!(buffer[(x, y)].symbol(), "╭" | "┌") {
                 continue;
             }
             let right = (x + 1..160)
-                .find(|right| buffer[(*right, y)].symbol() == "┐")
+                .find(|right| matches!(buffer[(*right, y)].symbol(), "╮" | "┐"))
                 .expect("every body border has a bounded right corner");
             let title = (x + 1..right)
                 .map(|column| buffer[(column, y)].symbol())
@@ -312,7 +312,7 @@ fn style_invariants_enforce_focus_titles_status_progress_and_disabled_actions() 
         "· Queued",
         "▫ Waiting",
         "▶ Running",
-        "progress unknown",
+        "No % reported",
         "42%",
         "✓ Succeeded",
         "100%",
@@ -326,7 +326,11 @@ fn style_invariants_enforce_focus_titles_status_progress_and_disabled_actions() 
         );
     }
     assert_eq!(
-        task_output.matches('%').count(),
+        task_output
+            .as_bytes()
+            .windows(2)
+            .filter(|pair| pair[0].is_ascii_digit() && pair[1] == b'%')
+            .count(),
         3,
         "only authoritative active/completed percentages may render: {task_output}"
     );

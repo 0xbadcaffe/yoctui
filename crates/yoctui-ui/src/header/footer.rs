@@ -8,20 +8,36 @@ pub(crate) fn shortcut_rail<'a>(app: &App, shortcuts: &'a str) -> Line<'a> {
                 palette.role(palette.disabled, Modifier::DIM),
             ));
         }
-        let (key, action) = item.split_once(' ').unwrap_or((item, ""));
-        if key == "…" {
-            spans.push(Span::styled(
-                key,
-                palette.role(palette.muted, Modifier::DIM),
-            ));
-            continue;
-        }
-        spans.push(Span::styled(
-            key,
-            palette.role(palette.warning, Modifier::BOLD),
-        ));
-        if !action.is_empty() {
-            spans.push(Span::raw(format!(" {action}")));
+        for (part_index, part) in item.split(" · ").enumerate() {
+            if part_index > 0 {
+                spans.push(Span::styled(
+                    " · ",
+                    palette.role(palette.muted, Modifier::DIM),
+                ));
+            }
+            if let Some((key, action)) = part.split_once(' ')
+                && (key.len() == 1
+                    || key.starts_with(['<', '['])
+                    || key
+                        .strip_prefix('F')
+                        .is_some_and(|number| number.parse::<u8>().is_ok())
+                    || key.contains(['+', '/', '→'])
+                    || matches!(key, "Enter" | "Esc" | "Tab" | "Space" | "Backspace"))
+            {
+                spans.push(Span::styled(
+                    key,
+                    palette
+                        .title_strip()
+                        .fg(palette.informational)
+                        .add_modifier(Modifier::BOLD),
+                ));
+                spans.push(Span::raw(format!(" {action}")));
+            } else {
+                spans.push(Span::styled(
+                    part,
+                    palette.role(palette.muted, Modifier::DIM),
+                ));
+            }
         }
     }
     Line::from(spans)
@@ -37,7 +53,8 @@ pub(crate) fn workbench_footer(frame: &mut Frame, app: &App, area: Rect, _now: S
         } else {
             Borders::BOTTOM
         })
-        .style(palette.base())
+        .border_type(crate::terminal_workspace::workbench_border_type(app))
+        .style(palette.surface())
         .border_style(Style::default().fg(palette.inactive_border));
     let inner = block.inner(area);
     frame.render_widget(block, area);
@@ -49,8 +66,5 @@ pub(crate) fn workbench_footer(frame: &mut Frame, app: &App, area: Rect, _now: S
     } else {
         "F1 Help | shortcuts hidden".into()
     };
-    frame.render_widget(
-        Paragraph::new(shortcut_rail(app, &shortcuts)).style(palette.base()),
-        inner,
-    );
+    frame.render_widget(Paragraph::new(shortcut_rail(app, &shortcuts)), inner);
 }

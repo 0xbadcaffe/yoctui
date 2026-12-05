@@ -84,14 +84,16 @@ impl DevtoolJobRunner {
             ));
         };
         let (sender, receiver) = tokio::sync::mpsc::channel(1024);
-        tokio::spawn(read_devtool_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stdout,
             DevtoolOutputStream::Stdout,
+            MAX_DEVTOOL_LINE_BYTES,
             sender.clone(),
         ));
-        tokio::spawn(read_devtool_output(
+        tokio::spawn(crate::process_output::read_process_pipe(
             stderr,
             DevtoolOutputStream::Stderr,
+            MAX_DEVTOOL_LINE_BYTES,
             sender.clone(),
         ));
         drop(sender);

@@ -125,16 +125,27 @@ fn raw_recipe_picker_filters_selects_returns_and_keeps_manual_entry() {
         build_directory: "/work/build".into(),
     });
 
-    let open = raw_mode_input(&app, Input::Char('r')).unwrap();
+    let open = raw_mode_input(&app, Input::Char('/')).unwrap();
+    assert_eq!(raw_mode_input(&app, Input::Char('r')), Some(open.clone()));
     let _ = yoctui_model::update(&mut app, yoctui_model::Action::RawMode(open));
     assert_eq!(
         app.raw_mode.recipe_picker.as_ref().unwrap().recipes,
         ["bash", "busybox", "linux-aspeed"]
     );
-    for character in "linux".chars() {
-        let action = raw_mode_input(&app, Input::Char(character)).unwrap();
-        let _ = yoctui_model::update(&mut app, yoctui_model::Action::RawMode(action));
-    }
+    assert_eq!(raw_mode_input(&app, Input::Char('/')), None);
+    let paste = text_paste_actions(
+        &app,
+        "LINUX\r\n".into(),
+        yoctui_model::TextAreaPasteSource::BracketedPaste,
+    )
+    .unwrap()
+    .unwrap();
+    apply_actions(&mut app, paste);
+    let copy = raw_mode_input(&app, Input::CtrlC).unwrap();
+    assert!(matches!(
+        yoctui_model::update(&mut app, yoctui_model::Action::RawMode(copy)),
+        Some(yoctui_model::Effect::CopyToClipboard(recipe)) if recipe == "linux-aspeed"
+    ));
     let choose = raw_mode_input(&app, Input::Enter).unwrap();
     let _ = yoctui_model::update(&mut app, yoctui_model::Action::RawMode(choose));
     assert!(app.raw_mode.recipe_picker.is_none());
@@ -147,6 +158,20 @@ fn raw_recipe_picker_filters_selects_returns_and_keeps_manual_entry() {
         ))
     );
 
+    let paste = text_paste_actions(
+        &app,
+        "-native\n".into(),
+        yoctui_model::TextAreaPasteSource::Clipboard,
+    )
+    .unwrap()
+    .unwrap();
+    apply_actions(&mut app, paste);
+    let copy = raw_mode_input(&app, Input::CtrlC).unwrap();
+    assert!(matches!(
+        yoctui_model::update(&mut app, yoctui_model::Action::RawMode(copy)),
+        Some(yoctui_model::Effect::CopyToClipboard(recipe)) if recipe == "linux-aspeed-native"
+    ));
+
     let edit = raw_mode_input(&app, Input::Char('i')).unwrap();
     let _ = yoctui_model::update(&mut app, yoctui_model::Action::RawMode(edit));
     let typed = raw_mode_input(&app, Input::Char('2')).unwrap();
@@ -155,7 +180,7 @@ fn raw_recipe_picker_filters_selects_returns_and_keeps_manual_entry() {
         app.raw_mode.form.as_ref().unwrap().fields[&parameter]
             .editor
             .text,
-        "linux-aspeed2"
+        "linux-aspeed-native2"
     );
 
     let back = raw_mode_input(&app, Input::BackTab).unwrap();

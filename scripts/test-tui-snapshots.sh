@@ -42,7 +42,7 @@ for width, height, name in ((80, 24, "narrow"), (100, 30, "medium"), (160, 48, "
                 for anchor in ("Tasks: not selected · All", "F1 Help", "F12 Menu"):
                     if anchor not in normalized:
                         raise AssertionError(f"wide reference snapshot missing {anchor!r}")
-                if "D:✓ Connected/Local" not in normalized:
+                if "Daemon: ✓ Connected/Local" not in normalized:
                     raise AssertionError("wide snapshot must be attached to the actual fixture daemon")
             terminal.finish()
         finally:

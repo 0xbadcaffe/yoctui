@@ -1,5 +1,7 @@
 //! Daemon publish maintenance.
 use super::*;
+#[cfg(unix)]
+use crate::daemon_publish_job::{job_event, job_output_event};
 
 #[cfg(unix)]
 pub(crate) fn publish_daemon_maintenance_event(
@@ -7,9 +9,7 @@ pub(crate) fn publish_daemon_maintenance_event(
     event: daemon_maintenance::DaemonMaintenanceEvent,
 ) -> Result<()> {
     use daemon_maintenance::DaemonMaintenanceEvent;
-    use yoctui_protocol::daemon::{
-        DaemonEvent, JobKind, JobSummary, LifecycleState, LogRecord, LogSeverity,
-    };
+    use yoctui_protocol::daemon::{JobKind, LifecycleState};
     let job_id = match &event {
         DaemonMaintenanceEvent::Started { job_id, .. }
         | DaemonMaintenanceEvent::Output { job_id, .. }
@@ -25,79 +25,34 @@ pub(crate) fn publish_daemon_maintenance_event(
         .find(|job| job.id == job_id)
         .map(|job| job.label.clone())
         .unwrap_or_else(|| "Maintenance".into());
+    let job_changed = |label, lifecycle, exit_code| {
+        job_event(job_id, JobKind::Maintenance, label, lifecycle, exit_code)
+    };
     let mapped = match event {
-        DaemonMaintenanceEvent::Started { .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Maintenance,
-            label,
-            lifecycle: LifecycleState::Running,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonMaintenanceEvent::Started { .. } => job_changed(label, LifecycleState::Running, None),
         DaemonMaintenanceEvent::Output {
             stream,
             line,
             truncated,
             ..
-        } => DaemonEvent::Log(LogRecord {
-            source: format!("maintenance:{stream:?}"),
-            severity: if matches!(stream, yoctui_model::MaintenanceOutputStream::Stderr) {
-                LogSeverity::Warning
-            } else {
-                LogSeverity::Info
-            },
-            message: if truncated {
-                format!("{line} [truncated]")
-            } else {
-                line
-            },
-            unix_ms: unix_ms(),
-            recipe: None,
-            task: None,
-            path: None,
-            build: None,
-        }),
+        } => job_output_event(
+            format!("maintenance:{stream:?}"),
+            matches!(stream, yoctui_model::MaintenanceOutputStream::Stderr),
+            line,
+            truncated,
+        ),
         DaemonMaintenanceEvent::Completed { exit_code, .. } => {
-            DaemonEvent::JobChanged(JobSummary {
-                id: job_id,
-                kind: JobKind::Maintenance,
-                label,
-                lifecycle: LifecycleState::Exited,
-                progress_current: None,
-                progress_total: None,
-                exit_code,
-            })
+            job_changed(label, LifecycleState::Exited, exit_code)
         }
-        DaemonMaintenanceEvent::Failed { exit_code, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Maintenance,
-            label,
-            lifecycle: LifecycleState::Failed,
-            progress_current: None,
-            progress_total: None,
-            exit_code,
-        }),
+        DaemonMaintenanceEvent::Failed { exit_code, .. } => {
+            job_changed(label, LifecycleState::Failed, exit_code)
+        }
         DaemonMaintenanceEvent::Cancelled { exit_code, .. } => {
-            DaemonEvent::JobChanged(JobSummary {
-                id: job_id,
-                kind: JobKind::Maintenance,
-                label,
-                lifecycle: LifecycleState::Cancelled,
-                progress_current: None,
-                progress_total: None,
-                exit_code,
-            })
+            job_changed(label, LifecycleState::Cancelled, exit_code)
         }
-        DaemonMaintenanceEvent::Lost { message, .. } => DaemonEvent::JobChanged(JobSummary {
-            id: job_id,
-            kind: JobKind::Maintenance,
-            label: format!("{label}: {message}"),
-            lifecycle: LifecycleState::Lost,
-            progress_current: None,
-            progress_total: None,
-            exit_code: None,
-        }),
+        DaemonMaintenanceEvent::Lost { message, .. } => {
+            job_changed(format!("{label}: {message}"), LifecycleState::Lost, None)
+        }
     };
     journal.publish(mapped)?;
     Ok(())

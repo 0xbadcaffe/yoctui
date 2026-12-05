@@ -149,11 +149,10 @@ pub(crate) fn render_dashboard_recent_builds(
                     Constraint::Percentage(20),
                 ],
             )
-            .header(Row::new([
-                "Saved build · F3 details",
-                "Outcome",
-                "Retained logs",
-            ])),
+            .header(
+                Row::new(["Saved build · F3 details", "Outcome", "Retained logs"])
+                    .style(palette.title_strip().add_modifier(Modifier::BOLD)),
+            ),
             inner,
         );
         return;
@@ -177,7 +176,8 @@ pub(crate) fn render_dashboard_recent_builds(
         .collect::<Vec<_>>();
     if rows.is_empty() {
         frame.render_widget(
-            Paragraph::new("No completed builds or jobs retained. Alt+b opens build options."),
+            Paragraph::new("No completed builds or jobs retained. Alt+b opens build options.")
+                .wrap(Wrap { trim: false }),
             inner,
         );
     } else {
@@ -193,7 +193,7 @@ pub(crate) fn render_dashboard_recent_builds(
             )
             .header(
                 Row::new(["#", "Image / Operation", "Result", "Duration"])
-                    .style(palette.role(palette.table_header, Modifier::BOLD)),
+                    .style(palette.title_strip().add_modifier(Modifier::BOLD)),
             ),
             inner,
         );
@@ -213,12 +213,41 @@ pub(crate) fn render_dashboard_quick_actions(frame: &mut Frame, app: &App, area:
         frame.render_widget(Paragraph::new("[Alt+e] Configure build environment    [F3] Saved build history\n\nStart the daemon from your initialized Yocto shell: yoctui daemon start\nYoctui retries the connection automatically.").wrap(Wrap { trim:true }),inner);
         return;
     }
-    let columns = Layout::horizontal([Constraint::Ratio(1, 3); 3]).split(inner);
     let actions = [
-        ("Alt+b", "Build image", "Start the selected BitBake target"),
-        ("t", "Open terminal", "Use the initialized Yocto shell"),
-        ("Alt+e", "Verify environment", "Check layers and configuration"),
+        ("Alt+b", "Build image", "Run the selected BitBake target"),
+        ("t", "Open terminal", "Open the initialized Yocto shell"),
+        (
+            "Alt+e",
+            "Verify environment",
+            "Check layers and configuration",
+        ),
     ];
+    let action_line = |key, label| {
+        Line::from(vec![
+            Span::styled(
+                format!("[{key}]"),
+                palette.title_strip().fg(palette.informational),
+            ),
+            Span::raw(" "),
+            Span::styled(label, Style::default().add_modifier(Modifier::BOLD)),
+        ])
+    };
+    if area.height >= 11 {
+        let mut lines = Vec::new();
+        for (index, (key, label, detail)) in actions.into_iter().enumerate() {
+            if index > 0 {
+                lines.push(Line::default());
+            }
+            lines.push(action_line(key, label));
+            lines.push(Line::styled(
+                detail,
+                palette.role(palette.muted, Modifier::DIM),
+            ));
+        }
+        frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
+        return;
+    }
+    let columns = Layout::horizontal([Constraint::Ratio(1, 3); 3]).split(inner);
     for (index, ((key, label, detail), column)) in
         actions.into_iter().zip(columns.iter().copied()).enumerate()
     {
@@ -229,17 +258,15 @@ pub(crate) fn render_dashboard_quick_actions(frame: &mut Frame, app: &App, area:
         };
         frame.render_widget(
             Paragraph::new(vec![
-                Line::from(vec![
-                    Span::styled(
-                        format!("[{key}] "),
-                        palette.role(palette.informational, Modifier::BOLD),
-                    ),
-                    Span::styled(label, palette.role(palette.heading, Modifier::BOLD)),
-                ]),
+                action_line(key, label),
                 Line::default(),
                 Line::from(detail),
             ])
-            .block(Block::default().borders(borders))
+            .block(
+                Block::default()
+                    .borders(borders)
+                    .border_style(Style::default().fg(palette.inactive_border)),
+            )
             .wrap(Wrap { trim: false }),
             column,
         );

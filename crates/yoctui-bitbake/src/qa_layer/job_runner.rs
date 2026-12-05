@@ -40,79 +40,7 @@ pub enum QaLayerRunnerEvent {
     },
 }
 
-#[derive(Debug)]
-enum PipeEvent {
-    Output {
-        stream: QaOutputStream,
-        line: String,
-        truncated: bool,
-    },
-    Failed {
-        stream: QaOutputStream,
-        message: String,
-    },
-}
-
-async fn read_output<R>(
-    stream: R,
-    kind: QaOutputStream,
-    sender: tokio::sync::mpsc::Sender<PipeEvent>,
-) where
-    R: AsyncRead + Unpin,
-{
-    let mut reader = BufReader::new(stream);
-    let mut bytes = Vec::new();
-    let mut truncated = false;
-    loop {
-        let buffer = match reader.fill_buf().await {
-            Ok(buffer) => buffer,
-            Err(error) => {
-                let _ = sender
-                    .send(PipeEvent::Failed {
-                        stream: kind,
-                        message: error.to_string(),
-                    })
-                    .await;
-                break;
-            }
-        };
-        if buffer.is_empty() {
-            if !bytes.is_empty() || truncated {
-                let _ = sender
-                    .send(PipeEvent::Output {
-                        stream: kind,
-                        line: output_text(&bytes),
-                        truncated,
-                    })
-                    .await;
-            }
-            break;
-        }
-        let newline = buffer.iter().position(|byte| *byte == b'\n');
-        let take = newline.unwrap_or(buffer.len());
-        if !truncated {
-            let remaining = MAX_QA_TEXT_BYTES.saturating_sub(bytes.len());
-            bytes.extend_from_slice(&buffer[..take.min(remaining)]);
-            truncated = take > remaining;
-        }
-        reader.consume(take + usize::from(newline.is_some()));
-        if newline.is_some() {
-            if sender
-                .send(PipeEvent::Output {
-                    stream: kind,
-                    line: output_text(&bytes),
-                    truncated,
-                })
-                .await
-                .is_err()
-            {
-                break;
-            }
-            bytes.clear();
-            truncated = false;
-        }
-    }
-}
+type PipeEvent = crate::process_output::ProcessPipeEvent<QaOutputStream>;
 
 pub struct QaLayerJobRunner {
     id: Option<QaLayerSessionId>,
@@ -206,8 +134,18 @@ impl QaLayerJobRunner {
             ));
         };
         let (sender, receiver) = tokio::sync::mpsc::channel(QA_LAYER_EVENT_CHANNEL_CAPACITY);
-        tokio::spawn(read_output(stdout, QaOutputStream::Stdout, sender.clone()));
-        tokio::spawn(read_output(stderr, QaOutputStream::Stderr, sender.clone()));
+        tokio::spawn(crate::process_output::read_process_pipe(
+            stdout,
+            QaOutputStream::Stdout,
+            MAX_QA_TEXT_BYTES,
+            sender.clone(),
+        ));
+        tokio::spawn(crate::process_output::read_process_pipe(
+            stderr,
+            QaOutputStream::Stderr,
+            MAX_QA_TEXT_BYTES,
+            sender.clone(),
+        ));
         drop(sender);
         self.id = Some(command.id);
         self.child = Some(child);

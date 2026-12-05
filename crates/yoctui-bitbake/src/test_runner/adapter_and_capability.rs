@@ -9,7 +9,6 @@ use std::{
 
 use thiserror::Error;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, BufReader},
     process::{Child, Command},
     time::Instant,
 };
@@ -17,8 +16,6 @@ use yoctui_model::{
     PtestCapability, TestCapability, TestExecutableCapability, TestFamily, TestOutputStream,
     TestSelftestRequest,
 };
-
-use crate::output_text;
 
 const MAX_TEST_RUNNER_PATH_DIRECTORIES: usize = 256;
 const MAX_TEST_RUNNER_LINE_BYTES: usize = 64 * 1024;

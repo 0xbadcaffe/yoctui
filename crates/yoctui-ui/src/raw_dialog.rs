@@ -129,10 +129,17 @@ pub(crate) fn raw_command_form_dialog(
             } else {
                 "NORMAL"
             };
+            let search_hint = if parameter.kind == yoctui_model::RawParameterKind::Recipe
+                && !field.editor.editing
+            {
+                " · / search recipes"
+            } else {
+                ""
+            };
             lines.push(Line::styled(
                 bounded_cell_text(
                     &format!(
-                        "{marker} {} {} · {} · {} · {mode}",
+                        "{marker} {} {} · {} · {} · {mode}{search_hint}",
                         parameter.label,
                         parameter.placeholder,
                         raw_parameter_kind_label(parameter.kind),
@@ -207,9 +214,9 @@ pub(crate) fn raw_command_form_dialog(
             field.editor.editing
         });
     let hints = if editing {
-        "INSERT · type/backspace edit · ←/→ cursor · Esc Normal\nEnter validates and opens exact preview · Tab/Shift+Tab field"
+        "INSERT · ←/→ cursor · Ctrl+C copy · Ctrl+V paste · Esc Normal\nEnter validates and opens exact preview · Tab/Shift+Tab field"
     } else {
-        "NORMAL · i edit · e replace · ←/→ authoritative selector · Tab/↑/↓ field\nEnter validates and opens exact preview · q/Esc close without execution"
+        "NORMAL · i edit · e replace · ←/→ choose · Ctrl+C copy · Ctrl+V paste\nEnter validates and opens exact preview · Tab field · Esc close"
     };
     frame.render_widget(
         Paragraph::new(if let Some(message) = &app.raw_mode.notification {
@@ -244,12 +251,8 @@ pub(crate) fn raw_recipe_picker_dialog(
     .split(inner);
     frame.render_widget(
         Paragraph::new(format!(
-            "Search: {}\nType to filter · Backspace edits",
-            if picker.query.is_empty() {
-                "<all>"
-            } else {
-                &picker.query
-            }
+            "{}\nType or paste to filter · Ctrl+U clear",
+            bounded_cell_text(&format!("Search recipes: {}", picker.query), rows[0].width)
         )),
         rows[0],
     );
@@ -299,10 +302,13 @@ pub(crate) fn raw_recipe_picker_dialog(
         ))),
         rows[1],
     );
-    frame.render_widget(
-        Paragraph::new("↑/↓ or PgUp/PgDn select · Enter use recipe · Esc keep manual value"),
-        rows[2],
-    );
+    let mut hints = vec![Line::raw(
+        "↑/↓ select · Enter use recipe · Ctrl+C copy · Esc back",
+    )];
+    if let Some(message) = &app.raw_mode.notification {
+        hints.push(Line::raw(bounded_cell_text(message, rows[2].width)));
+    }
+    frame.render_widget(Paragraph::new(hints), rows[2]);
 }
 
 pub fn render_raw_execution_preview(

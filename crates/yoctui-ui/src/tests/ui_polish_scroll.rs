@@ -108,11 +108,11 @@ fn tree_cells(buffer: &Buffer) -> (u16, u16, u16, String) {
                     .split(|c: char| !c.is_ascii_digit() && c != '-' && c != '/')
                     .next()
                 && range.contains('/')
-                && before.ends_with('┌')
+                && before.trim_end().ends_with(['┌', '╭'])
             {
-                let left = before.chars().count() as u16;
+                let left = before.trim_end().chars().count() as u16;
                 let right = (left..buffer.area.width)
-                    .find(|x| buffer[(*x, y)].symbol() == "┐")
+                    .find(|x| matches!(buffer[(*x, y)].symbol(), "┐" | "╮"))
                     .unwrap();
                 return (left, right, y, range.into());
             }
@@ -139,7 +139,7 @@ fn assert_rendered_range(buffer: &Buffer, left: u16, right: u16, top: u16, range
     let first: usize = first.parse().unwrap();
     let last: usize = last.parse().unwrap();
     let items: Vec<usize> = (top + 1..buffer.area.height)
-        .take_while(|y| buffer[(right, *y)].symbol() != "┘")
+        .take_while(|y| !matches!(buffer[(right, *y)].symbol(), "┘" | "╯"))
         .filter_map(|y| {
             let row: String = (left..right).map(|x| buffer[(x, y)].symbol()).collect();
             row.split_once("entry-")?.1.get(..3)?.parse().ok()

@@ -69,7 +69,7 @@ fn target_design_golden_canonical_states() {
             [
                 "Build Status  : Idle",
                 "build not started · 0%",
-                "Daemon health: ✓ Connected",
+                "Daemon: ✓ Connected",
             ]
             .as_slice(),
         ),
@@ -110,7 +110,7 @@ fn target_design_golden_canonical_states() {
                 env!("CARGO_MANIFEST_DIR"),
                 "/tests/golden/target-daemon-reconnecting-160x50.cells"
             )),
-            ["D:… Syncing", "Daemon synchronizing", "unavailable"].as_slice(),
+            ["Daemon: … Syncing", "Daemon synchronizing", "unavailable"].as_slice(),
         ),
     ];
 
@@ -153,16 +153,16 @@ fn literal_shell_uses_reference_geometry_palette_and_command_rail() {
     let buffer = terminal.backend().buffer();
     let symbol = |x, y| buffer[(x, y)].symbol();
 
-    assert_eq!(symbol(0, 0), "┌");
-    assert_eq!(symbol(159, 0), "┐");
-    assert_eq!(symbol(0, 5), "┌");
-    assert_eq!(symbol(25, 5), "┐");
-    assert_eq!(symbol(26, 5), "┌");
-    assert_eq!(symbol(114, 5), "┐");
-    assert_eq!(symbol(115, 5), "┌");
-    assert_eq!(symbol(159, 5), "┐");
-    assert_eq!(symbol(0, 47), "└");
-    assert_eq!(symbol(159, 47), "┘");
+    assert_eq!(symbol(0, 0), "╭");
+    assert_eq!(symbol(159, 0), "╮");
+    assert_eq!(symbol(0, 5), "╭");
+    assert_eq!(symbol(25, 5), "╮");
+    assert_eq!(symbol(26, 5), "╭");
+    assert_eq!(symbol(114, 5), "╮");
+    assert_eq!(symbol(115, 5), "╭");
+    assert_eq!(symbol(159, 5), "╮");
+    assert_eq!(symbol(0, 47), "╰");
+    assert_eq!(symbol(159, 47), "╯");
 
     let row = |y| {
         (0..LITERAL_WIDTH)
@@ -192,12 +192,12 @@ fn literal_shell_uses_reference_geometry_palette_and_command_rail() {
     }
 
     let palette = ThemePalette::for_app(&app);
-    assert_eq!(palette.background, Color::Rgb(4, 12, 17));
-    assert_eq!(palette.selection_background, Color::Rgb(13, 57, 132));
-    assert_eq!(palette.warning, Color::Rgb(226, 170, 0));
-    assert_eq!(palette.progress, Color::Rgb(139, 211, 0));
-    assert_eq!(palette.informational, Color::Rgb(42, 178, 218));
-    assert_eq!(palette.error, Color::Rgb(244, 67, 54));
+    assert_eq!(palette.background, Color::Rgb(8, 13, 25));
+    assert_eq!(palette.selection_background, Color::Rgb(29, 62, 91));
+    assert_eq!(palette.warning, Color::Rgb(255, 207, 124));
+    assert_eq!(palette.progress, Color::Rgb(106, 235, 178));
+    assert_eq!(palette.informational, Color::Rgb(98, 222, 255));
+    assert_eq!(palette.error, Color::Rgb(255, 117, 145));
 }
 
 #[test]
@@ -262,22 +262,22 @@ fn literal_cockpit_uses_reference_tiers_and_typed_history() {
     let [table, log, history] = yoctui_app::task_workspace_panel_heights(40);
     assert!(row(5 + table).contains("Log Viewer"));
     assert!(row(5 + table + log).contains("Job History"));
-    assert_eq!(buffer[(26, 5 + table + log + history - 1)].symbol(), "└");
+    assert_eq!(buffer[(26, 5 + table + log + history - 1)].symbol(), "╰");
     let meters = row(2);
     for metric in ["CPU", "RAM", "RX", "TX"] {
         assert!(meters.contains(metric), "{meters}");
     }
 
     assert!(row(5).contains("Inspector: Task"), "{}", row(5));
-    assert_eq!(buffer[(115, 14)].symbol(), "└");
+    assert_eq!(buffer[(115, 14)].symbol(), "╰");
     assert!(row(15).contains("Secondary facts"), "{}", row(15));
-    assert_eq!(buffer[(115, 24)].symbol(), "└");
+    assert_eq!(buffer[(115, 24)].symbol(), "╰");
     assert!(row(25).contains("Recent Log (tail)"), "{}", row(25));
-    assert_eq!(buffer[(115, 30)].symbol(), "└");
+    assert_eq!(buffer[(115, 30)].symbol(), "╰");
     assert!(row(31).contains("Actions"), "{}", row(31));
-    assert_eq!(buffer[(115, 38)].symbol(), "└");
+    assert_eq!(buffer[(115, 38)].symbol(), "╰");
     assert!(row(39).contains("System Status"), "{}", row(39));
-    assert_eq!(buffer[(115, 44)].symbol(), "└");
+    assert_eq!(buffer[(115, 44)].symbol(), "╰");
 
     let screen = (0..LITERAL_HEIGHT).map(row).collect::<String>();
     for expected in [

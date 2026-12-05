@@ -5,9 +5,9 @@ use super::*;
 pub(super) fn dialog_styles(app: &App) -> DialogStyles {
     let palette = ThemePalette::for_app(app);
     DialogStyles {
-        base: palette.base(),
+        base: palette.surface(),
         focused_border: palette.focus(),
-        heading: palette.role(palette.heading, Modifier::BOLD),
+        heading: palette.title_strip().add_modifier(Modifier::BOLD),
         selected: palette.selected(),
         disabled: palette.role(palette.disabled, Modifier::DIM),
         validation: palette.role(palette.error, Modifier::BOLD),
@@ -25,7 +25,9 @@ pub(super) fn dialog_block(
     title: impl Into<String>,
     tone: DialogTone,
 ) -> Block<'static> {
-    dialog_shell(app, title, tone).block()
+    dialog_shell(app, title, tone)
+        .block()
+        .border_type(crate::terminal_workspace::workbench_border_type(app))
 }
 
 pub(super) fn clear_popup(frame: &mut Frame, app: &App, area: Rect) {
@@ -33,7 +35,7 @@ pub(super) fn clear_popup(frame: &mut Frame, app: &App, area: Rect) {
     let palette = ThemePalette::for_app(app);
     frame.render_widget(
         Block::default()
-            .style(palette.base())
+            .style(palette.surface())
             .border_style(palette.focus()),
         area,
     );

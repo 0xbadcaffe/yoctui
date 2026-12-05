@@ -134,36 +134,7 @@ fn bounded_line_text(value: &str, width: u16, unicode: bool) -> String {
     output
 }
 
-pub fn render_semantic_gauge(
-    frame: &mut ratatui::Frame,
-    area: Rect,
-    projection: &GaugeProjection,
-    styles: WidgetStyles,
-    options: WidgetRenderOptions,
-) {
-    if area.is_empty() {
-        return;
-    }
-    let label = bounded_line_text(
-        &projection.text(options.unicode, options.reduced_motion),
-        area.width,
-        options.unicode,
-    );
-    let style = styles.state(projection.state, projection.role);
-    if let Some(fraction) = projection.fraction {
-        render_segmented_dot_meter(
-            frame,
-            area,
-            fraction.ratio(),
-            &label,
-            style,
-            styles.muted,
-            options.unicode,
-        );
-    } else {
-        frame.render_widget(Paragraph::new(label).style(style), area);
-    }
-}
+pub use render_semantic_meter as render_semantic_gauge;
 
 pub fn render_semantic_meter(
     frame: &mut ratatui::Frame,

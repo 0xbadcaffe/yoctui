@@ -143,10 +143,9 @@ impl RawArgvEditor {
                 self.editor.select_position(line, column, extend);
                 false
             }
-            PopupEditorCommand::PasteText { text, source } if self.editor.editing => {
+            PopupEditorCommand::PasteText { text, source } => {
                 self.editor.paste_text(&text, source).is_ok()
             }
-            PopupEditorCommand::PasteText { .. } => false,
             PopupEditorCommand::SelectValue => {
                 self.editor.select_range(0, self.editor.text.len());
                 false

@@ -386,6 +386,10 @@ Raw Mode provides a structured command catalog, argument reviews, favorites, and
 In its workspace, `/` filters commands, `Enter` finishes filtering, and another
 `Enter` opens the selected command form. `Tab`/`Shift+Tab` changes fields; review
 the exact arguments before confirming execution. `PgUp`/`PgDn` scroll long reviews.
+With a Recipe field selected in Normal mode, press `/` to open recipe search.
+Type or paste part of a recipe name, then use the arrow keys and `Enter` to select it.
+`Ctrl+C` copies the selected recipe or form text to the desktop clipboard.
+`Ctrl+V` and terminal paste work in the recipe search and in form fields.
 `Esc` steps back through search, review, form, commands, and categories before
 returning focus to the navigator. Leaving running output detaches, not cancels.
 

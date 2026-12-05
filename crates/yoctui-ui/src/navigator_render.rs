@@ -108,6 +108,7 @@ pub(crate) fn navigator(
         },
         Destination {
             name: &'a str,
+            screen: Screen,
             destination: WorkspaceDestination,
             index: usize,
         },
@@ -121,8 +122,9 @@ pub(crate) fn navigator(
         });
         if app.navigator_groups_expanded[group_index] {
             rows.extend(DESTINATIONS[group.start..group.end].iter().enumerate().map(
-                |(offset, (name, _, destination))| NavigatorRow::Destination {
+                |(offset, (name, screen, destination))| NavigatorRow::Destination {
                     name,
+                    screen: *screen,
                     destination: *destination,
                     index: group.start + offset,
                 },
@@ -150,6 +152,8 @@ pub(crate) fn navigator(
     let visible = usize::from(inner.height);
     let start = app.navigator_viewport_start(visible);
     let palette = ThemePalette::for_app(app);
+    let active_destination = yoctui_model::workspace_screen_destination(app.screen);
+    let unicode = app.preferences.symbols == SymbolPreference::Unicode;
     let width = usize::from(inner.width);
     let lines = rows
         .iter()
@@ -162,30 +166,42 @@ pub(crate) fn navigator(
                 Line::from(Span::styled(
                     format!(
                         "{} {name:<width$}",
-                        if expanded { "▾" } else { "▸" },
+                        match (expanded, unicode) {
+                            (true, true) => "▾",
+                            (false, true) => "▸",
+                            (true, false) => "-",
+                            (false, false) => "+",
+                        },
                         width = width.saturating_sub(2)
                     ),
                     if selected {
                         selection_style(app, true, pane_has_focus(app, FocusTarget::Navigator))
                     } else {
-                        palette.role(palette.warning, Modifier::BOLD)
+                        palette
+                            .title_strip()
+                            .fg(palette.secondary_foreground)
+                            .add_modifier(Modifier::BOLD)
                     },
                 ))
             }
             NavigatorRow::Destination {
                 name,
+                screen,
                 destination,
                 index,
             } => {
                 let selected = *index == app.navigator_selection;
+                let active = *screen == app.screen && *destination == active_destination;
                 let availability = compatibility_ui_workspace_destination_action_availability(
                     &app.workspace_compatibility,
                     *destination,
                 );
                 let marker = match availability.state {
-                    WorkspaceAvailabilityState::Available => "▱",
+                    WorkspaceAvailabilityState::Available if unicode => "▱",
+                    WorkspaceAvailabilityState::Available => "+",
                     WorkspaceAvailabilityState::AvailableWithLimitations => "~",
-                    WorkspaceAvailabilityState::Unavailable => "×",
+                    WorkspaceAvailabilityState::Unavailable if unicode => "×",
+                    WorkspaceAvailabilityState::Unavailable => "x",
                     WorkspaceAvailabilityState::Unknown => " ",
                     WorkspaceAvailabilityState::Unsupported => "!",
                 };
@@ -194,14 +210,30 @@ pub(crate) fn navigator(
                 let badge_width = badge.chars().count();
                 let label_width = content_width.saturating_sub(badge_width);
                 let label = name.chars().take(label_width).collect::<String>();
-                Line::from(Span::styled(
-                    format!("  {marker} {label:<label_width$}{badge}"),
-                    if selected {
+                Line::from(vec![
+                    Span::styled(
+                        if active && unicode {
+                            "▌ "
+                        } else if active {
+                            "> "
+                        } else {
+                            "  "
+                        },
+                        palette.focus().add_modifier(Modifier::BOLD),
+                    ),
+                    Span::raw(format!("{marker} {label:<label_width$}{badge}")),
+                ])
+                .style(
+                    if selected && pane_has_focus(app, FocusTarget::Navigator) {
                         selection_style(app, true, pane_has_focus(app, FocusTarget::Navigator))
+                    } else if active {
+                        palette.title_strip().add_modifier(Modifier::BOLD)
+                    } else if selected {
+                        selection_style(app, true, false)
                     } else {
                         compatibility_workspace_state_style(app, availability.state)
                     },
-                ))
+                )
             }
         })
         .collect::<Vec<_>>();

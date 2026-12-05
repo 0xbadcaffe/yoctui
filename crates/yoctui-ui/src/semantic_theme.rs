@@ -49,18 +49,18 @@ impl SemanticTheme {
         }
         match theme {
             Theme::DarkPro => Self::packrat([
-                (4, 12, 17),
-                (8, 18, 24),
-                (41, 55, 63),
-                (13, 57, 132),
-                (218, 222, 224),
-                (155, 166, 172),
-                (83, 96, 104),
-                (42, 178, 218),
-                (139, 211, 0),
-                (226, 170, 0),
-                (244, 67, 54),
-                (176, 126, 214),
+                (8, 13, 25),
+                (15, 22, 39),
+                (47, 61, 86),
+                (29, 62, 91),
+                (227, 237, 251),
+                (161, 179, 207),
+                (107, 129, 160),
+                (98, 222, 255),
+                (106, 235, 178),
+                (255, 207, 124),
+                (255, 117, 145),
+                (191, 157, 255),
             ]),
             Theme::WhiteClassic => Self::packrat([
                 (248, 248, 248),
@@ -278,6 +278,27 @@ impl SemanticTheme {
         Style::default()
             .fg(self.primary_foreground)
             .bg(self.background)
+    }
+
+    /// Raise panels and title strips from the canvas while retaining theme contrast.
+    pub(crate) fn surface(self) -> Style {
+        self.base().bg(self.tinted_background(24))
+    }
+
+    pub(crate) fn title_strip(self) -> Style {
+        self.base().bg(self.tinted_background(10))
+    }
+
+    fn tinted_background(self, weight: u16) -> Color {
+        match (self.background, self.primary_foreground) {
+            (Color::Rgb(br, bg, bb), Color::Rgb(fr, fg, fb)) => {
+                let mix = |base: u8, tint: u8| {
+                    ((u16::from(base) * (weight - 1) + u16::from(tint)) / weight) as u8
+                };
+                Color::Rgb(mix(br, fr), mix(bg, fg), mix(bb, fb))
+            }
+            (background, _) => background,
+        }
     }
 
     pub(crate) fn focus(self) -> Style {

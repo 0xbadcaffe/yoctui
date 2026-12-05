@@ -384,7 +384,7 @@ fn live_tasks_unknown_progress_and_narrow_layout_are_honest_and_safe() {
     );
     app.tasks.insert(task.id.clone(), task);
     let output = rendered_text(&app, 80, 24);
-    assert!(output.contains("progress unknown"), "{output}");
+    assert!(output.contains("elapsed"), "{output}");
     assert!(!output.contains("0%"), "{output}");
     let _ = rendered_text(&app, 50, 16);
 }

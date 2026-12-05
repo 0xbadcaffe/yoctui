@@ -301,10 +301,10 @@ pub(crate) fn render_job_history(frame: &mut Frame, app: &App, area: Rect, now: 
             .header(
                 Row::new(columns.iter().map(|column| column.header())).style({
                     let palette = ThemePalette::for_app(app);
-                    palette.role(palette.table_header, Modifier::BOLD)
+                    palette.title_strip().add_modifier(Modifier::BOLD)
                 }),
             )
-            .block(Block::default().title(title).borders(Borders::ALL)),
+            .block(pane_block(app, &title, false)),
         area,
     );
 }

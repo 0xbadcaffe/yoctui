@@ -48,7 +48,7 @@ fn next_generation_tasks_table_adapts_only_authoritative_columns() {
             .collect::<String>()
     };
     let wide = render_table(120);
-    for expected in ["Worker", "PID", "worker-7", "4242", "progress unknown"] {
+    for expected in ["Worker", "PID", "worker-7", "4242", "No % reported"] {
         assert!(wide.contains(expected), "missing {expected}: {wide}");
     }
     assert!(!wide.contains("CPU"), "{wide}");
@@ -219,12 +219,13 @@ fn next_generation_build_summary_is_determinate_only_with_a_real_total() {
     ] {
         assert!(known.contains(expected), "missing {expected}: {known}");
     }
-    assert_eq!(
-        terminal.backend().buffer()[(1, 1)].symbol(),
-        "█",
-        "determinate progress must have a visible filled bar"
-    );
-    assert_eq!(terminal.backend().buffer()[(98, 1)].symbol(), " ");
+    let line: String = (1..99)
+        .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
+        .collect();
+    let filled = line.matches('━').count();
+    let remaining = line.matches('─').count();
+    assert!(filled > 0 && remaining > 0, "{line}");
+    assert_eq!(filled, (filled + remaining) * 30 / 100, "{line}");
     assert!(!known.contains("Sstate"), "{known}");
 
     app.build.total = None;

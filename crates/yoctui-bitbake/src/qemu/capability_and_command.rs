@@ -9,7 +9,6 @@ use std::{
 
 use thiserror::Error;
 use tokio::{
-    io::{AsyncBufReadExt, AsyncRead, BufReader},
     process::{Child, Command},
 };
 use yoctui_model::{
@@ -17,7 +16,7 @@ use yoctui_model::{
     QemuLaunchRequest,
 };
 
-use crate::{QemuRunnerEvent, QemuRunnerOutputStream, output_text};
+use crate::{QemuRunnerEvent, QemuRunnerOutputStream};
 
 const MAX_QEMU_LINE_BYTES: usize = 64 * 1024;
 const QEMU_EVENT_CHANNEL_CAPACITY: usize = 256;
