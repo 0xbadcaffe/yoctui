@@ -1,6 +1,13 @@
 //! Menu render.
 use super::*;
 
+fn application_menu_palette(app: &App) -> ThemePalette {
+    ThemePalette::for_theme(
+        app.preferences.menu_theme.unwrap_or(app.theme),
+        app.color_enabled,
+    )
+}
+
 pub(crate) fn menu_overlay(frame: &mut Frame, app: &App, area: Rect) {
     let items = app.active_menu_items();
     if app.menu.kind == Some(yoctui_model::MenuKind::Application)
@@ -28,16 +35,32 @@ pub(crate) fn menu_overlay(frame: &mut Frame, app: &App, area: Rect) {
         width,
         height,
     );
-    clear_popup(frame, app, popup);
-    let palette = ThemePalette::for_app(app);
-    let title = match app.menu.kind {
-        Some(yoctui_model::MenuKind::Application) => "Yoctui Application Menu".into(),
+    let (outer, palette) = match app.menu.kind {
+        Some(yoctui_model::MenuKind::Application) => {
+            let palette = application_menu_palette(app);
+            frame.render_widget(Clear, popup);
+            let outer = DialogShell::new(
+                "Yoctui Application Menu",
+                DialogTone::Standard,
+                crate::dialogs::dialog_styles_for_theme(palette),
+            )
+            .block()
+            .border_type(crate::terminal_workspace::workbench_border_type(app));
+            (outer, palette)
+        }
         Some(yoctui_model::MenuKind::Context(destination)) => {
-            format!("{} actions", destination.label())
+            clear_popup(frame, app, popup);
+            (
+                dialog_block(
+                    app,
+                    format!("{} actions", destination.label()),
+                    DialogTone::Standard,
+                ),
+                ThemePalette::for_app(app),
+            )
         }
         None => return,
     };
-    let outer = dialog_block(app, title, DialogTone::Standard);
     let inner = outer.inner(popup);
     frame.render_widget(outer, popup);
     if inner.is_empty() {
@@ -176,14 +199,14 @@ pub(crate) fn application_menu_overlay(
     area: Rect,
     items: &[yoctui_model::MenuItem],
 ) {
-    let palette = ThemePalette::for_app(app);
+    let palette = application_menu_palette(app);
     let Some((left, top, width, height)) =
         yoctui_app::application_menu_bounds(app, area.width, area.height, items.len())
     else {
         return;
     };
     let popup = Rect::new(area.x + left, area.y + top, width, height);
-    clear_popup(frame, app, popup);
+    frame.render_widget(Clear, popup);
     let selected = app.menu.item_selection.min(items.len().saturating_sub(1));
     let item_viewport_height = usize::from(height.saturating_sub(5)).max(1);
     let viewport = yoctui_model::centered_viewport_range(
@@ -201,23 +224,16 @@ pub(crate) fn application_menu_overlay(
             || "Yoctui Application Menu".into(),
             |cue| format!("Yoctui Application Menu · {cue}"),
         );
-    let menu_base = if palette.attribute_only {
-        palette.base().add_modifier(Modifier::BOLD)
-    } else {
-        Style::default()
-            .fg(palette.selection_foreground)
-            .bg(palette.selection_background)
-    };
-    let menu_selected = if palette.attribute_only {
-        Style::default().add_modifier(Modifier::REVERSED | Modifier::BOLD)
-    } else {
-        palette.base().add_modifier(Modifier::BOLD)
-    };
+    let menu_base = palette.surface();
+    let menu_selected = palette.selected().add_modifier(Modifier::BOLD);
     let outer = Block::default()
-        .title(Line::styled(title, menu_base.add_modifier(Modifier::BOLD)))
+        .title(Line::styled(
+            title,
+            palette.focus().add_modifier(Modifier::BOLD),
+        ))
         .borders(Borders::ALL)
         .border_type(BorderType::Double)
-        .border_style(menu_base.add_modifier(Modifier::BOLD))
+        .border_style(palette.focus())
         .style(menu_base);
     let inner = outer.inner(popup);
     frame.render_widget(outer, popup);

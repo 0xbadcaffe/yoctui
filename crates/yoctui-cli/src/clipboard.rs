@@ -1,6 +1,30 @@
-//! Bounded host clipboard reads; never executed for native PTY key input.
+//! Bounded host clipboard commands.
 use super::*;
-use tokio::io::AsyncReadExt;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+pub(crate) async fn write_clipboard_command(
+    program: &str,
+    args: &[&str],
+    content: &str,
+    timeout: Duration,
+) -> Result<()> {
+    let mut child = tokio::process::Command::new(program)
+        .args(args)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .kill_on_drop(true)
+        .spawn()?;
+    let mut stdin = child.stdin.take().context("clipboard stdin unavailable")?;
+    tokio::time::timeout(timeout, async {
+        stdin.write_all(content.as_bytes()).await?;
+        drop(stdin);
+        anyhow::ensure!(child.wait().await?.success(), "clipboard tool failed");
+        Ok(())
+    })
+    .await
+    .context("clipboard write timed out")?
+}
 
 pub(crate) async fn read_clipboard_command(
     program: &str,

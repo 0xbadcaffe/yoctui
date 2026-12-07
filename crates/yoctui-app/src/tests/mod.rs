@@ -216,6 +216,8 @@ pub(crate) fn apply_raw_execution_fixture(
     yoctui_model::reduce_raw_execution(state, event.clone()).unwrap();
     event
 }
+mod clipboard_editors;
+mod clipboard_fields;
 mod clipboard_paste;
 mod compatibility_dynamic_app_converts_installs_updates_and_invalidates_authority;
 mod daemon_recovery_restores_metadata_without_claiming_live_bitbake_or_profile;

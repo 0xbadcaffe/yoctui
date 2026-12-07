@@ -42,3 +42,31 @@ fn clipboard_ctrl_v_decodes_without_changing_native_key_bytes() {
     assert_eq!(input_from_key(key), Some(Input::CtrlV));
     assert_eq!(terminal_key_bytes(key, false).unwrap(), b"\x16");
 }
+
+#[tokio::test]
+async fn clipboard_writer_waits_for_eof_and_bounds_a_stalled_provider() {
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("clipboard");
+    let content = "UTF-8 猫\n\n";
+    crate::clipboard::write_clipboard_command(
+        "/bin/sh",
+        &["-c", "cat > \"$1\"", "clipboard", path.to_str().unwrap()],
+        content,
+        Duration::from_secs(1),
+    )
+    .await
+    .unwrap();
+    assert_eq!(std::fs::read_to_string(path).unwrap(), content);
+    assert!(
+        crate::clipboard::write_clipboard_command(
+            "/bin/sh",
+            &["-c", "exec sleep 10"],
+            content,
+            Duration::from_millis(50)
+        )
+        .await
+        .unwrap_err()
+        .to_string()
+        .contains("timed out")
+    );
+}

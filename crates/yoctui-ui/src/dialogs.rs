@@ -3,7 +3,10 @@
 use super::*;
 
 pub(super) fn dialog_styles(app: &App) -> DialogStyles {
-    let palette = ThemePalette::for_app(app);
+    dialog_styles_for_theme(ThemePalette::for_app(app))
+}
+
+pub(super) fn dialog_styles_for_theme(palette: ThemePalette) -> DialogStyles {
     DialogStyles {
         base: palette.surface(),
         focused_border: palette.focus(),

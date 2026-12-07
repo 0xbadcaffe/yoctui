@@ -63,13 +63,6 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         };
     }
     if let Some(viewer) = state.viewer.as_ref() {
-        if matches!(
-            viewer.preview,
-            Some(yoctui_model::HardwarePreview::Source(_))
-        ) && matches!(input, Input::Enter | Input::Char('e'))
-        {
-            return hardware(HardwareAction::Reload);
-        }
         if viewer.searching {
             return match input {
                 Input::Esc | Input::Enter => hardware(HardwareAction::FinishSearch),
@@ -77,6 +70,13 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
                 Input::Char(character) => hardware(HardwareAction::AppendSearch(character)),
                 _ => None,
             };
+        }
+        if matches!(
+            viewer.preview,
+            Some(yoctui_model::HardwarePreview::Source(_))
+        ) && matches!(input, Input::Enter | Input::Char('e'))
+        {
+            return hardware(HardwareAction::Reload);
         }
         return match input {
             Input::Esc | Input::Backspace => hardware(HardwareAction::CloseViewer),

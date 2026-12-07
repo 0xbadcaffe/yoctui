@@ -85,37 +85,26 @@ pub(crate) async fn open_in_editor(
 }
 
 pub(crate) async fn copy_to_clipboard(app: &mut App, content: String) {
-    let result = tokio::task::spawn_blocking(move || -> Result<&'static str> {
-        let candidates: [(&str, &[&str]); 3] = [
-            ("wl-copy", &[]),
-            ("xclip", &["-selection", "clipboard"]),
-            ("xsel", &["--clipboard", "--input"]),
-        ];
-        for (program, args) in candidates {
-            let Ok(mut child) = ProcessCommand::new(program)
-                .args(args)
-                .stdin(Stdio::piped())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null())
-                .spawn()
-            else {
-                continue;
-            };
-            if let Some(stdin) = child.stdin.as_mut() {
-                stdin.write_all(content.as_bytes())?;
-            }
-            if child.wait()?.success() {
-                return Ok(program);
-            }
+    let candidates: [(&str, &[&str]); 3] = [
+        ("wl-copy", &[]),
+        ("xclip", &["-selection", "clipboard"]),
+        ("xsel", &["--clipboard", "--input"]),
+    ];
+    for (program, args) in candidates {
+        if crate::clipboard::write_clipboard_command(
+            program,
+            args,
+            &content,
+            Duration::from_millis(750),
+        )
+        .await
+        .is_ok()
+        {
+            app.notification = Some(format!("Content copied with {program}."));
+            return;
         }
-        anyhow::bail!("install wl-copy, xclip, or xsel and provide a graphical clipboard")
-    })
-    .await;
-    app.notification = Some(match result {
-        Ok(Ok(program)) => format!("Content copied with {program}."),
-        Ok(Err(error)) => format!("Could not copy content: {error}"),
-        Err(error) => format!("Clipboard task failed: {error}"),
-    });
+    }
+    app.notification = Some("Could not copy content: install wl-copy, xclip, or xsel and provide a graphical clipboard.".into());
 }
 
 pub(crate) async fn open_yocto_shell(guard: &TerminalGuard, app: &mut App) {

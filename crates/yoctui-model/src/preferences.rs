@@ -47,6 +47,8 @@ pub enum TerminalPrefixPreference {
 pub struct WorkbenchPreferences {
     pub schema_version: u16,
     pub theme: Theme,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub menu_theme: Option<Theme>,
     pub animation_speed: AnimationSpeed,
     pub reduced_motion: bool,
     pub color_enabled: bool,
@@ -76,6 +78,7 @@ impl Default for WorkbenchPreferences {
         Self {
             schema_version: WORKBENCH_PREFERENCES_SCHEMA_VERSION,
             theme: Theme::default(),
+            menu_theme: None,
             animation_speed: AnimationSpeed::default(),
             reduced_motion: false,
             color_enabled: true,
@@ -100,10 +103,22 @@ impl Default for WorkbenchPreferences {
 }
 
 impl WorkbenchPreferences {
+    pub(crate) fn cycle_menu_theme(&mut self, backwards: bool) {
+        let themes = crate::THEMES;
+        let current = self
+            .menu_theme
+            .and_then(|theme| themes.iter().position(|candidate| *candidate == theme))
+            .map_or(0, |index| index + 1);
+        let choices = themes.len() + 1;
+        let next = (current + if backwards { choices - 1 } else { 1 }) % choices;
+        self.menu_theme = next.checked_sub(1).map(|index| themes[index]);
+    }
+
     pub fn reset_setting(&mut self, setting: Setting) {
         let defaults = Self::default();
         match setting {
             Setting::Theme => self.theme = defaults.theme,
+            Setting::MenuTheme => self.menu_theme = defaults.menu_theme,
             Setting::Density => self.density = defaults.density,
             Setting::Inspector => self.inspector_visible = defaults.inspector_visible,
             Setting::Symbols => self.symbols = defaults.symbols,
@@ -166,6 +181,7 @@ impl WorkbenchPreferences {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Setting {
     Theme,
+    MenuTheme,
     Density,
     Inspector,
     Symbols,
@@ -184,7 +200,7 @@ pub enum Setting {
     Keybindings,
 }
 
-pub const SETTINGS: [Setting; 17] = [
+pub const SETTINGS: [Setting; 18] = [
     Setting::Theme,
     Setting::Density,
     Setting::Inspector,
@@ -201,6 +217,7 @@ pub const SETTINGS: [Setting; 17] = [
     Setting::ImagePreviews,
     Setting::TerminalPrefix,
     Setting::Editor,
+    Setting::MenuTheme,
     Setting::Keybindings,
 ];
 
@@ -303,6 +320,11 @@ impl App {
             .map(|setting| {
                 let (label, value, disabled_reason) = match setting {
                     Setting::Theme => ("Theme", preferences.theme.display_name().into(), None),
+                    Setting::MenuTheme => (
+                        "F12 menu theme",
+                        preferences.menu_theme.map_or("Follow application", Theme::display_name).into(),
+                        None,
+                    ),
                     Setting::Density => {
                         ("Visual density", format!("{:?}", preferences.density), None)
                     }

@@ -480,6 +480,8 @@ they cannot be compared. No external diff program is required.
 F12 → View → Preferences shows current/default/custom values. Arrows/Enter change,
 Backspace resets one, Alt+r resets all; `r` retries a failed save to `session.toml`.
 “Inspector at startup” saves the default; Alt+i changes only the current session.
+“F12 menu theme” follows the active theme by default. Choose a separate theme in
+Preferences to override it, or press Backspace on that row to follow the app again.
 
 Settings cover appearance, density, motion, mouse, logs, charts, pane restoration,
 preview policy, and [keybindings](keyboard-shortcuts.md#customize-safely). CLI choices override

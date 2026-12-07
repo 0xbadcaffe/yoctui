@@ -6,6 +6,12 @@ impl InteractiveRuntime {
         if self.app.editor_settings.draft.is_none() {
             return Ok(false);
         }
+        if input == Input::CtrlC {
+            let content = self.app.editor_settings.draft.clone().unwrap_or_default();
+            copy_to_clipboard(&mut self.app, content).await;
+            self.render_scheduler.invalidate(RenderCause::State);
+            return Ok(true);
+        }
         if input == Input::CtrlV {
             match crate::clipboard::read_system_clipboard().await {
                 Ok(text) => self.editor_preferences_paste(&text),

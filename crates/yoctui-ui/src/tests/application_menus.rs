@@ -54,3 +54,40 @@ fn every_application_menu_group_and_selected_action_is_visible_on_laptop_termina
         }
     }
 }
+
+#[test]
+fn application_menu_uses_selected_theme_with_optional_color_respecting_override() {
+    let mut app = App::new(10, 1024);
+    update(&mut app, Action::OpenApplicationMenu);
+    let (left, top, width, height) =
+        yoctui_app::application_menu_bounds(&app, 160, 50, app.active_menu_items().len()).unwrap();
+    let mut terminal = Terminal::new(TestBackend::new(160, 50)).unwrap();
+    for theme in yoctui_model::THEMES {
+        app.theme = theme;
+        for menu_theme in [None, Some(Theme::VscodeLight)] {
+            app.preferences.menu_theme = menu_theme;
+            for color_enabled in [true, false] {
+                app.color_enabled = color_enabled;
+                terminal
+                    .draw(|frame| render_at(frame, &app, literal_now()))
+                    .unwrap();
+                let buffer = terminal.backend().buffer();
+                let palette = ThemePalette::for_theme(menu_theme.unwrap_or(theme), color_enabled);
+                let corner = &buffer[(left, top)];
+                assert_eq!(corner.fg, palette.focused_border);
+                assert_eq!(corner.bg, palette.surface().bg.unwrap());
+                let selected = &buffer[(left + 1, top + 3)];
+                assert_eq!(selected.symbol(), ">");
+                assert_eq!(selected.bg, palette.selection_background);
+                assert_eq!(
+                    selected.modifier.contains(Modifier::REVERSED),
+                    palette.attribute_only
+                );
+                assert_eq!(
+                    buffer[(left + width - 2, top + height - 2)].bg,
+                    palette.surface().bg.unwrap()
+                );
+            }
+        }
+    }
+}

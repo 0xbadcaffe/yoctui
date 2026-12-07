@@ -140,6 +140,10 @@ impl InteractiveRuntime {
                 }
                 Input::CtrlU => state.edited_path().clear(),
                 Input::Tab | Input::BackTab => state.source_field = !state.source_field,
+                Input::CtrlC => {
+                    let content = state.edited_path().clone();
+                    copy_to_clipboard(&mut self.app, content).await;
+                }
                 Input::CtrlV => match crate::clipboard::read_system_clipboard().await {
                     Ok(text) => append_configuration_paste(state, &text),
                     Err(error) => state.message = Some(format!("Clipboard unavailable: {error}")),
@@ -201,10 +205,9 @@ impl InteractiveRuntime {
 
 pub(super) fn append_configuration_paste(state: &mut DaemonManagerState, text: &str) {
     let path = state.edited_path();
-    for c in text.trim().chars().filter(|c| !c.is_control()) {
-        if path.len() + c.len_utf8() > 4096 {
-            break;
-        }
-        path.push(c);
+    if text.chars().any(char::is_control) || path.len().saturating_add(text.len()) > 4096 {
+        state.message = Some("Paste a single-line directory path up to 4096 bytes.".into());
+    } else {
+        path.push_str(text);
     }
 }

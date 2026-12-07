@@ -1,6 +1,9 @@
 //! Maintenance input.
 use super::*;
 
+mod clipboard;
+pub(crate) use clipboard::{maintenance_text_paste, maintenance_text_value};
+
 pub fn maintenance_workspace_action(
     view: MaintenanceView,
     row_count: usize,
@@ -56,6 +59,9 @@ pub fn maintenance_workspace_action(
 }
 
 pub fn maintenance_dialog_action(dialog: &MaintenanceDialog, key: Input) -> Option<Action> {
+    if let Some(action) = clipboard::maintenance_text_key(dialog, key) {
+        return Some(action);
+    }
     let maintenance = |action| Some(Action::Maintenance(action));
     match dialog {
         MaintenanceDialog::ReadinessToml { editor, .. } => match key {
@@ -131,37 +137,6 @@ pub fn maintenance_dialog_action(dialog: &MaintenanceDialog, key: Input) -> Opti
                         }
                     };
                 }
-                Input::Char(character) if !character.is_control() => {
-                    let value = match next.field {
-                        MaintenanceReadinessField::Targets => &mut next.targets,
-                        MaintenanceReadinessField::Output => &mut next.output,
-                        MaintenanceReadinessField::Log => &mut next.log,
-                        MaintenanceReadinessField::Timeout if character.is_ascii_digit() => {
-                            &mut next.timeout
-                        }
-                        _ => return None,
-                    };
-                    if value.len() + character.len_utf8()
-                        <= yoctui_model::MAX_MAINTENANCE_TEXT_BYTES
-                    {
-                        value.push(character);
-                    }
-                }
-                Input::Backspace => match next.field {
-                    MaintenanceReadinessField::Targets => {
-                        next.targets.pop();
-                    }
-                    MaintenanceReadinessField::Output => {
-                        next.output.pop();
-                    }
-                    MaintenanceReadinessField::Log => {
-                        next.log.pop();
-                    }
-                    MaintenanceReadinessField::Timeout => {
-                        next.timeout.pop();
-                    }
-                    MaintenanceReadinessField::Mode => return None,
-                },
                 Input::Enter => {
                     return maintenance(MaintenanceAction::ConfirmReadinessForm(Box::new(next)));
                 }
@@ -184,16 +159,6 @@ pub fn maintenance_dialog_action(dialog: &MaintenanceDialog, key: Input) -> Opti
                     }
                     MaintenanceCleanupField::Jobs => return None,
                 },
-                Input::Char(character)
-                    if next.field == MaintenanceCleanupField::Jobs
-                        && character.is_ascii_digit()
-                        && next.jobs.len() < 5 =>
-                {
-                    next.jobs.push(character);
-                }
-                Input::Backspace if next.field == MaintenanceCleanupField::Jobs => {
-                    next.jobs.pop();
-                }
                 Input::Enter => {
                     return maintenance(MaintenanceAction::ConfirmCleanupForm(Box::new(next)));
                 }
@@ -202,65 +167,21 @@ pub fn maintenance_dialog_action(dialog: &MaintenanceDialog, key: Input) -> Opti
             }
             maintenance(MaintenanceAction::UpdateCleanupForm(Box::new(next)))
         }
-        MaintenanceDialog::PrServiceForm(draft) => {
-            let mut next = (**draft).clone();
-            next.validation = None;
-            match key {
-                Input::Char(character) if !character.is_control() => {
-                    if next.file.len() + character.len_utf8()
-                        <= yoctui_model::MAX_MAINTENANCE_TEXT_BYTES
-                    {
-                        next.file.push(character);
-                    }
-                }
-                Input::Backspace => {
-                    next.file.pop();
-                }
-                Input::Enter => {
-                    return maintenance(MaintenanceAction::ConfirmPrServiceForm(Box::new(next)));
-                }
-                Input::Esc => return maintenance(MaintenanceAction::CancelDialog),
-                _ => return None,
+        MaintenanceDialog::PrServiceForm(draft) => match key {
+            Input::Enter => {
+                let mut next = draft.clone();
+                next.validation = None;
+                maintenance(MaintenanceAction::ConfirmPrServiceForm(next))
             }
-            maintenance(MaintenanceAction::UpdatePrServiceForm(Box::new(next)))
-        }
+            Input::Esc => maintenance(MaintenanceAction::CancelDialog),
+            _ => None,
+        },
         MaintenanceDialog::LockedCacheForm(draft) => {
             let mut next = (**draft).clone();
             next.validation = None;
             match key {
                 Input::Tab => next.field = next.field.cycle(false),
                 Input::BackTab => next.field = next.field.cycle(true),
-                Input::Char(character) if !character.is_control() => {
-                    let value = match next.field {
-                        MaintenanceLockedCacheField::LockedSignatures => {
-                            &mut next.locked_signatures
-                        }
-                        MaintenanceLockedCacheField::InputCache => &mut next.input_cache,
-                        MaintenanceLockedCacheField::OutputCache => &mut next.output_cache,
-                        MaintenanceLockedCacheField::Filter => &mut next.filter,
-                    };
-                    if value.len() + character.len_utf8()
-                        <= yoctui_model::MAX_MAINTENANCE_TEXT_BYTES
-                    {
-                        value.push(character);
-                    }
-                }
-                Input::Backspace => {
-                    match next.field {
-                        MaintenanceLockedCacheField::LockedSignatures => {
-                            next.locked_signatures.pop();
-                        }
-                        MaintenanceLockedCacheField::InputCache => {
-                            next.input_cache.pop();
-                        }
-                        MaintenanceLockedCacheField::OutputCache => {
-                            next.output_cache.pop();
-                        }
-                        MaintenanceLockedCacheField::Filter => {
-                            next.filter.pop();
-                        }
-                    };
-                }
                 Input::Enter => {
                     return maintenance(MaintenanceAction::ConfirmLockedCacheForm(Box::new(next)));
                 }
@@ -295,33 +216,6 @@ pub fn maintenance_dialog_action(dialog: &MaintenanceDialog, key: Input) -> Opti
                         _ => return None,
                     }
                 }
-                Input::Char(character) if !character.is_control() => {
-                    let value = match next.field {
-                        MaintenanceBuildHistoryField::FromRevision => &mut next.from_revision,
-                        MaintenanceBuildHistoryField::ToRevision => &mut next.to_revision,
-                        MaintenanceBuildHistoryField::ExcludePaths => &mut next.exclude_paths,
-                        _ => return None,
-                    };
-                    if value.len() + character.len_utf8()
-                        <= yoctui_model::MAX_MAINTENANCE_TEXT_BYTES
-                    {
-                        value.push(character);
-                    }
-                }
-                Input::Backspace => {
-                    match next.field {
-                        MaintenanceBuildHistoryField::FromRevision => {
-                            next.from_revision.pop();
-                        }
-                        MaintenanceBuildHistoryField::ToRevision => {
-                            next.to_revision.pop();
-                        }
-                        MaintenanceBuildHistoryField::ExcludePaths => {
-                            next.exclude_paths.pop();
-                        }
-                        _ => return None,
-                    };
-                }
                 Input::Enter => {
                     return maintenance(MaintenanceAction::ConfirmBuildHistoryForm(Box::new(next)));
                 }
@@ -346,44 +240,6 @@ pub fn maintenance_dialog_action(dialog: &MaintenanceDialog, key: Input) -> Opti
                         _ => return None,
                     }
                 }
-                Input::Char(character) if !character.is_control() => {
-                    let value = match next.field {
-                        MaintenanceGitArchiveField::DataDir => &mut next.data_dir,
-                        MaintenanceGitArchiveField::GitDir => &mut next.git_dir,
-                        MaintenanceGitArchiveField::BranchName => &mut next.branch_name,
-                        MaintenanceGitArchiveField::TagName => &mut next.tag_name,
-                        MaintenanceGitArchiveField::CommitSubject => &mut next.commit_subject,
-                        MaintenanceGitArchiveField::CommitBody => &mut next.commit_body,
-                        MaintenanceGitArchiveField::TagSubject => &mut next.tag_subject,
-                        MaintenanceGitArchiveField::TagBody => &mut next.tag_body,
-                        MaintenanceGitArchiveField::Exclusions => &mut next.exclusions,
-                        MaintenanceGitArchiveField::Notes => &mut next.notes,
-                        MaintenanceGitArchiveField::PushRemote => &mut next.push_remote,
-                        _ => return None,
-                    };
-                    if value.len() + character.len_utf8()
-                        <= yoctui_model::MAX_MAINTENANCE_TEXT_BYTES
-                    {
-                        value.push(character);
-                    }
-                }
-                Input::Backspace => {
-                    let value = match next.field {
-                        MaintenanceGitArchiveField::DataDir => &mut next.data_dir,
-                        MaintenanceGitArchiveField::GitDir => &mut next.git_dir,
-                        MaintenanceGitArchiveField::BranchName => &mut next.branch_name,
-                        MaintenanceGitArchiveField::TagName => &mut next.tag_name,
-                        MaintenanceGitArchiveField::CommitSubject => &mut next.commit_subject,
-                        MaintenanceGitArchiveField::CommitBody => &mut next.commit_body,
-                        MaintenanceGitArchiveField::TagSubject => &mut next.tag_subject,
-                        MaintenanceGitArchiveField::TagBody => &mut next.tag_body,
-                        MaintenanceGitArchiveField::Exclusions => &mut next.exclusions,
-                        MaintenanceGitArchiveField::Notes => &mut next.notes,
-                        MaintenanceGitArchiveField::PushRemote => &mut next.push_remote,
-                        _ => return None,
-                    };
-                    value.pop();
-                }
                 Input::Enter => {
                     return maintenance(MaintenanceAction::ConfirmGitArchiveForm(Box::new(next)));
                 }
@@ -398,26 +254,6 @@ pub fn maintenance_dialog_action(dialog: &MaintenanceDialog, key: Input) -> Opti
             _ => None,
         },
         MaintenanceDialog::CleanupPhrase { preview, input } => match key {
-            Input::Char(character)
-                if !character.is_control()
-                    && input.len() + character.len_utf8()
-                        <= yoctui_model::MAX_MAINTENANCE_TEXT_BYTES =>
-            {
-                let mut next = input.clone();
-                next.push(character);
-                maintenance(MaintenanceAction::UpdateCleanupPhrase {
-                    preview: preview.clone(),
-                    input: next,
-                })
-            }
-            Input::Backspace => {
-                let mut next = input.clone();
-                next.pop();
-                maintenance(MaintenanceAction::UpdateCleanupPhrase {
-                    preview: preview.clone(),
-                    input: next,
-                })
-            }
             Input::Enter => maintenance(MaintenanceAction::ConfirmCleanupPhrase {
                 preview: preview.clone(),
                 input: input.clone(),

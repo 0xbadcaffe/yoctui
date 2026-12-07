@@ -50,6 +50,8 @@ impl InteractiveRuntime {
             && self.app.daemon_manager.editing
             && !self.app.menu.is_open()
             && !self.app.command_palette_open
+            && !self.app.onboarding.open
+            && self.app.active_dialog().is_none()
         {
             super::daemon_workspace::append_configuration_paste(
                 &mut self.app.daemon_manager,
@@ -69,8 +71,9 @@ impl InteractiveRuntime {
         {
             return Ok(());
         }
-        if (self.app.screen == Screen::TerminalSessions
+        if ((self.app.screen == Screen::TerminalSessions && !self.app.terminal.browser_open)
             || (self.app.screen == Screen::Workbench
+                && !yoctui_app::workbench_modal_open(&self.app)
                 && self
                     .app
                     .workbench

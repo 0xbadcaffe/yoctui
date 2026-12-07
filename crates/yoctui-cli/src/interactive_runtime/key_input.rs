@@ -59,6 +59,13 @@ impl InteractiveRuntime {
             runtime.render_scheduler.invalidate(RenderCause::State);
             return Ok(true);
         }
+        if input == Input::CtrlC
+            && let Some(content) = yoctui_app::focused_text_copy(&runtime.app)
+        {
+            copy_to_clipboard(&mut runtime.app, content).await;
+            runtime.render_scheduler.invalidate(RenderCause::State);
+            return Ok(true);
+        }
         if input == Input::CtrlV && yoctui_app::text_paste_active(&runtime.app) {
             match crate::clipboard::read_system_clipboard().await {
                 Ok(text) => {

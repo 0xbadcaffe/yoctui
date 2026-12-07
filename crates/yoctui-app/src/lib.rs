@@ -9,7 +9,9 @@ pub use hardware_input::{
 mod kernel_debug;
 mod text_paste;
 pub use kernel_debug::{kernel_debug_action, kernel_debug_owns_input};
-pub use text_paste::{popup_accepts_text_paste, text_paste_actions, text_paste_active};
+pub use text_paste::{
+    focused_text_copy, popup_accepts_text_paste, text_paste_actions, text_paste_active,
+};
 mod pty_context;
 mod pty_devtool;
 mod pty_menuconfig;

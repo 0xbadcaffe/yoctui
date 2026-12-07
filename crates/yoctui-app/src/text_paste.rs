@@ -1,22 +1,24 @@
 //! Focused typed paste mapping. Payload characters can never become shortcuts.
 use yoctui_model::{
     Action, App, Dialog, FocusTarget, KernelDebugAction, KernelDebugField, PopupEditorCommand,
-    RecipeEditorFocus, Screen, TerminalWorkbenchMode, TextAreaPasteSource,
+    RecipeEditorFocus, Screen, TerminalWorkbenchMode, TextAreaPasteSource, TextAreaState,
 };
 
-enum Target {
+mod plain_fields;
+
+enum Target<'a> {
     Workbench,
     Popup,
     FieldPopup,
     Recipe,
-    Kernel,
-    Dtc,
-    Setup,
-    BitBakeSetup,
-    SetupOperation,
-    Raw(Box<yoctui_model::RawModeAction>),
-    RawRecipeSearch,
-    Single(fn(char) -> Action),
+    Value(&'a str, fn(String) -> Action),
+    LineEditor(&'a TextAreaState, fn(String) -> Action),
+    Utility(String),
+    Maintenance(&'a yoctui_model::MaintenanceDialog, String),
+    HardwareProgress(u8),
+    Raw(&'a TextAreaState, Option<yoctui_model::RawParameterId>),
+    RawRecipeSearch(&'a str),
+    Single(&'a str, fn(char) -> Action),
 }
 
 pub fn popup_accepts_text_paste(app: &App) -> bool {
@@ -55,7 +57,7 @@ pub fn popup_accepts_text_paste(app: &App) -> bool {
     }
 }
 
-fn target(app: &App) -> Option<Target> {
+fn target(app: &App) -> Option<Target<'_>> {
     if app.menu.is_open()
         || app.onboarding.open
         || app.saved_builds.environment.loading
@@ -66,7 +68,17 @@ fn target(app: &App) -> Option<Target> {
     // Workspace search overlays a retained editor. The visible search must own
     // paste, not the document or dialog underneath it.
     if app.command_palette_open {
-        return Some(Target::Single(Action::AppendCommandPaletteQuery));
+        return Some(Target::Single(
+            &app.command_palette_query,
+            Action::AppendCommandPaletteQuery,
+        ));
+    }
+    if app.keymap_preferences_ui.open {
+        let ui = &app.keymap_preferences_ui;
+        return (ui.searching && ui.capture.is_none()).then_some(Target::Single(
+            &ui.query,
+            Action::AppendKeymapPreferenceQuery,
+        ));
     }
     if popup_accepts_text_paste(app) {
         return Some(
@@ -82,17 +94,24 @@ fn target(app: &App) -> Option<Target> {
             },
         );
     }
+    use yoctui_model::{HardwareProjectAction as H, WorkbenchAction as W};
     match app.active_dialog() {
-        Some(Dialog::BitBakeSetup(wizard)) if wizard.editor.is_some() => {
-            return Some(Target::BitBakeSetup);
+        Some(Dialog::BitBakeSetup(wizard)) if wizard.preparing.is_none() => {
+            return Some(Target::LineEditor(wizard.editor.as_ref()?, |text| {
+                Action::BitBakeSetup(yoctui_model::BitBakeSetupAction::Insert(text))
+            }));
         }
-        Some(Dialog::BitBakeSetupOperation(d)) if d.editor.is_some() => {
-            return Some(Target::SetupOperation);
+        Some(Dialog::BitBakeSetupOperation(dialog)) if dialog.preparing.is_none() => {
+            return Some(Target::LineEditor(dialog.editor.as_ref()?, |text| {
+                Action::BitBakeSetup(yoctui_model::BitBakeSetupAction::Manage(
+                    yoctui_model::SetupManageAction::Insert(text),
+                ))
+            }));
         }
-        Some(Dialog::DtcDecompile(dialog))
-            if dialog.editor.is_some() && dialog.browser.is_none() =>
-        {
-            return Some(Target::Dtc);
+        Some(Dialog::DtcDecompile(dialog)) if dialog.browser.is_none() => {
+            return Some(Target::LineEditor(dialog.editor.as_ref()?, |text| {
+                Action::DtcDecompile(yoctui_model::DtcDecompileAction::Insert(text))
+            }));
         }
         Some(Dialog::KernelDebug(dialog))
             if app.kernel_debug.fields_editable()
@@ -106,54 +125,81 @@ fn target(app: &App) -> Option<Target> {
                     | KernelDebugField::QemuBootMode
                     | KernelDebugField::InstrumentationPreset
             ))
-            .then_some(Target::Kernel);
+            .then_some(Target::Value(dialog.draft.value(field), |text| {
+                Action::KernelDebug(KernelDebugAction::Insert(text))
+            }));
         }
         Some(Dialog::RecipeEditor(editor)) if editor.searching => {
-            return Some(Target::Single(Action::AppendRecipeEditorSearch));
+            return Some(Target::Single(
+                &editor.document.search_state().query,
+                Action::AppendRecipeEditorSearch,
+            ));
         }
         Some(Dialog::RecipeEditor(editor))
             if editor.focus == RecipeEditorFocus::Document && editor.document.editing =>
         {
             return Some(Target::Recipe);
         }
-        Some(Dialog::EnvironmentSetup(setup)) if setup.editor.is_some() => {
-            return Some(Target::Setup);
+        Some(Dialog::EnvironmentSetup(setup)) => {
+            return Some(Target::LineEditor(setup.editor.as_ref()?, |text| {
+                Action::EnvironmentSetup(yoctui_model::EnvironmentSetupAction::Insert(text))
+            }));
         }
-        Some(Dialog::QemuLaunch(dialog)) if dialog.editing => {
-            return Some(Target::Single(Action::AppendQemuLaunchField));
+        Some(Dialog::Maintenance(dialog)) => {
+            return crate::maintenance_input::maintenance_text_value(dialog)
+                .map(|value| Target::Maintenance(dialog, value));
         }
-        Some(Dialog::ImageConsole(dialog)) if dialog.selected_field.is_text() => {
-            return Some(Target::Single(Action::AppendImageConsoleField));
-        }
-        Some(Dialog::WicCreate(dialog)) if dialog.editing => {
-            return Some(Target::Single(Action::AppendWicCreateField));
-        }
-        Some(_) => return None,
+        Some(dialog) => return plain_fields::dialog_field(dialog),
         None => {}
     }
     if crate::workbench_owns_input(app) {
         if let Some(d) = &app.workbench.debug_dialog {
-            return (!d.loading && d.field > 0).then_some(Target::Single(|c| {
-                Action::Workbench(yoctui_model::WorkbenchAction::DebugText(c))
+            if d.loading || d.field == 0 {
+                return None;
+            }
+            return Some(Target::Single(d.config.fields().get(d.field)?, |c| {
+                Action::Workbench(W::DebugText(c))
             }));
         }
         if app.workbench.tab_picker.is_some() {
             return None;
         }
-        if app.workbench.form.is_some() {
-            return Some(Target::Single(|c| {
-                Action::Workbench(yoctui_model::WorkbenchAction::FormText(c))
-            }));
-        }
-        if app.workbench.menu.is_none()
-            && app
+        if let Some(form) = &app.workbench.form {
+            return app
                 .workbench
-                .current()
-                .is_some_and(|s| s.focus == yoctui_model::WorkbenchFocus::Editor)
-        {
-            return Some(Target::Workbench);
+                .folder_browser
+                .as_ref()
+                .is_none_or(|browser| browser.editing_path)
+                .then_some(Target::Single(&form.text, |c| {
+                    Action::Workbench(W::FormText(c))
+                }));
         }
+        if app.workbench.menu.is_some() {
+            return None;
+        }
+        return match app.workbench.current()?.focus {
+            yoctui_model::WorkbenchFocus::Editor => Some(Target::Workbench),
+            yoctui_model::WorkbenchFocus::Terminal => plain_fields::terminal_field(app),
+            _ => None,
+        };
     }
+    if app.screen == Screen::Hardware
+        && app.hardware.projects.visible
+        && !app.hardware.projects.loading
+        && app.hardware.removal_pending.is_none()
+        && let Some(form) = &app.hardware.projects.form
+    {
+        use yoctui_model::{HardwareAction, HardwareProjectForm};
+        return match form {
+            HardwareProjectForm::Name { value } => Some(Target::Single(value, |c| {
+                Action::Hardware(HardwareAction::Project(H::EditName(c)))
+            })),
+            HardwareProjectForm::Progress { values, stage, .. } => {
+                values.get(*stage).copied().map(Target::HardwareProgress)
+            }
+        };
+    }
+
     if app.screen == Screen::RawMode
         && matches!(app.focus, FocusTarget::Workspace | FocusTarget::Dialog)
         && let Some(
@@ -161,7 +207,13 @@ fn target(app: &App) -> Option<Target> {
             | yoctui_model::RawModeAction::EditAdditionalArguments(_)),
         ) = crate::raw_mode_input(app, crate::Input::CtrlV)
     {
-        return Some(Target::Raw(Box::new(action)));
+        let form = app.raw_mode.form.as_ref()?;
+        return Some(match action {
+            yoctui_model::RawModeAction::EditParameterInput { parameter, .. } => {
+                Target::Raw(&form.fields.get(&parameter)?.editor, Some(parameter))
+            }
+            _ => Target::Raw(&form.additional_arguments.editor, None),
+        });
     }
     if app.screen == Screen::RawMode
         && matches!(app.focus, FocusTarget::Workspace | FocusTarget::Dialog)
@@ -170,19 +222,21 @@ fn target(app: &App) -> Option<Target> {
         if app.raw_mode.favorite_confirmation.is_some() {
             return None;
         }
-        if app.raw_mode.favorite_rename.is_some() {
-            return Some(Target::Single(|c| {
+        if let Some(name) = &app.raw_mode.favorite_rename {
+            return Some(Target::Single(name, |c| {
                 Action::RawMode(Raw::AppendFavoriteName(c))
             }));
         }
-        if app.raw_mode.recipe_picker.is_some() {
-            return Some(Target::RawRecipeSearch);
+        if let Some(picker) = &app.raw_mode.recipe_picker {
+            return Some(Target::RawRecipeSearch(&picker.query));
         }
         if app.raw_mode.search.editing {
-            return Some(Target::Single(|c| Action::RawMode(Raw::AppendSearch(c))));
+            return Some(Target::Single(&app.raw_mode.search.query, |c| {
+                Action::RawMode(Raw::AppendSearch(c))
+            }));
         }
         if app.raw_mode.output.searching {
-            return Some(Target::Single(|c| {
+            return Some(Target::Single(&app.raw_mode.output.query, |c| {
                 Action::RawMode(Raw::AppendOutputSearch(c))
             }));
         }
@@ -191,60 +245,34 @@ fn target(app: &App) -> Option<Target> {
         return None;
     }
     if app.screen == Screen::Hardware
-        && app.hardware.projects.visible
-        && matches!(
-            app.hardware.projects.form,
-            Some(yoctui_model::HardwareProjectForm::Name { .. })
-        )
+        && app.hardware.removal_pending.is_none()
+        && let Some(viewer) = app
+            .hardware
+            .viewer
+            .as_ref()
+            .filter(|viewer| viewer.searching)
     {
-        return Some(Target::Single(|c| {
-            Action::Hardware(yoctui_model::HardwareAction::Project(
-                yoctui_model::HardwareProjectAction::EditName(c),
-            ))
+        return Some(Target::Single(&viewer.query, |c| {
+            Action::Hardware(yoctui_model::HardwareAction::AppendSearch(c))
         }));
     }
-    if app.screen == Screen::BuildEnvironment
-        && app
-            .build_environment_draft
-            .as_ref()
-            .is_some_and(|draft| draft.editing)
-    {
-        return Some(Target::Single(Action::AppendBuildEnvironmentField));
+    plain_fields::workspace_field(app)
+}
+
+/// Copy the whole value in plain fields, or the selection in a line editor.
+pub fn focused_text_copy(app: &App) -> Option<String> {
+    match target(app)? {
+        Target::Single(value, _) | Target::Value(value, _) | Target::RawRecipeSearch(value) => {
+            Some(value.to_owned())
+        }
+        Target::Utility(value) | Target::Maintenance(_, value) => Some(value),
+        Target::HardwareProgress(value) => Some(value.to_string()),
+        Target::LineEditor(editor, _) | Target::Raw(editor, _) => {
+            Some(editor.selected_text().unwrap_or(&editor.text).to_owned())
+        }
+        // Document editors keep their existing selection/line copy and yank behavior.
+        _ => None,
     }
-    let action: fn(char) -> Action = match app.screen {
-        Screen::Tasks if app.task_filter_editing => Action::AppendTaskFilter,
-        Screen::Logs if app.internal_logs.searching => Action::AppendInternalLogQuery,
-        Screen::Logs if app.logs.searching => Action::AppendLogQuery,
-        Screen::Recipes
-        | Screen::Devtool
-        | Screen::Layers
-        | Screen::Configuration
-        | Screen::Images
-            if app.metadata_searching =>
-        {
-            Action::AppendMetadataQuery
-        }
-        Screen::Dependencies if app.dependency_graph_searching => {
-            Action::AppendDependencyGraphQuery
-        }
-        Screen::Packages if app.package_searching => Action::AppendPackageQuery,
-        Screen::Images if app.image_artifact_searching => Action::AppendImageArtifactQuery,
-        Screen::Sdk if app.sdk_artifact_searching => Action::AppendSdkArtifactQuery,
-        Screen::Testing if app.test_result_searching => Action::AppendTestResultQuery,
-        Screen::Compatibility if app.compatibility_ui.searching => Action::AppendCompatibilityQuery,
-        Screen::Security if app.security.searching => {
-            |c| Action::Security(yoctui_model::SecurityAction::AppendQuery(c))
-        }
-        Screen::Qa if app.qa.searching => |c| Action::Qa(yoctui_model::QaAction::AppendQuery(c)),
-        Screen::TerminalSessions if app.terminal.mode == TerminalWorkbenchMode::Search => {
-            Action::TerminalAppendSearch
-        }
-        Screen::TerminalSessions if app.terminal.mode == TerminalWorkbenchMode::Rename => {
-            Action::TerminalAppendRename
-        }
-        _ => return None,
-    };
-    Some(Target::Single(action))
 }
 
 pub fn text_paste_active(app: &App) -> bool {
@@ -274,23 +302,20 @@ pub fn text_paste_actions(
             text,
             source,
         })],
-        Target::Raw(action) => {
+        Target::Raw(_, parameter) => {
             let text = text.trim_end_matches(['\r', '\n']).to_owned();
             if text.is_empty() {
                 return Ok(Some(Vec::new()));
             }
             let command = PopupEditorCommand::PasteText { text, source };
-            vec![Action::RawMode(match *action {
-                yoctui_model::RawModeAction::EditParameterInput { parameter, .. } => {
+            vec![Action::RawMode(match parameter {
+                Some(parameter) => {
                     yoctui_model::RawModeAction::EditParameterInput { parameter, command }
                 }
-                yoctui_model::RawModeAction::EditAdditionalArguments(_) => {
-                    yoctui_model::RawModeAction::EditAdditionalArguments(command)
-                }
-                _ => unreachable!(),
+                None => yoctui_model::RawModeAction::EditAdditionalArguments(command),
             })]
         }
-        Target::RawRecipeSearch => vec![Action::RawMode(
+        Target::RawRecipeSearch(_) => vec![Action::RawMode(
             yoctui_model::RawModeAction::PasteRecipePickerQuery(text.trim().to_owned()),
         )],
         target => {
@@ -300,28 +325,36 @@ pub fn text_paste_actions(
                 return Err("Single-line paste must be at most 4096 bytes and contain no control characters/newlines.".into());
             }
             match target {
-                Target::Kernel => vec![Action::KernelDebug(KernelDebugAction::Insert(text))],
-                Target::Dtc => vec![Action::DtcDecompile(
-                    yoctui_model::DtcDecompileAction::Insert(text),
-                )],
-                Target::Setup => vec![Action::EnvironmentSetup(
-                    yoctui_model::EnvironmentSetupAction::Insert(text),
-                )],
-                Target::BitBakeSetup => vec![Action::BitBakeSetup(
-                    yoctui_model::BitBakeSetupAction::Insert(text),
-                )],
-                Target::SetupOperation => vec![Action::BitBakeSetup(
-                    yoctui_model::BitBakeSetupAction::Manage(
-                        yoctui_model::SetupManageAction::Insert(text),
-                    ),
-                )],
+                Target::Value(_, action) | Target::LineEditor(_, action) => vec![action(text)],
+                Target::Maintenance(dialog, _) => {
+                    crate::maintenance_input::maintenance_text_paste(dialog, &text)?
+                        .into_iter()
+                        .collect()
+                }
+                Target::HardwareProgress(_) => {
+                    use yoctui_model::{HardwareAction, HardwareProjectAction};
+                    let project = |action| Action::Hardware(HardwareAction::Project(action));
+                    if text.len() > 3
+                        || !text.bytes().all(|byte| byte.is_ascii_digit())
+                        || !text.parse::<u8>().is_ok_and(|value| value <= 100)
+                    {
+                        return Err("Progress must be a whole number between 0 and 100.".into());
+                    }
+                    std::iter::once(project(HardwareProjectAction::SelectStage { delta: 0 }))
+                        .chain(
+                            text.chars()
+                                .map(|c| project(HardwareProjectAction::ProgressDigit(c))),
+                        )
+                        .collect()
+                }
+                Target::Utility(_) => text.chars().map(Action::AppendYoctoUtilityField).collect(),
                 Target::FieldPopup => {
                     vec![Action::EditActivePopup(PopupEditorCommand::PasteText {
                         text,
                         source,
                     })]
                 }
-                Target::Single(action) => text.chars().map(action).collect(),
+                Target::Single(_, action) => text.chars().map(action).collect(),
                 _ => unreachable!(),
             }
         }

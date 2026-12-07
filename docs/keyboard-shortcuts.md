@@ -25,6 +25,11 @@ F1, contextual Help, and the footer show the current view's exact bindings.
 | `a` or right-click / `?` | Context actions / contextual Help |
 | `!` / `q` or Ctrl+C | Inherited shell / request quit or contextual cancellation |
 
+In an editable field or search box, Ctrl+C copies the current value and Ctrl+V
+pastes from the desktop clipboard. Editors copy the selection or current line.
+Your terminal's Paste command also works. In an embedded terminal, the running
+program owns Ctrl+C. Terminal paste uses the terminal session's paste review.
+
 F5 opens logs, not a build. Recipe `b` builds the selected recipe after review.
 Uppercase action aliases generally have Alt+lowercase equivalents.
 Tasks lives under OVERVIEW with Dashboard and Insights; F2 is unchanged.
