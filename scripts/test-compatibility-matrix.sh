@@ -106,6 +106,10 @@ state_dir="$matrix_root/state"
 source_dir="$matrix_root/source"
 build_dir="$matrix_root/build"
 artifact_dir="${YOCTUI_COMPAT_ARTIFACT_DIR:-$repo_root/artifacts/compatibility/$role}"
+# The Yocto initializer changes into the build directory. Keep diagnostics in the checkout.
+if [[ "$artifact_dir" != /* ]]; then
+  artifact_dir="$repo_root/$artifact_dir"
+fi
 mkdir -p "$runtime_dir" "$state_dir" "$source_dir" "$artifact_dir"
 chmod 700 "$runtime_dir" "$state_dir"
 
