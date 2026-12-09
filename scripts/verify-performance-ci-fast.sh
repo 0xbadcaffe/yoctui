@@ -7,6 +7,7 @@ cd "$repo_root"
 [[ -x target/debug/yoctui ]] || cargo build --locked -p yoctui
 
 # Idle blocking and dirty rendering must stay cheap without a long benchmark.
+python3 -m unittest scripts/test_performance_ci_contract.py scripts/test_measure_low_overhead.py
 python3 scripts/test-idle-event-loops.py --binary target/debug/yoctui --sample-seconds 10
 cargo test -q -p yoctui --bin yoctui render_scheduler
 

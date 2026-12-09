@@ -1,4 +1,7 @@
 from pathlib import Path
+import shutil
+import subprocess
+import tempfile
 import unittest
 
 
@@ -33,6 +36,8 @@ class PerformanceCiContractTests(unittest.TestCase):
         self.assertIn(condition, scheduled)
         self.assertIn(condition, live)
         self.assertIn("./scripts/verify-low-overhead.sh", scheduled)
+        self.assertIn("./scripts/verify-low-overhead.sh artifacts/performance/ci", scheduled)
+        self.assertIn("tee artifacts/performance/ci/low-overhead.log", scheduled)
         self.assertIn("--sample-seconds 1800", scheduled)
         self.assertNotIn("Validate retained profiles", scheduled)
         self.assertIn("--output artifacts/performance/ci/real-poky.json", live)
@@ -44,6 +49,48 @@ class PerformanceCiContractTests(unittest.TestCase):
         self.assertGreaterEqual(performance.count("actions/upload-artifact@v4"), 3)
         self.assertGreaterEqual(performance.count("if: always()"), 3)
         self.assertIn("artifacts/performance/ci/", performance)
+
+    def test_steady_state_gate_keeps_samples_when_measurement_fails(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="yoctui-cpu-gate-") as directory:
+            root = Path(directory)
+            subprocess.run(["git", "init", "-q", root], check=True)
+            subprocess.run(
+                ["git", "-c", "user.name=Roy Cohen", "-c", "user.email=roy@0xbadcaffe.dev",
+                 "commit", "--allow-empty", "-qm", "Fixture"],
+                cwd=root, check=True, capture_output=True,
+            )
+            scripts = root / "scripts"
+            scripts.mkdir()
+            gate = scripts / "verify-low-overhead.sh"
+            shutil.copy2(ROOT / "scripts" / gate.name, gate)
+            (scripts / "test_measure_low_overhead.py").write_text(
+                "from unittest import TestCase\n"
+                "class Fixture(TestCase):\n"
+                "    def test_can_measure(self):\n"
+                "        pass\n",
+                encoding="utf-8",
+            )
+            measure = scripts / "measure-low-overhead.py"
+            measure.write_text(
+                '#!/usr/bin/env python3\n'
+                'from pathlib import Path\n'
+                'import sys\n'
+                'output = Path(sys.argv[sys.argv.index("--output-directory") + 1])\n'
+                '(output / "idle-daemon.json").write_text("{}\\n")\n'
+                'raise SystemExit("simulated CPU limit failure")\n',
+                encoding="utf-8",
+            )
+            measure.chmod(0o700)
+            binary = root / "target/release/yoctui"
+            binary.parent.mkdir(parents=True)
+            binary.touch(mode=0o700)
+            output = root / "artifacts/performance/ci"
+            result = subprocess.run([gate, output], cwd=root, capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("simulated CPU limit failure", result.stderr)
+            samples = list(output.glob("low-overhead.*/idle-daemon.json"))
+            self.assertEqual(len(samples), 1, result.stdout)
+            self.assertEqual(samples[0].read_text(encoding="utf-8"), "{}\n")
 
     def test_saturation_gate_uses_aggregate_load_not_a_per_worker_floor(self) -> None:
         source = (ROOT / "scripts/verify-saturation-responsiveness.sh").read_text(

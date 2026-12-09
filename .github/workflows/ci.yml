@@ -142,7 +142,10 @@ jobs:
       - name: Build release performance binary
         run: cargo build --release --locked -p yoctui --all-features
       - name: Run controlled steady-state CPU gate
-        run: ./scripts/verify-low-overhead.sh
+        run: |
+          set -o pipefail
+          mkdir -p artifacts/performance/ci
+          ./scripts/verify-low-overhead.sh artifacts/performance/ci 2>&1 | tee artifacts/performance/ci/low-overhead.log
       - name: Run 30-minute memory endurance
         run: |
           ./scripts/measure-bounded-memory.py \

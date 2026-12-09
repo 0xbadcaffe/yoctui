@@ -166,15 +166,13 @@ if [[ ! -x "$binary" ]]; then
   printf 'missing release executable; run cargo build --release -p yoctui --all-features\n' >&2
   exit 1
 fi
-current="$(mktemp -d /tmp/yoctui-low-overhead-gate.XXXXXX)"
-cleanup() {
-  find "$current" -type f -delete 2>/dev/null || true
-  rmdir "$current" 2>/dev/null || true
-}
-trap cleanup EXIT
+output_parent="${1:-artifacts/performance}"
+mkdir -p -- "$output_parent"
+current="$(mktemp -d "$output_parent/low-overhead.XXXXXX")"
+printf 'Steady-state CPU evidence: %s\n' "$current"
 ./scripts/measure-low-overhead.py \
   --binary "$binary" \
   --revision "$(git rev-parse HEAD)" \
-  --output-directory "$current" >/dev/null
+  --output-directory "$current"
 validate "$current"
 printf 'current release low-overhead gate passed\n'
