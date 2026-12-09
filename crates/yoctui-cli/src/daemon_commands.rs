@@ -17,7 +17,8 @@ mod environment_profile;
 mod startup_process;
 #[cfg(unix)]
 pub(crate) use environment_profile::{
-    inferred_build_environment_profile, selected_build_environment_profile,
+    daemon_build_environment_profile, inferred_build_environment_profile,
+    selected_build_environment_profile,
 };
 #[cfg(unix)]
 pub(crate) use startup_process::DaemonStartupChild;

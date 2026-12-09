@@ -5,6 +5,9 @@
 Kernel resolves virtual/kernel; U-Boot / BIOS resolves the configured boot provider.
 FILE/S/B/WORKDIR/DEPLOY_DIR_IMAGE metadata supplies roots; paths are not guessed.
 Configuration lists .config; Device trees lists DTS/DTSI/DTB/DTBO.
+Opening either screen runs inspection in the background. The progress bar counts
+completed steps, from loading the build environment to scanning files. The screen
+shows the current step and keeps the error visible if inspection needs a retry.
 Enter/`e` edits text, `o` explores the root, `r` refreshes; binary blobs are not text.
 Scans stop at 4,096 matching files, 16,384 directories, depth 32; no directory symlinks.
 

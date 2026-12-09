@@ -322,7 +322,15 @@ pub(crate) async fn tui(
             effect,
         );
     }
-    let startup_platform_inspection = begin_startup_platform_inspection(&mut app);
+    let startup_platform_screen = begin_startup_platform_inspection(&mut app);
+    use platform_inspection_operation::PlatformInspectionRequest;
+    let pending_platform_inspections = [
+        PlatformInspectionRequest::Kernel,
+        PlatformInspectionRequest::Firmware,
+    ]
+    .into_iter()
+    .filter(|request| Some(request.screen()) == startup_platform_screen)
+    .collect();
     if app.screen == Screen::Testing
         && let Some(effect) =
             compatibility_workspace_action(&mut app, Action::InspectTestCapability)
@@ -464,7 +472,7 @@ pub(crate) async fn tui(
         render_measurement_started,
         prefix_state,
         pending_terminal_event: None,
-        startup_platform_inspection,
+        pending_platform_inspections,
         #[cfg(unix)]
         termination,
     };

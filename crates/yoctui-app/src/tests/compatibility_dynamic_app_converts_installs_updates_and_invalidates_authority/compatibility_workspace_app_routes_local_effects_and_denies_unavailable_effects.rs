@@ -35,7 +35,9 @@ fn platform_inspection_routes_while_the_daemon_snapshot_is_absent() {
     );
     assert_eq!(
         app.kernel.inventory,
-        yoctui_model::PlatformInventoryState::Loading
+        yoctui_model::PlatformInventoryState::Loading(
+            yoctui_model::PlatformInspectionStage::Waiting
+        )
     );
     assert_eq!(
         compatibility_workspace_action(&mut app, yoctui_model::Action::InspectFirmware),
@@ -43,7 +45,9 @@ fn platform_inspection_routes_while_the_daemon_snapshot_is_absent() {
     );
     assert_eq!(
         app.firmware.inventory,
-        yoctui_model::PlatformInventoryState::Loading
+        yoctui_model::PlatformInventoryState::Loading(
+            yoctui_model::PlatformInspectionStage::Waiting
+        )
     );
     assert_eq!(app.notification, None);
 }

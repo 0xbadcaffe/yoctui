@@ -214,6 +214,11 @@ def _tinfoil_get_recipe_metadata(self, recipe):
     appends = list(self.tinfoil.get_file_appends(recipe_file) or [])
     if datastore is None:
         datastore = self.tinfoil.parse_recipe_file(recipe_file)
+        if os.environ.get("YOCTUI_BRIDGE_FAST_RECIPE_INSPECTION") == "1":
+            # BitBake resolved the provider when a direct lookup was ambiguous.
+            # Reuse its parsed datastore for the subsequent path queries.
+            self.recipe_files[recipe] = recipe_file
+            self.inspection_datastores[recipe] = datastore
     tasks = datastore.getVar("__BBTASKS") or []
     packages = (datastore.getVar("PACKAGES") or "").split()
     source_uri = (datastore.getVar("SRC_URI") or "").split()

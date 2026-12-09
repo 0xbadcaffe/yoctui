@@ -93,11 +93,21 @@ impl BitBakeBackend for PendingMetadataBackend {
 
 #[tokio::test]
 async fn platform_inspection_worker_is_cancellable_while_metadata_is_pending() {
-    let worker = tokio::spawn(async {
+    use yoctui_model::PlatformInspectionStage;
+    let (report, mut progress) = tokio::sync::watch::channel(PlatformInspectionStage::Connect);
+    let worker = tokio::spawn(async move {
         let mut backend = PendingMetadataBackend;
-        inspect_kernel_workbench(None, &mut backend).await
+        inspect_kernel_workbench(None, &mut backend, |stage| {
+            report.send_replace(stage);
+        })
+        .await
     });
-    tokio::task::yield_now().await;
+    tokio::time::timeout(Duration::from_secs(1), progress.changed())
+        .await
+        .expect("provider lookup never started")
+        .unwrap();
+    assert_eq!(*progress.borrow(), PlatformInspectionStage::ResolveProvider);
+    assert_eq!(progress.borrow().completed_steps(), 2);
     assert!(!worker.is_finished());
 
     worker.abort();

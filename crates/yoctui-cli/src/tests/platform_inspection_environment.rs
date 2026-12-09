@@ -93,6 +93,27 @@ async fn platform_inspection_reconstructs_the_selected_build_environment() {
 }
 
 #[tokio::test]
+async fn platform_inspection_uses_the_active_profiles_configured_initializer() {
+    let fixture = Fixture::new();
+    let script = fixture.source.join("custom-initialize");
+    fs::write(
+        &script,
+        "export BUILDDIR=\"$1\"\nexport YOCTUI_PLATFORM_INSPECTION_TEST=custom\n",
+    )
+    .unwrap();
+    let profile = BuildEnvironmentProfile {
+        source_dir: fixture.source.clone(),
+        build_dir: fixture.build.clone(),
+        init_script: script,
+    };
+    let environment =
+        initialize_platform_profile(&fixture.build, Some(&fixture.source), Some(profile))
+            .await
+            .unwrap();
+    assert_eq!(environment["YOCTUI_PLATFORM_INSPECTION_TEST"], "custom");
+}
+
+#[tokio::test]
 async fn platform_inspection_uses_selected_sibling_source_not_ancestor_initializer() {
     let fixture = Fixture::new();
     Fixture::script(

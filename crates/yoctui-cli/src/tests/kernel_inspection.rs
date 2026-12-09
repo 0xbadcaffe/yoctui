@@ -74,7 +74,17 @@ for line in sys.stdin:
 #[tokio::test]
 async fn kernel_inspection_queries_authoritative_staging_config_after_workdir_is_purged() {
     let (_root, mut backend, shared) = fixture(Some("absolute"), false).await;
-    let action = inspect_kernel_workbench(None, &mut backend).await;
+    let stages = std::cell::RefCell::new(Vec::new());
+    let action =
+        inspect_kernel_workbench(None, &mut backend, |stage| stages.borrow_mut().push(stage)).await;
+    assert_eq!(
+        stages.into_inner(),
+        [
+            PlatformInspectionStage::ResolveProvider,
+            PlatformInspectionStage::ReadPaths,
+            PlatformInspectionStage::ScanFiles
+        ]
+    );
     backend.shutdown().await.unwrap();
     let Action::KernelLoaded(inventory) = action else {
         panic!("exact staging metadata must yield a typed kernel inventory");
@@ -102,7 +112,7 @@ async fn kernel_inspection_queries_authoritative_staging_config_after_workdir_is
 async fn kernel_inspection_keeps_missing_or_relative_staging_explicit_without_guessing() {
     for staging in [None, Some("relative/other-build")] {
         let (_root, mut backend, shared) = fixture(staging, false).await;
-        let action = inspect_kernel_workbench(None, &mut backend).await;
+        let action = inspect_kernel_workbench(None, &mut backend, |_| {}).await;
         backend.shutdown().await.unwrap();
         let Action::KernelLoaded(inventory) = action else {
             panic!("available source should remain browsable with a partial staging query");
@@ -126,7 +136,7 @@ async fn kernel_inspection_keeps_missing_or_relative_staging_explicit_without_gu
 #[tokio::test]
 async fn kernel_inspection_retains_recipe_metadata_failure_without_scanning_guessed_roots() {
     let (_root, mut backend, _shared) = fixture(Some("absolute"), true).await;
-    let action = inspect_kernel_workbench(None, &mut backend).await;
+    let action = inspect_kernel_workbench(None, &mut backend, |_| {}).await;
     backend.shutdown().await.unwrap();
     assert!(
         matches!(action, Action::KernelFailed(message) if message.contains("metadata unavailable"))

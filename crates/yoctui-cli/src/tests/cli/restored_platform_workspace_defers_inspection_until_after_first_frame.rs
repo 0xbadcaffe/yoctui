@@ -65,7 +65,9 @@ fn restored_platform_workspace_defers_inspection_until_after_first_frame() {
         };
         assert!(matches!(
             inventory,
-            yoctui_model::PlatformInventoryState::Loading
+            yoctui_model::PlatformInventoryState::Loading(
+                yoctui_model::PlatformInspectionStage::Waiting
+            )
         ));
     }
 }

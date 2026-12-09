@@ -1,5 +1,6 @@
 //! Firmware inspection.
 use super::*;
+use yoctui_model::PlatformInspectionStage;
 
 pub(crate) async fn firmware_variable_hint(
     backend: &mut dyn BitBakeBackend,
@@ -71,7 +72,9 @@ pub(crate) async fn inspect_firmware_workbench(
     recipes: Vec<String>,
     deploy_dir: Option<PathBuf>,
     backend: &mut dyn BitBakeBackend,
+    progress: impl Fn(PlatformInspectionStage),
 ) -> Action {
+    progress(PlatformInspectionStage::ResolveProvider);
     let image = image.as_deref();
     let preferred =
         firmware_variable_hint(backend, "PREFERRED_PROVIDER_virtual/bootloader", image).await;
@@ -134,6 +137,7 @@ pub(crate) async fn inspect_firmware_workbench(
         ));
     };
 
+    progress(PlatformInspectionStage::ReadPaths);
     let mut roots = Vec::new();
     let mut limitations = Vec::new();
     let mut provider = None;
@@ -172,6 +176,7 @@ pub(crate) async fn inspect_firmware_workbench(
         uboot_machine.as_deref(),
         efi_provider.as_deref(),
     );
+    progress(PlatformInspectionStage::ScanFiles);
     let scan = tokio::task::spawn_blocking(move || PlatformArtifactAdapter.scan(roots)).await;
     match scan {
         Ok(Ok(scan)) => {

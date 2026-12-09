@@ -1,17 +1,21 @@
 //! Kernel inspection.
 use super::*;
+use yoctui_model::PlatformInspectionStage;
 
 pub(crate) async fn inspect_kernel_workbench(
     deploy_dir: Option<PathBuf>,
     backend: &mut dyn BitBakeBackend,
+    progress: impl Fn(PlatformInspectionStage),
 ) -> Action {
     let target = "virtual/kernel".to_owned();
+    progress(PlatformInspectionStage::ResolveProvider);
     let metadata = match backend.get_recipe_metadata(target.clone()).await {
         Ok(metadata) => metadata,
         Err(error) => {
             return Action::KernelFailed(error.to_string());
         }
     };
+    progress(PlatformInspectionStage::ReadPaths);
     let mut roots = Vec::new();
     let mut limitations = Vec::new();
     let mut provider = None;
@@ -44,6 +48,7 @@ pub(crate) async fn inspect_kernel_workbench(
     if let Some(deploy) = deploy_dir {
         roots.push(deploy);
     }
+    progress(PlatformInspectionStage::ScanFiles);
     let scan = tokio::task::spawn_blocking(move || PlatformArtifactAdapter.scan(roots)).await;
     match scan {
         Ok(Ok(scan)) => {

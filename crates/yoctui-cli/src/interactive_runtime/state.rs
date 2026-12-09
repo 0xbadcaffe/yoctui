@@ -111,7 +111,8 @@ pub(super) struct InteractiveRuntime {
     pub(super) render_measurement_started: Instant,
     pub(super) prefix_state: PrefixState,
     pub(super) pending_terminal_event: Option<Event>,
-    pub(super) startup_platform_inspection: Option<Screen>,
+    pub(super) pending_platform_inspections:
+        std::collections::VecDeque<super::platform_inspection_operation::PlatformInspectionRequest>,
     #[cfg(unix)]
     pub(super) termination: tokio::sync::mpsc::Receiver<()>,
 }

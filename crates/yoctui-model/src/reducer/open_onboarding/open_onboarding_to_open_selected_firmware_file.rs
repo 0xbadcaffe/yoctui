@@ -197,7 +197,11 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             return update(app, Action::RawMode(RawModeAction::OpenFavorites));
         }
         Action::InspectKernel => {
-            app.kernel.inventory = PlatformInventoryState::Loading;
+            if matches!(app.kernel.inventory, PlatformInventoryState::Loading(_)) {
+                return None;
+            }
+            app.kernel.inventory =
+                PlatformInventoryState::Loading(PlatformInspectionStage::Waiting);
             return Some(Effect::InspectKernel);
         }
         Action::KernelLoaded(mut inventory) => {
@@ -209,8 +213,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             app.kernel.device_tree_selection = 0;
         }
         Action::KernelFailed(message) => {
-            app.kernel.inventory = PlatformInventoryState::Failed(message.clone());
-            app.notification = Some(format!("Kernel inspection failed: {message}"));
+            app.kernel.inventory = PlatformInventoryState::Failed(message);
         }
         Action::CycleKernelView => {
             if app.kernel_debug.visible {
@@ -317,7 +320,11 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         Action::CompileSelectedKernelDts => begin_platform_dtc_compile(app, true),
         Action::DecompileSelectedKernelDtb => begin_platform_dtc_decompile(app, true),
         Action::InspectFirmware => {
-            app.firmware.inventory = PlatformInventoryState::Loading;
+            if matches!(app.firmware.inventory, PlatformInventoryState::Loading(_)) {
+                return None;
+            }
+            app.firmware.inventory =
+                PlatformInventoryState::Loading(PlatformInspectionStage::Waiting);
             return Some(Effect::InspectFirmware);
         }
         Action::FirmwareLoaded(mut inventory) => {
@@ -329,8 +336,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             app.firmware.device_tree_selection = 0;
         }
         Action::FirmwareFailed(message) => {
-            app.firmware.inventory = PlatformInventoryState::Failed(message.clone());
-            app.notification = Some(format!("Firmware inspection failed: {message}"));
+            app.firmware.inventory = PlatformInventoryState::Failed(message);
         }
         Action::CycleFirmwareView => app.firmware.cycle_view(),
         Action::SetFirmwareView(view) => app.firmware.view = view,

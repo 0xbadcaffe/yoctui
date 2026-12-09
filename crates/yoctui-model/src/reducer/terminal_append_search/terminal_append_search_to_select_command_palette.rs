@@ -233,14 +233,12 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             if app.screen == Screen::Kernel
                 && matches!(app.kernel.inventory, PlatformInventoryState::NotLoaded)
             {
-                app.kernel.inventory = PlatformInventoryState::Loading;
-                return Some(Effect::InspectKernel);
+                return update(app, Action::InspectKernel);
             }
             if app.screen == Screen::Firmware
                 && matches!(app.firmware.inventory, PlatformInventoryState::NotLoaded)
             {
-                app.firmware.inventory = PlatformInventoryState::Loading;
-                return Some(Effect::InspectFirmware);
+                return update(app, Action::InspectFirmware);
             }
             if app.screen == Screen::Images
                 && matches!(app.image_artifacts, ImageArtifactInventoryState::NotLoaded)

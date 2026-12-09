@@ -347,11 +347,49 @@ pub struct PlatformInventory {
     pub limitations: Vec<String>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PlatformInspectionStage {
+    Waiting,
+    Initialize,
+    Connect,
+    ResolveProvider,
+    ReadPaths,
+    ScanFiles,
+    ReleaseBridge,
+}
+
+impl PlatformInspectionStage {
+    pub const TOTAL_STEPS: u8 = 6;
+
+    pub const fn completed_steps(self) -> u8 {
+        match self {
+            Self::Waiting | Self::Initialize => 0,
+            Self::Connect => 1,
+            Self::ResolveProvider => 2,
+            Self::ReadPaths => 3,
+            Self::ScanFiles => 4,
+            Self::ReleaseBridge => 5,
+        }
+    }
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Waiting => "Waiting for metadata access",
+            Self::Initialize => "Initializing the build environment",
+            Self::Connect => "Connecting to BitBake",
+            Self::ResolveProvider => "Resolving the provider recipe",
+            Self::ReadPaths => "Reading configuration and device-tree paths",
+            Self::ScanFiles => "Scanning configuration and device-tree files",
+            Self::ReleaseBridge => "Closing the metadata connection",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum PlatformInventoryState {
     #[default]
     NotLoaded,
-    Loading,
+    Loading(PlatformInspectionStage),
     Available(PlatformInventory),
     Failed(String),
 }

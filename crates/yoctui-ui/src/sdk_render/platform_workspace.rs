@@ -43,11 +43,41 @@ pub(crate) fn platform_workspace(
         PlatformInventoryState::NotLoaded => {
             lines.push(Line::from("Not inspected. Press r to scan."))
         }
-        PlatformInventoryState::Loading => lines.push(Line::from(
-            "Inspecting provider, configuration, and device trees…",
-        )),
+        PlatformInventoryState::Loading(stage) => {
+            let palette = ThemePalette::for_app(app);
+            let style = palette.role(palette.running, Modifier::BOLD);
+            let [tabs, progress, status] = Layout::vertical([
+                Constraint::Length(1),
+                Constraint::Length(1),
+                Constraint::Min(0),
+            ])
+            .areas(inner);
+            let done = stage.completed_steps();
+            let total = yoctui_model::PlatformInspectionStage::TOTAL_STEPS;
+            let (filled, unfilled) = if app.preferences.symbols == SymbolPreference::Unicode {
+                ("━", "─")
+            } else {
+                ("#", "-")
+            };
+            frame.render_widget(Paragraph::new(lines), tabs);
+            frame.render_widget(
+                ratatui::widgets::LineGauge::default()
+                    .label(Line::styled(format!("{done}/{total} steps complete"), style))
+                    .ratio(f64::from(done) / f64::from(total))
+                    .filled_style(style)
+                    .unfilled_style(palette.role(palette.muted, Modifier::DIM))
+                    .filled_symbol(filled)
+                    .unfilled_symbol(unfilled),
+                progress,
+            );
+            frame.render_widget(Paragraph::new(stage.label()), status);
+            return;
+        }
         PlatformInventoryState::Failed(message) => {
-            lines.push(Line::from(format!("Inspection failed: {message}")))
+            lines.push(Line::from("Inspection failed. Press r to retry."));
+            lines.push(Line::from(message.as_str()));
+            frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
+            return;
         }
         PlatformInventoryState::Available(inventory) => {
             lines.push(Line::from(format!(
@@ -113,7 +143,7 @@ pub(crate) fn platform_workspace(
 pub(crate) fn platform_inspector_text(workbench: &PlatformWorkbench, title: &str) -> String {
     match &workbench.inventory {
         PlatformInventoryState::NotLoaded => format!("{title} has not been inspected."),
-        PlatformInventoryState::Loading => format!("{title} inspection is loading."),
+        PlatformInventoryState::Loading(stage) => stage.label().into(),
         PlatformInventoryState::Failed(message) => format!("{title} inspection failed: {message}"),
         PlatformInventoryState::Available(inventory) => {
             let selected = workbench.selected_file();

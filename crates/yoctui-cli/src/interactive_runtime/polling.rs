@@ -472,19 +472,7 @@ impl InteractiveRuntime {
                 .hardware_native_graphics
                 .paint_frame(&runtime.app, size.width, size.height);
         }
-        let startup_platform_inspection = runtime.startup_platform_inspection.take();
-        match startup_platform_inspection {
-            Some(Screen::Kernel) => runtime.begin_platform_inspection(
-                platform_inspection_operation::PlatformInspectionRequest::Kernel,
-            ),
-            Some(Screen::Firmware) => runtime.begin_platform_inspection(
-                platform_inspection_operation::PlatformInspectionRequest::Firmware,
-            ),
-            _ => {}
-        }
-        if startup_platform_inspection.is_some() {
-            runtime.render_scheduler.invalidate(RenderCause::State);
-        }
+        runtime.start_next_platform_inspection();
         Ok(false)
     }
 }

@@ -29,3 +29,4 @@ with tempfile.TemporaryDirectory(prefix="yoctui-flow-", dir="/tmp") as tmp:
         os.close(terminal.master)
 print("real PTY navigation flow passed")
 PY
+python3 scripts/test-platform-inspection-pty.py

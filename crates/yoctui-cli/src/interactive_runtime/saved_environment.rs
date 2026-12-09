@@ -63,6 +63,7 @@ impl InteractiveRuntime {
             || self.recipe_inspection_operation.is_some()
             || self.devtool_status_operation.is_some()
             || self.platform_inspection_operation.is_some()
+            || !self.pending_platform_inspections.is_empty()
             || self.configuration_io.active()
             || self.devtool_runner.is_some()
             || self.sdk_artifact_operation.is_some()

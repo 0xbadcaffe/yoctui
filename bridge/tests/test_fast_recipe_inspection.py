@@ -66,6 +66,30 @@ class FastRecipeInspectionTests(unittest.TestCase):
         self.assertIsNone(self.connection._fast_recipe_data("u-boot"))
         self.assertEqual(self.parsed, [])
 
+    def test_file_queries_reuse_datastore_after_bitbake_selects_ambiguous_provider(
+        self,
+    ):
+        (self.root / "u-boot_2025.01.bb").write_text("")
+        self.connection.recipes_parsed = False
+        self.connection.tinfoil.parse_recipes = lambda: None
+        self.connection.tinfoil.run_command = lambda command, recipe: (
+            (recipe, None, None, str(self.recipe))
+            if command == "findBestProvider"
+            else None
+        )
+        self.connection.tinfoil.get_file_appends = lambda path: []
+        self.connection.tinfoil.parse_recipe = lambda recipe: self.parse(
+            str(self.recipe)
+        )
+
+        self.connection.get_recipe_metadata("virtual/bootloader")
+        for variable in ("S", "FILE", "B", "WORKDIR"):
+            value = self.connection.get_variable(variable, "virtual/bootloader")
+            self.assertEqual(value["value"], self.data.get(variable))
+
+        self.assertTrue(self.connection.recipes_parsed)
+        self.assertEqual(self.parsed, [str(self.recipe)])
+
     def test_masked_recipe_is_not_selected(self):
         self.config["BBMASK"] = "u-boot_2026"
         self.assertIsNone(self.connection._fast_recipe_data("u-boot"))

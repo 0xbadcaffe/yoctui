@@ -1,8 +1,11 @@
 use super::*;
+use yoctui_model::{
+    BuildEnvironmentProfile, BuildEnvironmentState, PlatformInspectionStage, PlatformInventoryState,
+};
 
 const PLATFORM_INSPECTION_TIMEOUT: Duration = Duration::from_secs(120);
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum PlatformInspectionRequest {
     Kernel,
     Firmware,
@@ -23,28 +26,55 @@ impl PlatformInspectionRequest {
             Self::Firmware => Screen::Firmware,
         }
     }
+
+    fn inventory(self, app: &mut App) -> &mut PlatformInventoryState {
+        match self {
+            Self::Kernel => &mut app.kernel.inventory,
+            Self::Firmware => &mut app.firmware.inventory,
+        }
+    }
 }
 
 pub(super) struct PlatformInspectionOperation {
     request: PlatformInspectionRequest,
     handle: tokio::task::JoinHandle<Action>,
     cancel: tokio::sync::oneshot::Sender<()>,
+    progress: tokio::sync::watch::Receiver<PlatformInspectionStage>,
 }
 
 impl InteractiveRuntime {
     pub(super) fn begin_platform_inspection(&mut self, request: PlatformInspectionRequest) {
-        if self.platform_inspection_operation.is_some() {
-            self.fail_platform_inspection(request, "another platform inspection is running".into());
+        if !self.pending_platform_inspections.contains(&request)
+            && self
+                .platform_inspection_operation
+                .as_ref()
+                .is_none_or(|active| active.request != request)
+        {
+            self.pending_platform_inspections.push_back(request);
+        }
+    }
+
+    pub(super) fn start_next_platform_inspection(&mut self) {
+        if self.platform_inspection_operation.is_some()
+            || self.configuration_io.active()
+            || self.recipe_inspection_operation.is_some()
+        {
             return;
         }
-        if self.configuration_io.active() || self.recipe_inspection_operation.is_some() {
-            // Keep the original request; the poll loop retries after the
-            // other short-lived connection has released BitBake.
-            self.startup_platform_inspection = Some(request.screen());
+        let Some(request) = self.pending_platform_inspections.pop_front() else {
             return;
-        }
+        };
         let build_dir = self.session_build_dir.clone();
         let source_dir = self.app.workspace.source_dir.clone();
+        let profile = match &self.app.build_environment {
+            BuildEnvironmentState::Connected(profile)
+            | BuildEnvironmentState::Configured(profile) => Some(profile.clone()),
+            _ => self
+                .session
+                .verified_environment
+                .as_ref()
+                .map(|saved| saved.profile.clone()),
+        };
         let backend_kind = self.backend_kind.clone();
         let deploy_dir = self
             .app
@@ -61,7 +91,17 @@ impl InteractiveRuntime {
             .map(|recipe| recipe.name.clone())
             .collect();
         let (cancel, mut cancelled) = tokio::sync::oneshot::channel();
+        let (progress_tx, progress) =
+            tokio::sync::watch::channel(PlatformInspectionStage::Initialize);
+        *request.inventory(&mut self.app) =
+            PlatformInventoryState::Loading(PlatformInspectionStage::Initialize);
+        self.render_scheduler
+            .invalidate(crate::render_scheduler::RenderCause::State);
         let handle = tokio::spawn(async move {
+            use PlatformInspectionStage as Stage;
+            let stage = |next| {
+                progress_tx.send_replace(next);
+            };
             if let Err(message) =
                 super::metadata_backend::metadata_backend_start_required(&backend_kind, false)
             {
@@ -69,11 +109,12 @@ impl InteractiveRuntime {
             }
             let mut environment = match tokio::select! {
                 _ = &mut cancelled => return failed_action(request, "inspection cancelled".into()),
-                result = initialized_platform_environment(&build_dir, source_dir.as_deref()) => result,
+                result = initialize_platform_profile(&build_dir, source_dir.as_deref(), profile) => result,
             } {
                 Ok(environment) => environment,
                 Err(error) => return failed_action(request, format!("{error:#}")),
             };
+            stage(Stage::Connect);
             environment.insert("YOCTUI_BRIDGE_FAST_RECIPE_INSPECTION".into(), "1".into());
             let python = env::var("PYTHON").unwrap_or_else(|_| "python3".into());
             let mut backend = match tokio::select! {
@@ -86,10 +127,11 @@ impl InteractiveRuntime {
             let inspection = async {
                 match request {
                     PlatformInspectionRequest::Kernel => {
-                        inspect_kernel_workbench(deploy_dir, &mut backend).await
+                        inspect_kernel_workbench(deploy_dir, &mut backend, stage).await
                     }
                     PlatformInspectionRequest::Firmware => {
-                        inspect_firmware_workbench(image, recipes, deploy_dir, &mut backend).await
+                        inspect_firmware_workbench(image, recipes, deploy_dir, &mut backend, stage)
+                            .await
                     }
                 }
             };
@@ -97,9 +139,15 @@ impl InteractiveRuntime {
                 _ = &mut cancelled => (failed_action(request, "inspection cancelled".into()), false),
                 result = tokio::time::timeout(PLATFORM_INSPECTION_TIMEOUT, inspection) => match result {
                     Ok(action) => (action, true),
-                    Err(_) => (failed_action(request, "platform inspection timed out after 120 seconds".into()), false),
+                    Err(_) => (failed_action(request, format!(
+                        "Timed out after {} seconds. Last step: {}.",
+                        PLATFORM_INSPECTION_TIMEOUT.as_secs(), progress_tx.borrow().label(),
+                    )), false),
                 },
             };
+            if matches!(action, Action::KernelLoaded(_) | Action::FirmwareLoaded(_)) {
+                stage(Stage::ReleaseBridge);
+            }
             let released = completed
                 && tokio::time::timeout(Duration::from_secs(5), backend.shutdown())
                     .await
@@ -114,15 +162,23 @@ impl InteractiveRuntime {
             request,
             handle,
             cancel,
+            progress,
         });
     }
 
     pub(super) async fn poll_platform_inspection(&mut self) -> bool {
-        if !self
-            .platform_inspection_operation
-            .as_ref()
-            .is_some_and(|operation| operation.handle.is_finished())
-        {
+        let Some(operation) = self.platform_inspection_operation.as_mut() else {
+            return false;
+        };
+        if !operation.handle.is_finished() {
+            let stage = *operation.progress.borrow_and_update();
+            let inventory = operation.request.inventory(&mut self.app);
+            if let PlatformInventoryState::Loading(current) = inventory
+                && *current != stage
+            {
+                *current = stage;
+                return true;
+            }
             return false;
         }
         let operation = self
@@ -140,10 +196,6 @@ impl InteractiveRuntime {
         true
     }
 
-    fn fail_platform_inspection(&mut self, request: PlatformInspectionRequest, message: String) {
-        let _ = compatibility_workspace_action(&mut self.app, failed_action(request, message));
-    }
-
     pub(super) async fn stop_platform_inspection(&mut self) {
         if let Some(operation) = self.platform_inspection_operation.take() {
             let _ = operation.cancel.send(());
@@ -156,13 +208,24 @@ pub(crate) async fn initialized_platform_environment(
     build_dir: &Path,
     source_dir: Option<&Path>,
 ) -> Result<BTreeMap<String, String>> {
-    let profile = match source_dir {
+    initialize_platform_profile(build_dir, source_dir, None).await
+}
+
+async fn initialize_platform_profile(
+    build_dir: &Path,
+    source_dir: Option<&Path>,
+    profile: Option<BuildEnvironmentProfile>,
+) -> Result<BTreeMap<String, String>> {
+    let profile = profile.filter(|profile| {
+        profile.build_dir == build_dir
+            || build_dir.canonicalize().is_ok_and(|build| profile.build_dir.canonicalize().is_ok_and(|selected| build == selected))
+    }).or_else(|| match source_dir {
         Some(source) => daemon_commands::selected_build_environment_profile(build_dir, source),
-        None => daemon_commands::inferred_build_environment_profile(build_dir),
-    }
+            None => daemon_commands::daemon_build_environment_profile(build_dir),
+    })
     .with_context(|| {
         format!(
-            "cannot locate oe-init-build-env for the selected build directory {}",
+            "cannot locate oe-init-build-env or init-build-env for the selected build directory {}. Check the Environment script in Build Environment",
             build_dir.display()
         )
     })?;

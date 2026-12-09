@@ -12,3 +12,7 @@ include!("sdk_render/wic_create.rs");
 include!("sdk_render/wic_device.rs");
 
 include!("sdk_render/platform_workspace.rs");
+
+#[cfg(test)]
+#[path = "tests/platform_inspection_progress.rs"]
+mod platform_inspection_progress_tests;
