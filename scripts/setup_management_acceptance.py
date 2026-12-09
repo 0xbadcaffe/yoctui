@@ -47,7 +47,7 @@ def exercise(
     before = conf.read_bytes() if conf.exists() else None
     press(b"n", "Enable fragment")
     edit_id()
-    press(b"\x1b", "3 Fragments / setup details", "Enter confirm")
+    press(b"\x1b", "n enter ID", "Enable fragment")
     assert (conf.read_bytes() if conf.exists() else None) == before, (
         "review/cancel wrote config"
     )

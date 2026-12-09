@@ -1,5 +1,5 @@
 ╭ Dashboard   Tasks 1   Logs   Errors   History   Recipes          All screens  CPU 24%    ⢀ RAM n/a       DISK n/a     RX n/a              TX n/a             ╮
-│ yoctui v0.1.377  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.378  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: ✓ Running · ⣧ Build running · 1 active                                                                                   │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                          Tasks: 4/10 · Elapsed: 00:16:18 · Workers: 1│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -21,7 +21,11 @@ pub fn update(app: &mut App, action: Action) -> Option<Effect> {
         Action::SstateCache(action) => return crate::sstate_cache::reduce(app, action),
         Action::BuildPerformance(action) => return crate::build_performance::reduce(app, action),
         Action::Workbench(action) => return crate::workbench_reduce(app, action),
-        Action::BitBakeSetup(action) => return crate::bitbake_setup::reduce(app, action),
+        Action::BitBakeSetup(action) => {
+            let effect = crate::bitbake_setup::reduce(app, action);
+            synchronize_focus(app);
+            return effect;
+        }
         Action::FileDiff(action) => return crate::file_diff::reduce(app, action),
         Action::EditorSettings(action) => return crate::editor_preferences::reduce(app, action),
         Action::ScrollHelp { delta } => {

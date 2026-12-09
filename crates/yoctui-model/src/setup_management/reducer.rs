@@ -152,6 +152,7 @@ pub(crate) fn reduce(app: &mut App, action: SetupManageAction) -> Option<Effect>
             let dialog = (**dialog).clone();
             let state = &mut app.bitbake_setup.management;
             state.generation = state.generation.wrapping_add(1);
+            state.loading = false;
             let generation = state.generation;
             if let Some(Dialog::BitBakeSetupOperation(d)) = app.active_dialog_mut() {
                 d.preparing = Some(generation);
@@ -245,8 +246,13 @@ pub(crate) fn reduce(app: &mut App, action: SetupManageAction) -> Option<Effect>
         }
         A::Cancel => {
             if let Some(Dialog::BitBakeSetupOperation(d)) = app.active_dialog_mut() {
-                if d.editor.take().is_none() {
-                    close_dialog(app);
+                if d.editor.take().is_some() {
+                    return None;
+                }
+                let preparing = d.preparing.is_some();
+                close_dialog(app);
+                if !preparing {
+                    return None;
                 }
             } else {
                 let state = &mut app.bitbake_setup.management;

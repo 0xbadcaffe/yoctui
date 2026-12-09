@@ -231,7 +231,11 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 close_dialog(app);
             }
         }
-        Action::EnvironmentSetup(action) => return environment_setup_update(app, action),
+        Action::EnvironmentSetup(action) => {
+            let effect = environment_setup_update(app, action);
+            synchronize_focus(app);
+            return effect;
+        }
         Action::OpenBuildEnvironmentEditor => {
             let profile = match &app.build_environment {
                 BuildEnvironmentState::Configured(profile)

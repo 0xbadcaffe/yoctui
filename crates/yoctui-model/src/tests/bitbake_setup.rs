@@ -102,6 +102,8 @@ fn bitbake_setup_catalogue_rejects_stale_results_and_bounds_selection() {
 #[test]
 fn bitbake_setup_import_reviews_profile_without_running_commands() {
     let mut app = App::new(100, 65536);
+    app.screen = Screen::BuildEnvironment;
+    app.focus = FocusTarget::Workspace;
     let previous = app.build_environment.clone();
     let profile = BuildEnvironmentProfile {
         source_dir: "/tmp/sources".into(),
@@ -118,5 +120,12 @@ fn bitbake_setup_import_reviews_profile_without_running_commands() {
     };
     assert_eq!(setup.values[1], "/tmp/setups/demo/build");
     assert_eq!(setup.values[2], "/tmp/setups/demo/build/init-build-env");
+    assert_eq!(app.focus, FocusTarget::Dialog);
+    update(
+        &mut app,
+        Action::EnvironmentSetup(EnvironmentSetupAction::Cancel),
+    );
+    assert!(app.active_dialog().is_none());
+    assert_eq!(app.focus, FocusTarget::Workspace);
     assert_eq!(app.build_environment, previous);
 }

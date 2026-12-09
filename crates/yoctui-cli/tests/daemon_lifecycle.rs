@@ -14,6 +14,10 @@ fn run(binary: &Path, runtime: &Path, action: &str) -> std::process::Output {
         .args(["daemon", action])
         .env("XDG_RUNTIME_DIR", runtime)
         .env("XDG_STATE_HOME", runtime.join("state"))
+        .env("XDG_CONFIG_HOME", runtime.join("config"))
+        .env("XDG_DATA_HOME", runtime.join("data"))
+        .env_remove("BUILDDIR")
+        .env_remove("YOCTUI_BUILD_DIR")
         .output()
         .unwrap()
 }

@@ -25,6 +25,61 @@ fn send(app: &mut App, a: SetupManageAction) -> Option<Effect> {
 }
 
 #[test]
+fn cancelling_fragment_review_restores_workspace_focus() {
+    let mut app = App::new(20, 2000);
+    app.screen = Screen::BuildEnvironment;
+    app.focus = FocusTarget::Workspace;
+    app.bitbake_setup.management.visible = true;
+    app.bitbake_setup.management.profile = Some(profile());
+    send(&mut app, SetupManageAction::Custom);
+    assert_eq!(app.focus, FocusTarget::Dialog);
+    assert_eq!(app.focus_return, Some(FocusTarget::Workspace));
+
+    send(&mut app, SetupManageAction::Edit);
+    send(&mut app, SetupManageAction::Cancel);
+    assert!(app.active_dialog().is_some());
+    assert_eq!(app.focus, FocusTarget::Dialog);
+
+    update(&mut app, Action::Tick);
+    send(&mut app, SetupManageAction::Cancel);
+    assert!(app.active_dialog().is_none());
+    assert!(app.bitbake_setup.management.visible);
+    assert_eq!(app.focus, FocusTarget::Workspace);
+    assert_eq!(app.focus_return, None);
+}
+
+#[test]
+fn discarding_unconfirmed_fragment_review_keeps_inventory_refresh_running() {
+    let mut app = App::new(20, 2000);
+    app.daemon.status = ClientReplicaStatus::Current;
+    app.bitbake_setup.management.visible = true;
+    app.bitbake_setup.management.profile = Some(profile());
+    app.bitbake_setup.management.trusted_profile = Some(profile());
+    let Some(Effect::BitBakeSetup(BitBakeSetupRequest::Manage(SetupManageRequest::Inspect {
+        generation,
+        ..
+    }))) = send(&mut app, SetupManageAction::Refresh)
+    else {
+        panic!("expected a fragment inventory refresh");
+    };
+
+    send(&mut app, SetupManageAction::Custom);
+    send(&mut app, SetupManageAction::Edit);
+    assert!(send(&mut app, SetupManageAction::Cancel).is_none());
+    assert!(send(&mut app, SetupManageAction::Cancel).is_none());
+    assert!(app.bitbake_setup.management.loading);
+
+    send(
+        &mut app,
+        SetupManageAction::Loaded {
+            generation,
+            result: Ok(Vec::new()),
+        },
+    );
+    assert!(!app.bitbake_setup.management.loading);
+}
+
+#[test]
 fn setup_management_argv_is_exact_and_update_defaults_are_conservative() {
     let mut d = dialog(SetupOperation::Update);
     let r = d.launch().unwrap();
@@ -99,7 +154,10 @@ fn setup_management_review_does_not_mutate_and_busy_daemon_is_rejected() {
             SetupManageRequest::Prepare { .. }
         )))
     ));
-    send(&mut app, SetupManageAction::Cancel);
+    assert_eq!(
+        send(&mut app, SetupManageAction::Cancel),
+        Some(Effect::BitBakeSetup(BitBakeSetupRequest::CancelManagement))
+    );
     assert!(
         send(
             &mut app,
