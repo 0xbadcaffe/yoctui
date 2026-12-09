@@ -10,11 +10,8 @@ fn rejected_command_families_keep_one_reply_and_preserve_the_client_connection()
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let started = Command::new(&binary)
+    let started = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
-        .env_remove("BUILDDIR")
         .output()
         .unwrap();
     assert!(

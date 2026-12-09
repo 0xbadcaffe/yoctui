@@ -11,13 +11,8 @@ fn client_disconnect_between_replies_preserves_the_running_daemon() {
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
-        .env("XDG_CONFIG_HOME", runtime.join("config"))
-        .env("XDG_DATA_HOME", runtime.join("data"))
-        .env_remove("BUILDDIR")
         .output()
         .unwrap();
     assert!(start.status.success(), "{start:?}");

@@ -11,13 +11,8 @@ fn busy_console_writer_control_is_prompt_and_replica_events_remain_contiguous() 
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
-        .env("XDG_CONFIG_HOME", runtime.join("config"))
-        .env("XDG_DATA_HOME", runtime.join("data"))
-        .env_remove("BUILDDIR")
         .output()
         .unwrap();
     assert!(

@@ -1,10 +1,13 @@
 #![cfg(unix)]
 
+#[path = "support/daemon_command.rs"]
+mod daemon_command;
+use daemon_command::isolated_daemon_command;
+
 use std::{
     fs,
     os::unix::fs::DirBuilderExt,
     path::{Path, PathBuf},
-    process::Command,
     time::Duration,
 };
 
@@ -31,10 +34,8 @@ struct DaemonGuard {
 
 impl Drop for DaemonGuard {
     fn drop(&mut self) {
-        let _ = Command::new(&self.binary)
+        let _ = isolated_daemon_command(&self.binary, &self.runtime, &self.runtime.join("state"))
             .args(["daemon", "stop"])
-            .env("XDG_RUNTIME_DIR", &self.runtime)
-            .env("XDG_STATE_HOME", self.runtime.join("state"))
             .output();
         let _ = fs::remove_dir_all(&self.runtime);
     }
@@ -141,10 +142,8 @@ fn exercise_terminal_kind(kind: PtyKind) {
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
         .output()
         .unwrap();
     assert!(

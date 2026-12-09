@@ -4,20 +4,16 @@ use std::{
     fs,
     os::unix::fs::{DirBuilderExt, PermissionsExt},
     path::Path,
-    process::Command,
     thread,
     time::{Duration, Instant},
 };
 
+#[path = "support/daemon_command.rs"]
+mod daemon_command;
+
 fn run(binary: &Path, runtime: &Path, action: &str) -> std::process::Output {
-    Command::new(binary)
+    daemon_command::isolated_daemon_command(binary, runtime, &runtime.join("state"))
         .args(["daemon", action])
-        .env("XDG_RUNTIME_DIR", runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
-        .env("XDG_CONFIG_HOME", runtime.join("config"))
-        .env("XDG_DATA_HOME", runtime.join("data"))
-        .env_remove("BUILDDIR")
-        .env_remove("YOCTUI_BUILD_DIR")
         .output()
         .unwrap()
 }

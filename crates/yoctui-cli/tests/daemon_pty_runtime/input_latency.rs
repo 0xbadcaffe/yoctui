@@ -17,13 +17,8 @@ fn typing_during_console_output_does_not_replace_the_entire_replica() {
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
-        .env("XDG_CONFIG_HOME", runtime.join("config"))
-        .env("XDG_DATA_HOME", runtime.join("data"))
-        .env_remove("BUILDDIR")
         .output()
         .unwrap();
     assert!(

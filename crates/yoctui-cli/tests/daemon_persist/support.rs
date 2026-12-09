@@ -46,10 +46,8 @@ pub(super) fn run(
     state: &Path,
     action: &str,
 ) -> std::process::Output {
-    Command::new(binary)
+    crate::daemon_command::isolated_daemon_command(binary, runtime, state)
         .args(["daemon", action])
-        .env("XDG_RUNTIME_DIR", runtime)
-        .env("XDG_STATE_HOME", state)
         .output()
         .unwrap()
 }

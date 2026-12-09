@@ -1,5 +1,9 @@
 #![cfg(unix)]
 
+#[path = "support/daemon_command.rs"]
+mod daemon_command;
+use daemon_command::isolated_daemon_command;
+
 #[path = "daemon_state_runtime/client_disconnect.rs"]
 mod client_disconnect;
 
@@ -7,7 +11,6 @@ use std::{
     fs,
     os::unix::fs::DirBuilderExt,
     path::{Path, PathBuf},
-    process::Command,
     sync::atomic::{AtomicU64, Ordering},
     time::Duration,
 };
@@ -36,10 +39,8 @@ fn unique_temp_root(label: &str) -> PathBuf {
 
 impl Drop for DaemonGuard {
     fn drop(&mut self) {
-        let _ = Command::new(&self.binary)
+        let _ = isolated_daemon_command(&self.binary, &self.runtime, &self.runtime.join("state"))
             .args(["daemon", "stop"])
-            .env("XDG_RUNTIME_DIR", &self.runtime)
-            .env("XDG_STATE_HOME", self.runtime.join("state"))
             .output();
         let _ = fs::remove_dir_all(&self.runtime);
     }
@@ -144,10 +145,8 @@ fn daemon_state_runtime_owns_snapshot_across_client_detach_and_reattach() {
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
         .output()
         .unwrap();
     assert!(
@@ -196,10 +195,8 @@ fn daemon_state_runtime_owns_snapshot_across_client_detach_and_reattach() {
     );
     assert_eq!(second_snapshot, first_snapshot);
 
-    let status = Command::new(&binary)
+    let status = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "status"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
         .output()
         .unwrap();
     assert!(status.status.success());
@@ -216,10 +213,8 @@ fn daemon_runtime_accepts_a_second_client_while_the_first_is_idle() {
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
         .output()
         .unwrap();
     assert!(
@@ -279,10 +274,8 @@ fn ssh_integration_reattach_keeps_local_daemon_state_after_client_disconnect() {
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
         .output()
         .unwrap();
     assert!(start.status.success());
@@ -315,10 +308,8 @@ fn daemon_integration_validates_handshake_limits_and_reconnect_cursor() {
         binary: binary.clone(),
         runtime: runtime.clone(),
     };
-    let start = Command::new(&binary)
+    let start = isolated_daemon_command(&binary, &runtime, &runtime.join("state"))
         .args(["daemon", "start"])
-        .env("XDG_RUNTIME_DIR", &runtime)
-        .env("XDG_STATE_HOME", runtime.join("state"))
         .output()
         .unwrap();
     assert!(
