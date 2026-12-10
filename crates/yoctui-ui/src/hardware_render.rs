@@ -304,7 +304,7 @@ fn render_viewer(
     let search = if viewer.searching {
         format!("Tab Navigator · Search: {}_", viewer.query)
     } else if viewer.query.is_empty() {
-        "Esc/Backspace library · Tab Navigator · Ctrl+wheel zoom · drag/arrows pan · v text".into()
+        "Esc/Backspace library · Tab Navigator · / find text · Ctrl+wheel zoom · drag/arrows pan · v text".into()
     } else {
         format!(
             "Tab Navigator · Search: {} · {}/{}",

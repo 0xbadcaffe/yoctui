@@ -112,6 +112,16 @@ fn hardware_library_browser_and_viewer_have_typed_controls() {
         hardware_workspace_action(&app, Input::Char('/')),
         Some(Action::Hardware(HardwareAction::BeginSearch))
     );
+    assert_eq!(global_search_action(&app, Input::Char('/')), None);
+    let _ = update(&mut app, Action::Hardware(HardwareAction::BeginSearch));
+    assert!(workspace_text_input_active(&app));
+    let _ = update(&mut app, Action::Hardware(HardwareAction::FinishSearch));
+    app.focus = FocusTarget::Navigator;
+    assert_eq!(
+        global_search_action(&app, Input::Char('/')),
+        Some(Action::OpenGlobalSearch)
+    );
+    app.focus = FocusTarget::Workspace;
     assert_eq!(
         hardware_workspace_action(&app, Input::Char('v')),
         Some(Action::Hardware(HardwareAction::TogglePresentation))

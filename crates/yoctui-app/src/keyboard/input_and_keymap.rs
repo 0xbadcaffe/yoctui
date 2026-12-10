@@ -291,6 +291,9 @@ pub fn global_search_action(app: &yoctui_model::App, key: Input) -> Option<Actio
                 || app.terminal.mode != yoctui_model::TerminalWorkbenchMode::Live))
         || app.screen == yoctui_model::Screen::Devtool
         || (app.screen == yoctui_model::Screen::RawMode && app.focus == FocusTarget::Workspace)
+        || (app.screen == yoctui_model::Screen::Hardware
+            && app.focus == FocusTarget::Workspace
+            && app.hardware.viewer.is_some())
         || (app.platform_menuconfig_visible() && app.focus == FocusTarget::Workspace)
         || workspace_text_input_active(app)
     {
@@ -331,6 +334,8 @@ pub fn workspace_text_input_active(app: &yoctui_model::App) -> bool {
             .as_ref()
             .is_some_and(|draft| draft.editing))
         || (app.screen == yoctui_model::Screen::Tasks && app.task_filter_editing)
+        || (app.screen == yoctui_model::Screen::Hardware
+            && app.hardware.viewer.as_ref().is_some_and(|viewer| viewer.searching))
         || (app.screen == yoctui_model::Screen::Logs
             && (app.logs.searching || app.internal_logs.searching))
         || (matches!(

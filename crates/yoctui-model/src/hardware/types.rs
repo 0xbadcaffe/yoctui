@@ -244,11 +244,18 @@ pub struct HardwareViewerState {
 }
 
 impl HardwareViewerState {
-    pub(super) fn request(&self) -> HardwareLoadRequest {
+    pub(super) fn request(&self, graphics: HardwareGraphicsCapability) -> HardwareLoadRequest {
         HardwareLoadRequest {
             generation: self.generation,
             document: self.document.clone(),
             page: self.page,
+            pdf_load: if self.document.kind == HardwareDocumentKind::Pdf
+                && graphics == HardwareGraphicsCapability::Unavailable
+            {
+                HardwarePdfLoad::Text
+            } else {
+                HardwarePdfLoad::Page
+            },
         }
     }
 
@@ -277,6 +284,14 @@ pub struct HardwareLoadRequest {
     pub generation: u64,
     pub document: HardwareDocument,
     pub page: usize,
+    pub pdf_load: HardwarePdfLoad,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum HardwarePdfLoad {
+    Page,
+    Text,
+    DesktopAndText,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]

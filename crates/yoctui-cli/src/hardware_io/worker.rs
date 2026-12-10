@@ -5,21 +5,25 @@ enum HardwareWork {
         document: yoctui_model::HardwareDocument,
         root: Option<PathBuf>,
     },
-    ProjectLoad {
-        root: PathBuf,
-        request: HardwareLoadRequest,
-    },
     Project(yoctui_model::HardwareProjectRequest),
     Browse {
         generation: u64,
         directory: PathBuf,
     },
-    Load(HardwareLoadRequest),
+    Load {
+        root: Option<PathBuf>,
+        request: HardwareLoadRequest,
+    },
+}
+
+struct HardwareUpdate {
+    action: Action,
+    desktop: Option<(u64, Result<(), String>)>,
 }
 
 #[derive(Default)]
 pub(crate) struct HardwareIo {
-    worker: Option<JoinHandle<Action>>,
+    worker: Option<JoinHandle<HardwareUpdate>>,
     queued: Option<HardwareWork>,
 }
 
@@ -30,7 +34,10 @@ impl HardwareIo {
                 Some(HardwareWork::OpenDesktop { document, root })
             }
             Effect::Hardware(HardwareEffect::LoadProject { root, request }) => {
-                Some(HardwareWork::ProjectLoad { root, request })
+                Some(HardwareWork::Load {
+                    root: Some(root),
+                    request,
+                })
             }
             Effect::Hardware(HardwareEffect::Project(request)) => {
                 Some(HardwareWork::Project(request))
@@ -42,7 +49,10 @@ impl HardwareIo {
                 generation,
                 directory,
             }),
-            Effect::Hardware(HardwareEffect::Load(request)) => Some(HardwareWork::Load(request)),
+            Effect::Hardware(HardwareEffect::Load(request)) => Some(HardwareWork::Load {
+                root: None,
+                request,
+            }),
             _ => self.queued.take(),
         };
         self.start();
@@ -54,39 +64,12 @@ impl HardwareIo {
         }
         self.worker = self.queued.take().map(|work| {
             tokio::spawn(async move {
-                match work {
+                let action = match work {
                     HardwareWork::OpenDesktop { document, root } => {
                         let result = super::desktop::open(document, root).await;
                         Action::Hardware(HardwareAction::DesktopOpened {
                             result: result.map_err(|error| format!("{error:#}")),
                         })
-                    }
-                    HardwareWork::ProjectLoad { root, request } => {
-                        let generation = request.generation;
-                        let path = request.document.path.clone();
-                        let validated = tokio::task::spawn_blocking(move || {
-                            projects::validate_preview(&root, &path)
-                        })
-                        .await;
-                        let result = match validated {
-                            Ok(Ok(())) => load_document(request).await,
-                            Ok(Err(error)) => Err(error),
-                            Err(error) => Err(error.into()),
-                        };
-                        match result {
-                            Ok((page_count, preview, searchable_text)) => {
-                                Action::Hardware(HardwareAction::PreviewLoaded {
-                                    generation,
-                                    page_count,
-                                    preview,
-                                    searchable_text,
-                                })
-                            }
-                            Err(error) => Action::Hardware(HardwareAction::PreviewFailed {
-                                generation,
-                                message: format!("{error:#}"),
-                            }),
-                        }
                     }
                     HardwareWork::Project(request) => {
                         let generation = request.generation;
@@ -123,23 +106,13 @@ impl HardwareIo {
                             message: format!("Hardware browser worker failed: {error}"),
                         }),
                     },
-                    HardwareWork::Load(request) => {
-                        let generation = request.generation;
-                        match load_document(request).await {
-                            Ok((page_count, preview, searchable_text)) => {
-                                Action::Hardware(HardwareAction::PreviewLoaded {
-                                    generation,
-                                    page_count,
-                                    preview,
-                                    searchable_text,
-                                })
-                            }
-                            Err(error) => Action::Hardware(HardwareAction::PreviewFailed {
-                                generation,
-                                message: error.to_string(),
-                            }),
-                        }
+                    HardwareWork::Load { root, request } => {
+                        return load_preview(root, request).await;
                     }
+                };
+                HardwareUpdate {
+                    action,
+                    desktop: None,
                 }
             })
         });
@@ -153,24 +126,82 @@ impl HardwareIo {
         {
             return false;
         }
-        let action = self
-            .worker
-            .take()
-            .expect("finished Hardware worker")
-            .await
-            .unwrap_or_else(|error| {
+        match self.worker.take().expect("finished Hardware worker").await {
+            Ok(completed) => {
+                let _ = yoctui_model::update(app, completed.action);
+                if let Some((generation, result)) = completed.desktop
+                    && app
+                        .hardware
+                        .viewer
+                        .as_ref()
+                        .is_some_and(|viewer| viewer.generation == generation)
+                {
+                    let _ = yoctui_model::update(
+                        app,
+                        Action::Hardware(HardwareAction::DesktopOpened { result }),
+                    );
+                }
+            }
+            Err(error) => {
                 let generation = app
                     .hardware
                     .viewer
                     .as_ref()
-                    .map_or(0, |value| value.generation);
-                Action::Hardware(HardwareAction::PreviewFailed {
-                    generation,
-                    message: format!("Hardware worker failed: {error}"),
-                })
-            });
-        let _ = yoctui_model::update(app, action);
+                    .map_or(0, |viewer| viewer.generation);
+                let _ = yoctui_model::update(
+                    app,
+                    Action::Hardware(HardwareAction::PreviewFailed {
+                        generation,
+                        message: format!("Hardware worker failed: {error}"),
+                    }),
+                );
+            }
+        }
         self.start();
         true
     }
+}
+
+async fn load_preview(root: Option<PathBuf>, request: HardwareLoadRequest) -> HardwareUpdate {
+    let generation = request.generation;
+    // Before either viewer sees a project's PDF, validate its containment.
+    let validated = if let Some(root) = &root {
+        let root = root.clone();
+        let path = request.document.path.clone();
+        tokio::task::spawn_blocking(move || projects::validate_preview(&root, &path))
+            .await
+            .map_err(anyhow::Error::from)
+            .flatten()
+    } else {
+        Ok(())
+    };
+    let (preview, desktop) = match validated {
+        Err(error) => (Err(error), None),
+        Ok(())
+            if request.pdf_load == HardwarePdfLoad::DesktopAndText
+                && request.document.kind == HardwareDocumentKind::Pdf
+                && desktop::session_available() =>
+        {
+            let open = desktop::open(request.document.clone(), root);
+            let (preview, launch) = tokio::join!(load_document(request), open);
+            (
+                preview,
+                Some((generation, launch.map_err(|error| format!("{error:#}")))),
+            )
+        }
+        Ok(()) => (load_document(request).await, None),
+    };
+    let action = Action::Hardware(match preview {
+        Ok((page_count, preview, searchable_text)) => HardwareAction::PreviewLoaded {
+            generation,
+            page_count,
+            preview,
+            searchable_text,
+        },
+        Err(error) => HardwareAction::PreviewFailed {
+            generation,
+            message: format!("{error:#}"),
+        },
+    });
+    HardwareUpdate { action, desktop }
 }

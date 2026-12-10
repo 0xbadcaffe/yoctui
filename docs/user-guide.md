@@ -425,17 +425,18 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 
 ## View Hardware PDFs
 
-Select a PDF and press Enter. Native pages need a SIXEL-capable terminal and
-document tools; without graphics, use `v` for embedded text or `o` for a desktop
-reader when a graphical desktop is available. Click the viewer toolbar, or use `=`/`+`
+Select a PDF and press Enter. Yoctui displays the page inline when the terminal
+supports SIXEL and the document tools are available. On terminals without SIXEL,
+Enter opens the registered desktop PDF reader when a graphical desktop is
+available and loads the extracted text in Yoctui. This works with plain
+`yoctui attach`. Click the inline viewer toolbar, or use `=`/`+`
 and `-` for centered zoom, `0` for fit-to-page and `w` for fit-to-width.
 Arrows or mouse dragging pan; the wheel pans a magnified page (changes pages
 when fitted), and Ctrl+wheel zooms. PgUp/PgDn always change page; `v` shows
-embedded text and Esc returns. Press `o` to open the PDF in your desktop's
+embedded text, `/` searches the current page and Esc returns. Press `o` to open the PDF in your desktop's
 registered reader (GLib `gio` and, for example, Papers, Evince or Okular).
-Its separate window stays open when you close Yoctui. This gives
-full-resolution reading, selection, printing and the reader's available tools;
-the embedded terminal raster viewer is not a PDF editor. Missing prerequisites are explained.
+Use `o` to reopen the reader from the text view. The reader provides full-resolution
+zoom, search, text selection, copying and printing.
 
 ## Application menu
 

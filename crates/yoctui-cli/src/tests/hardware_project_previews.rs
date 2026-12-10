@@ -56,6 +56,7 @@ async fn hardware_project_txt_is_searchable_and_binary_schematic_has_an_honest_l
             kind: HardwareDocumentKind::Text,
         },
         page: 1,
+        pdf_load: HardwarePdfLoad::Page,
     };
     let (_, preview, searchable) = load_document(request).await.unwrap();
     assert_eq!(searchable, vec!["Bootloader complete", "Kernel testing"]);
@@ -73,6 +74,7 @@ async fn hardware_project_txt_is_searchable_and_binary_schematic_has_an_honest_l
             kind: HardwareDocumentKind::Altium,
         },
         page: 1,
+        pdf_load: HardwarePdfLoad::Page,
     };
     let (_, preview, searchable) = load_document(request).await.unwrap();
     assert!(searchable.is_empty());

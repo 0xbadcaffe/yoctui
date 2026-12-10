@@ -10,7 +10,7 @@ pub(super) async fn load_export(
         let pdf = path.with_extension(extension);
         if pdf.exists() {
             validate_source(&pdf, HardwareDocumentKind::Pdf)?;
-            return load_pdf(&pdf, page).await;
+            return load_pdf(&pdf, page, true).await;
         }
     }
     let (text, source_error) = match bounded_source_text(path) {

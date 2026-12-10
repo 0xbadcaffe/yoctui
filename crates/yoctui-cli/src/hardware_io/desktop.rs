@@ -1,5 +1,11 @@
-//! Explicit, shell-free handoff of a validated PDF to the desktop reader.
+//! Shell-free handoff of a validated PDF to the desktop reader.
 use super::*;
+
+pub(super) fn session_available() -> bool {
+    ["DISPLAY", "WAYLAND_DISPLAY"]
+        .into_iter()
+        .any(|name| std::env::var_os(name).is_some_and(|value| !value.is_empty()))
+}
 
 pub(super) async fn open(
     document: yoctui_model::HardwareDocument,
@@ -7,7 +13,7 @@ pub(super) async fn open(
 ) -> Result<()> {
     let path =
         tokio::task::spawn_blocking(move || validated_pdf(&document, root.as_deref())).await??;
-    if std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none() {
+    if !session_available() {
         bail!(
             "A graphical desktop session is required; use the embedded page/text viewer over SSH."
         );

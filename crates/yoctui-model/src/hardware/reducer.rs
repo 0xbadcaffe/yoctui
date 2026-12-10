@@ -230,7 +230,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             viewer.loading = true;
             viewer.error = None;
             state.viewer_generation = viewer.generation;
-            let request = viewer.request();
+            let request = viewer.request(state.graphics_capability);
             return Some(viewer::load_effect(state, request));
         }
         HardwareAction::PreviewLoaded {
@@ -295,7 +295,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                 viewer.pan_x = 0;
                 viewer.pan_y = 0;
                 state.viewer_generation = viewer.generation;
-                let request = viewer.request();
+                let request = viewer.request(state.graphics_capability);
                 return Some(viewer::load_effect(state, request));
             }
         }
@@ -328,6 +328,11 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::TogglePresentation => {
             let viewer = state.viewer.as_mut()?;
+            if viewer.document.kind == HardwareDocumentKind::Pdf
+                && state.graphics_capability == HardwareGraphicsCapability::Unavailable
+            {
+                return None;
+            }
             if matches!(
                 viewer.document.kind,
                 HardwareDocumentKind::Pdf
