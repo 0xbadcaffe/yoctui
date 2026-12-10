@@ -211,19 +211,7 @@ impl InteractiveRuntime {
                 _ => None,
             };
             if let Some(Effect::WriteBbmask(value)) = effect {
-                match write_bbmask(&runtime.session_build_dir, value).await {
-                    Ok(()) => {
-                        refresh_workspace(
-                            &mut runtime.backend,
-                            &mut runtime.app,
-                            "BBMASK saved and workspace metadata refreshed.",
-                        )
-                        .await
-                    }
-                    Err(error) => {
-                        runtime.app.notification = Some(format!("Could not save BBMASK: {error}"))
-                    }
-                }
+                runtime.begin_bbmask_update(value);
             }
         } else if let Some(Dialog::BbmaskEdit(editor)) = runtime.app.active_dialog().cloned() {
             let action = match input {
@@ -234,7 +222,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::BuildCompletion)) {
             let action = if input == Input::Enter
@@ -372,7 +360,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if matches!(
             runtime.app.active_dialog(),
@@ -382,27 +370,36 @@ impl InteractiveRuntime {
                 && let Some(Effect::WriteConfigAssignment(request)) =
                     compatibility_workspace_action(&mut runtime.app, action)
             {
-                let identity = request.identity.clone();
-                match write_config_assignment(&runtime.session_build_dir, request).await {
-                    Ok(()) => {
-                        let _ = update(
-                            &mut runtime.app,
-                            Action::ConfigEditWriteSucceeded {
-                                identity: identity.clone(),
-                            },
-                        );
-                        runtime.configuration_io.saved(identity);
-                    }
-                    Err(error) => {
-                        let _ = update(
-                            &mut runtime.app,
-                            Action::ConfigEditWriteFailed {
+                if runtime.configuration_write_pending() {
+                    let _ = update(&mut runtime.app, Action::ConfigEditWriteFailed {
+                        identity: request.identity,
+                        message: "Another configuration write is in progress. Retry when it finishes.".into(),
+                    });
+                    return Ok(Some(KeyRouteOutcome::Handled));
+                }
+                let build_dir = runtime.session_build_dir.clone();
+                runtime.start_command_io(command_io::WRITE_CONFIGURATION, false, async move {
+                    let identity = request.identity.clone();
+                    let result = write_config_assignment(&build_dir, request).await;
+                    let outcome = command_io::outcome(&result);
+                    let apply: command_io::Apply = Box::new(move |runtime| {
+                        if runtime.session_build_dir != build_dir {
+                            return;
+                        }
+                        let action = match result {
+                            Ok(()) => {
+                                runtime.configuration_io.saved(identity.clone());
+                                Action::ConfigEditWriteSucceeded { identity }
+                            }
+                            Err(error) => Action::ConfigEditWriteFailed {
                                 identity,
                                 message: error.to_string(),
                             },
-                        );
-                    }
-                }
+                        };
+                        let _ = update(&mut runtime.app, action);
+                    });
+                    (outcome, Some(apply))
+                });
             }
         } else if matches!(
             runtime.app.active_dialog(),

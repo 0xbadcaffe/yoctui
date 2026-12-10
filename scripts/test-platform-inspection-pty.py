@@ -36,9 +36,19 @@ with tempfile.TemporaryDirectory(prefix="yoctui-platform-pty-") as tmp:
 original_handle = fixture.handle
 cwd = Path.cwd()
 def handle(message, correlation):
+    kind, recipe = message["type"], message.get("recipe")
+    if kind == "get_layer_relationships":
+        (cwd / "layers-requested").touch()
+        deadline = time.monotonic() + 30
+        while not (cwd / "layers-released").exists() and time.monotonic() < deadline:
+            time.sleep(0.025)
+        fixture.emit({"type": "layer_relationships", "layers": [{
+            "name": "fixture-layer", "priority": 5, "compatible": ["fixture"],
+            "depends": [], "overlays": [], "appends": [],
+        }]}, correlation)
+        return True
     if not os.environ.get("YOCTUI_BRIDGE_FAST_RECIPE_INSPECTION"):
         return original_handle(message, correlation)
-    kind, recipe = message["type"], message.get("recipe")
     if kind == "get_recipe_metadata":
         if recipe == "virtual/kernel":
             deadline = time.monotonic() + 30
@@ -83,7 +93,7 @@ raise SystemExit(fixture.main())
             os.write(terminal.master, b"\x10")
             terminal.wait_for("Command Palette")
             os.write(terminal.master, name.encode())
-            terminal.wait_for("> " + name)
+            terminal.wait_for(name)
             os.write(terminal.master, b"\r")
 
         show("Open Kernel")
@@ -94,7 +104,21 @@ raise SystemExit(fixture.main())
         terminal.wait_for("Waiting for metadata access", absent="Command Palette")
         assert "0/6 steps complete" in terminal.screen.text()
         (evidence / "firmware-queued.txt").write_text(terminal.screen.text())
+        # While the fixture holds BitBake's response, leave both workspaces
+        # and verify that the same requests are still visible in Operations.
+        os.write(terminal.master, b"\x1bOS")  # F4
+        terminal.wait_for("Build Overview", absent="Waiting for metadata access")
+        os.write(terminal.master, b"\x1b[<0;159;3M")  # Click the header progress
+        terminal.wait_for("2 running")
+        assert "Kernel inspection" in terminal.screen.text()
+        assert "Firmware inspection" in terminal.screen.text()
+        (evidence / "operations-elsewhere.txt").write_text(terminal.screen.text())
         (build / "kernel-released").touch()
+        terminal.wait_for("Kernel inspection · Operation completed", timeout=18)
+        terminal.wait_for("Firmware inspection · Operation completed", timeout=18)
+        os.write(terminal.master, b"\x1b[21~")
+        terminal.wait_for("Build Overview", absent="↑/↓ scroll · Esc close")
+        show("Open U-Boot / BIOS")
         terminal.wait_for("fixture-u-boot/.config", timeout=18)
         show("Open Kernel")
         terminal.wait_for("fixture-kernel/.config", absent="Command Palette")
@@ -106,12 +130,31 @@ raise SystemExit(fixture.main())
         terminal.wait_for("Inspection failed. Press r to retry.")
         assert "fixture rejects bootloader metadata" in terminal.screen.text()
         (evidence / "firmware-failure.txt").write_text(terminal.screen.text())
+        os.write(terminal.master, b"\x1b[21~")
+        terminal.wait_for("Firmware inspection · Operation failed")
+        os.write(terminal.master, b"\x1b[21~")
+        terminal.wait_for("Inspection failed. Press r to retry.", absent="↑/↓ scroll · Esc close")
         (build / "firmware-fails").unlink()
         os.write(terminal.master, b"r")
         terminal.wait_for("fixture-u-boot/.config", timeout=18)
+
+        show("Open Layers")
+        terminal.wait_for("Active layer tree", absent="Command Palette")
+        os.write(terminal.master, b"\x1br")  # Alt+r
+        terminal.wait_for("Inspect layer relationships")
+        os.write(terminal.master, b"\x1bOS")
+        terminal.wait_for("Build Overview")
+        (build / "layers-released").touch()
+        os.write(terminal.master, b"\x1b[21~")
+        terminal.wait_for("Inspect layer relationships · Operation completed", timeout=18)
+        os.write(terminal.master, b"\x1b[21~")
+        terminal.wait_for("Build Overview", absent="↑/↓ scroll · Esc close")
+        assert (build / "layers-requested").is_file()
+        show("Open Layer Relationships")
+        terminal.wait_for("fixture-layer")
         terminal.finish()
         print(
-            "Platform PTY passed: progress, queue, results, visible failure and retry."
+            "Platform PTY passed: measured progress, off-screen completion, failure and retry."
         )
     finally:
         if terminal is not None:

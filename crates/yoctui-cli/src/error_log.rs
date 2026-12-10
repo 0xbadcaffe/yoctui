@@ -1,7 +1,6 @@
 //! Bounded client-local reads for the Errors workspace source-log viewer.
 use anyhow::{Context, Result, ensure};
 use std::{fs, io::Read, path::PathBuf};
-use yoctui_model::{Action, App};
 
 const MAX_ERROR_LOG_BYTES: u64 = 8 * 1024 * 1024;
 
@@ -29,24 +28,11 @@ fn read(path: &PathBuf) -> Result<String> {
     String::from_utf8(bytes).context("source log is not UTF-8 text")
 }
 
-pub(crate) async fn load_error_log(app: &mut App, path: PathBuf) {
-    let requested = path.clone();
-    let result = tokio::task::spawn_blocking(move || read(&path)).await;
-    let action = match result {
-        Ok(Ok(content)) => Action::ErrorLogLoaded {
-            path: requested,
-            content,
-        },
-        Ok(Err(error)) => Action::ErrorLogLoadFailed {
-            path: requested,
-            message: error.to_string(),
-        },
-        Err(error) => Action::ErrorLogLoadFailed {
-            path: requested,
-            message: format!("source log reader failed: {error}"),
-        },
-    };
-    let _ = yoctui_model::update(app, action);
+pub(crate) async fn read_error_log(path: PathBuf) -> std::result::Result<String, String> {
+    tokio::task::spawn_blocking(move || read(&path))
+        .await
+        .map_err(|error| format!("Source log reader failed: {error}"))?
+        .map_err(|error| error.to_string())
 }
 
 #[cfg(test)]

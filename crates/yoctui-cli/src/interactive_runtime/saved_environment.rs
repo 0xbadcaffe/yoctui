@@ -53,7 +53,8 @@ impl InteractiveRuntime {
     }
 
     fn environment_bound_work_active(&self) -> bool {
-        self.environment_operation.is_some()
+        !self.command_io.active.is_empty()
+            || self.environment_operation.is_some()
             || self.clone_operation.is_some()
             || self.signature_operation.is_some()
             || self.package_operation.is_some()

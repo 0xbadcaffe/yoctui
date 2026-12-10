@@ -1,17 +1,28 @@
 use super::*;
-use yoctui_model::{DaemonControl, DaemonManagerState};
+use yoctui_model::{DaemonControl, DaemonManagerState, OperationOutcome};
 
 #[derive(Default)]
 pub(super) struct DaemonManagerIo {
-    task: Option<tokio::task::JoinHandle<DaemonManagerState>>,
+    task: Option<tokio::task::JoinHandle<(DaemonManagerState, OperationOutcome)>>,
+    pub(super) explicit_operation: Option<&'static str>,
     next_refresh: Option<Instant>,
 }
 
 impl DaemonManagerIo {
-    fn refresh(&mut self, app: &mut App, action: Option<DaemonControl>) {
+    fn refresh(&mut self, app: &mut App, action: Option<DaemonControl>, explicit: bool) {
         if self.task.is_some() {
+            if explicit && action.is_none() && self.explicit_operation.is_none() {
+                self.explicit_operation = Some("Inspect daemon health");
+            }
             return;
         }
+        self.explicit_operation = explicit.then_some(match action {
+            None => "Inspect daemon health",
+            Some(DaemonControl::Start) => "Start daemon",
+            Some(DaemonControl::Stop) => "Stop daemon",
+            Some(DaemonControl::Restart) => "Restart daemon",
+            Some(DaemonControl::Configure) => "Update daemon configuration",
+        });
         app.daemon_manager.loading = true;
         app.daemon_manager.message = Some("Refreshing daemon health…".into());
         let build = app.daemon_manager.build_directory.clone();
@@ -23,20 +34,35 @@ impl DaemonManagerIo {
                 None
             };
             let mut state = crate::daemon_manager_io::inspect().await;
-            if let Some(result) = result {
-                state.message =
-                    Some(result.unwrap_or_else(|error| format!("Control refused/failed: {error}")));
-            }
-            state
+            let outcome = match result {
+                Some(Ok(message)) => {
+                    state.message = Some(message);
+                    OperationOutcome::Succeeded
+                }
+                Some(Err(error)) => {
+                    state.message = Some(format!("Control refused/failed: {error}"));
+                    OperationOutcome::Failed(error.to_string())
+                }
+                None => OperationOutcome::Succeeded,
+            };
+            (state, outcome)
         }));
     }
 
-    pub(super) async fn poll(&mut self, app: &mut App) -> bool {
+    pub(super) async fn poll(
+        &mut self,
+        app: &mut App,
+        operations: &mut operation_center::OperationCenter,
+    ) -> bool {
         let mut changed = false;
         if self.task.as_ref().is_some_and(|task| task.is_finished()) {
             let result = self.task.take().expect("checked task").await;
+            let label = self.explicit_operation.take();
             match result {
-                Ok(mut state) => {
+                Ok((mut state, outcome)) => {
+                    if let Some(label) = label {
+                        operations.notice(label.into(), outcome);
+                    }
                     let current = &app.daemon_manager;
                     state.logs_visible = current.logs_visible;
                     state.scroll = current.scroll;
@@ -71,6 +97,10 @@ impl DaemonManagerIo {
                     app.daemon_manager = state;
                 }
                 Err(error) => {
+                    if let Some(label) = label {
+                        operations
+                            .notice(label.into(), OperationOutcome::Failed(error.to_string()));
+                    }
                     app.daemon_manager.loading = false;
                     app.daemon_manager.message = Some(format!("Daemon inspection failed: {error}"));
                 }
@@ -86,7 +116,7 @@ impl DaemonManagerIo {
             && !app.daemon_manager.editing
             && app.daemon_manager.review.is_none()
         {
-            self.refresh(app, None);
+            self.refresh(app, None, false);
             changed = true;
         }
         changed
@@ -142,12 +172,9 @@ impl InteractiveRuntime {
                 Input::Tab | Input::BackTab => state.source_field = !state.source_field,
                 Input::CtrlC => {
                     let content = state.edited_path().clone();
-                    copy_to_clipboard(&mut self.app, content).await;
+                    self.copy_content(content);
                 }
-                Input::CtrlV => match crate::clipboard::read_system_clipboard().await {
-                    Ok(text) => append_configuration_paste(state, &text),
-                    Err(error) => state.message = Some(format!("Clipboard unavailable: {error}")),
-                },
+                Input::CtrlV => self.read_clipboard(command_io::ClipboardTarget::DaemonPath),
                 Input::Enter => {
                     state.editing = false;
                     state.review = Some(DaemonControl::Configure);
@@ -161,7 +188,8 @@ impl InteractiveRuntime {
             match input {
                 Input::Enter if !state.loading => {
                     state.review = None;
-                    self.daemon_manager_io.refresh(&mut self.app, Some(action));
+                    self.daemon_manager_io
+                        .refresh(&mut self.app, Some(action), true);
                 }
                 Input::Esc => state.review = None,
                 _ => {}
@@ -177,7 +205,7 @@ impl InteractiveRuntime {
                 state.logs_visible = true;
                 state.scroll = 0;
             }
-            Input::Char('r') => self.daemon_manager_io.refresh(&mut self.app, None),
+            Input::Char('r') => self.daemon_manager_io.refresh(&mut self.app, None, true),
             Input::Char('c') if !state.loading => {
                 state.editing = true;
                 state.source_field = false;

@@ -3,6 +3,15 @@ use super::*;
 impl InteractiveRuntime {
     pub(super) async fn handle_mouse(&mut self, mouse: crossterm::event::MouseEvent) -> Result<()> {
         let runtime = self;
+        if runtime.app.operation_display.list_open {
+            use crossterm::event::MouseEventKind;
+            match mouse.kind {
+                MouseEventKind::ScrollUp => runtime.scroll_operation_list(-3),
+                MouseEventKind::ScrollDown => runtime.scroll_operation_list(3),
+                _ => {}
+            }
+            return Ok(());
+        }
         if runtime.app.editor_settings.draft.is_some() {
             return Ok(());
         }
@@ -25,6 +34,25 @@ impl InteractiveRuntime {
         }
         let kind = mouse_kind_from_event(mouse.kind);
         let terminal_size = runtime.terminal.size()?;
+        if mouse.row == 2
+            && matches!(
+                mouse.kind,
+                event::MouseEventKind::Down(event::MouseButton::Left)
+            )
+            && terminal_size.width >= 80
+            && terminal_size.height >= 24
+        {
+            let right = terminal_size.width - 1;
+            let width = yoctui_ui::operation_header_width(&runtime.app, right - 1);
+            if (right - width..right).contains(&mouse.column)
+                && runtime.route_operation_list(
+                    Input::F10,
+                    event::KeyEvent::new(event::KeyCode::F(10), event::KeyModifiers::NONE),
+                )
+            {
+                return Ok(());
+            }
+        }
         if let Some(action) = runtime.hardware_native_graphics.mouse_action(
             &runtime.app,
             terminal_size.width,

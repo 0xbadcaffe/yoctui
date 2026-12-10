@@ -21,7 +21,6 @@ use crossterm::{
         EnterAlternateScreen, LeaveAlternateScreen, SetTitle, disable_raw_mode, enable_raw_mode,
     },
 };
-use error_log::*;
 
 use ratatui::Terminal;
 
@@ -478,9 +477,8 @@ mod recipe_editor;
 use recipe_editor::*;
 mod config_writer;
 use config_writer::*;
-mod workspace_refresh;
-use workspace_refresh::*;
 mod input_routing;
+mod workspace_refresh;
 use input_routing::*;
 mod client_origin;
 use client_origin::*;

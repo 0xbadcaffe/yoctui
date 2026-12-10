@@ -49,8 +49,11 @@ impl InteractiveRuntime {
                     .is_some_and(|identity| identity.name == recipe) =>
             {
                 if let Some(identity) = runtime.pending_devtool_update.take() {
-                    complete_devtool_update(&mut runtime.app, &runtime.session_build_dir, identity)
-                        .await;
+                    runtime.queue_devtool_status_check(
+                        identity,
+                        "Refresh Devtool after patch update",
+                        apply_completed_devtool_update_status,
+                    );
                 }
             }
             Some(DevtoolOperation::UpdateRecipePatch { recipe, .. })
@@ -60,8 +63,11 @@ impl InteractiveRuntime {
                     .is_some_and(|identity| identity.name == recipe) =>
             {
                 if let Some(identity) = runtime.pending_devtool_update.take() {
-                    complete_devtool_update(&mut runtime.app, &runtime.session_build_dir, identity)
-                        .await;
+                    runtime.queue_devtool_status_check(
+                        identity,
+                        "Refresh Devtool after patch update",
+                        apply_completed_devtool_update_status,
+                    );
                 }
             }
             Some(DevtoolOperation::Finish { recipe, .. })
@@ -71,8 +77,11 @@ impl InteractiveRuntime {
                     .is_some_and(|identity| identity.name == recipe) =>
             {
                 if let Some(identity) = runtime.pending_devtool_finish.take() {
-                    complete_devtool_finish(&mut runtime.app, &runtime.session_build_dir, identity)
-                        .await;
+                    runtime.queue_devtool_status_check(
+                        identity,
+                        "Refresh Devtool after finish",
+                        apply_completed_devtool_finish_status,
+                    );
                 }
             }
             Some(DevtoolOperation::DeployTarget { recipe, .. })
@@ -82,8 +91,11 @@ impl InteractiveRuntime {
                     .is_some_and(|identity| identity.name == recipe) =>
             {
                 if let Some(identity) = runtime.pending_devtool_deploy.take() {
-                    complete_devtool_deploy(&mut runtime.app, &runtime.session_build_dir, identity)
-                        .await;
+                    runtime.queue_devtool_status_check(
+                        identity,
+                        "Refresh Devtool after deploy",
+                        apply_completed_devtool_deploy_status,
+                    );
                 }
             }
             Some(DevtoolOperation::UndeployTarget { recipe, .. })
@@ -93,12 +105,11 @@ impl InteractiveRuntime {
                     .is_some_and(|identity| identity.name == recipe) =>
             {
                 if let Some(identity) = runtime.pending_devtool_undeploy.take() {
-                    complete_devtool_undeploy(
-                        &mut runtime.app,
-                        &runtime.session_build_dir,
+                    runtime.queue_devtool_status_check(
                         identity,
-                    )
-                    .await;
+                        "Refresh Devtool after undeploy",
+                        apply_completed_devtool_undeploy_status,
+                    );
                 }
             }
             Some(DevtoolOperation::Upgrade { recipe })
@@ -108,12 +119,11 @@ impl InteractiveRuntime {
                     .is_some_and(|identity| identity.name == recipe) =>
             {
                 if let Some(identity) = runtime.pending_devtool_upgrade.take() {
-                    complete_devtool_upgrade(
-                        &mut runtime.app,
-                        &runtime.session_build_dir,
+                    runtime.queue_devtool_status_check(
                         identity,
-                    )
-                    .await;
+                        "Refresh Devtool after upgrade",
+                        apply_completed_devtool_upgrade_status,
+                    );
                 }
             }
             Some(DevtoolOperation::Reset { recipe })
@@ -123,8 +133,11 @@ impl InteractiveRuntime {
                     .is_some_and(|identity| identity.name == recipe) =>
             {
                 if let Some(identity) = runtime.pending_devtool_reset.take() {
-                    complete_devtool_reset(&mut runtime.app, &runtime.session_build_dir, identity)
-                        .await;
+                    runtime.queue_devtool_status_check(
+                        identity,
+                        "Refresh Devtool after reset",
+                        apply_completed_devtool_reset_status,
+                    );
                 }
             }
             _ if runtime.devtool_jobs.active_operation().is_none() => {

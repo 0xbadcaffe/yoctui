@@ -11,7 +11,7 @@ impl InteractiveRuntime {
                 let effect =
                     compatibility_workspace_action(&mut runtime.app, Action::RawMode(action));
                 if let Some(Effect::CopyToClipboard(content)) = effect {
-                    copy_to_clipboard(&mut runtime.app, content).await;
+                    runtime.copy_content(content);
                     return Ok(Some(KeyRouteOutcome::Handled));
                 }
                 if matches!(effect.as_ref(), Some(Effect::PersistSettings)) {
@@ -100,7 +100,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 config_copy_effect(&mut runtime.app, input)
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if runtime.app.screen == yoctui_model::Screen::Configuration
             && input == Input::Char('o')

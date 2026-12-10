@@ -34,34 +34,28 @@ pub(crate) fn recipe_editor_files(root: &Path) -> Result<Vec<PathBuf>> {
     Ok(files)
 }
 
-pub(crate) async fn open_workspace_editor(app: &mut App, recipe: String, root: PathBuf) {
-    if app.workbench.recovering {
-        app.workbench.deferred_recipe = Some((recipe, root));
-        app.screen = Screen::Workbench;
-        app.focus = yoctui_model::FocusTarget::Workspace;
-        return;
-    }
-    // Validate just the root. The Workbench expands directories lazily instead
-    // of recursively walking an entire kernel or Poky checkout before opening.
-    match tokio::task::spawn_blocking(move || root.canonicalize()).await {
-        Ok(Ok(root)) => {
-            let _ = update(
-                app,
-                Action::Workbench(yoctui_model::WorkbenchAction::OpenRecipe { recipe, root }),
-            );
-        }
-        result => app.notification = Some(format!("Could not open recipe workspace: {result:?}")),
-    }
+pub(crate) async fn prepare_recipe_workspace(recipe: String, root: PathBuf) -> Result<Action> {
+    // Workbench expands directories lazily. Validate only the root.
+    let root = tokio::fs::canonicalize(&root)
+        .await
+        .with_context(|| format!("Could not open recipe workspace {}", root.display()))?;
+    Ok(Action::Workbench(
+        yoctui_model::WorkbenchAction::OpenRecipe { recipe, root },
+    ))
 }
 
-pub(crate) async fn open_single_workspace_file(app: &mut App, label: String, path: PathBuf) {
+pub(crate) fn prepare_single_workspace_file(
+    app: &mut App,
+    label: String,
+    path: PathBuf,
+) -> Option<PathBuf> {
     let Some(root) = path.parent().map(Path::to_path_buf) else {
         app.notification = Some("The generated DTS has no parent directory.".into());
-        return;
+        return None;
     };
     let Some(file) = path.file_name().map(PathBuf::from) else {
         app.notification = Some("The generated DTS has no filename.".into());
-        return;
+        return None;
     };
     if let Some(Effect::LoadRecipeEditorFile(path)) = compatibility_workspace_action(
         app,
@@ -75,8 +69,9 @@ pub(crate) async fn open_single_workspace_file(app: &mut App, label: String, pat
             editor.context = yoctui_model::SourceEditorContext::DeviceTree;
             editor.focus = yoctui_model::RecipeEditorFocus::Document;
         }
-        load_recipe_editor_file(app, path).await;
+        return Some(path);
     }
+    None
 }
 
 #[cfg(test)]

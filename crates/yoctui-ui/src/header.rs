@@ -132,7 +132,26 @@ pub(crate) fn workbench_header(frame: &mut Frame, app: &App, area: Rect, now: Sy
             ..identity
         };
         let lower_edge = (area.height >= 5).then(|| inner.bottom());
-        render_header_status(frame, app, status_row, lower_edge, &palette);
+        let operation_width = crate::operation_progress_render::status_width(app, status_row.width);
+        let width = status_row.width - operation_width;
+        render_header_status(
+            frame,
+            app,
+            Rect {
+                width,
+                ..status_row
+            },
+            lower_edge,
+            &palette,
+        );
+        if operation_width > 0 {
+            crate::operation_progress_render::status(
+                frame,
+                app,
+                Rect::new(status_row.x + width, status_row.y, operation_width, 1),
+                &palette,
+            );
+        }
     }
     if inner.height >= 3 {
         let build_row = Rect {

@@ -115,7 +115,7 @@ impl InteractiveRuntime {
                 )
                 .await;
             } else if let Some(Effect::LoadRecipeEditorFile(path)) = effect {
-                load_recipe_editor_file(&mut runtime.app, path).await;
+                runtime.load_source_file(path, false);
             } else if let Some(effect @ Effect::InspectRecipeEditorGitUi { .. }) = effect {
                 runtime.editor_gitui_io.submit(effect);
             } else if let Some(Effect::OpenInEditor(path)) = effect {
@@ -161,7 +161,7 @@ impl InteractiveRuntime {
                     let _ = compatibility_workspace_action(&mut runtime.app, action);
                 }
                 Some(Effect::CopyToClipboard(report)) => {
-                    copy_to_clipboard(&mut runtime.app, report).await;
+                    runtime.copy_content(report);
                 }
                 _ => {}
             }
@@ -177,7 +177,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if matches!(
             runtime.app.active_dialog(),
@@ -206,9 +206,7 @@ impl InteractiveRuntime {
             };
             match action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                Some(Effect::CopyToClipboard(content)) => {
-                    copy_to_clipboard(&mut runtime.app, content).await
-                }
+                Some(Effect::CopyToClipboard(content)) => runtime.copy_content(content),
                 Some(effect) => runtime.submit_environment_setup_effect(effect),
                 None => {}
             }
@@ -244,7 +242,7 @@ impl InteractiveRuntime {
                 .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             if let Some(effect) = effect {
                 if let Effect::CopyToClipboard(content) = effect {
-                    copy_to_clipboard(&mut runtime.app, content).await;
+                    runtime.copy_content(content);
                     return Ok(Some(KeyRouteOutcome::ContinueLoop));
                 }
                 let _ = route_independent_maintenance_effect(
@@ -261,7 +259,7 @@ impl InteractiveRuntime {
                 .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             if let Some(effect) = effect {
                 if let Effect::CopyToClipboard(content) = effect {
-                    copy_to_clipboard(&mut runtime.app, content).await;
+                    runtime.copy_content(content);
                     return Ok(Some(KeyRouteOutcome::ContinueLoop));
                 }
                 let routed = route_independent_security_effect(
@@ -328,7 +326,7 @@ impl InteractiveRuntime {
                 .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             if let Some(effect) = effect {
                 if let Effect::CopyToClipboard(content) = effect {
-                    copy_to_clipboard(&mut runtime.app, content).await;
+                    runtime.copy_content(content);
                     return Ok(Some(KeyRouteOutcome::ContinueLoop));
                 }
                 let routed = route_independent_qa_effect(

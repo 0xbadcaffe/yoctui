@@ -6,7 +6,10 @@ async fn decompiled_dts_opens_document_at_start_and_scopes_search_to_current_fil
     let path = fixture.path().join("board.dts");
     fs::write(&path, "/dts-v1/;\n/ { model = \"board\"; };\n").unwrap();
     let mut app = App::new(32, 8192);
-    open_single_workspace_file(&mut app, "Images decompiled DTS".into(), path.clone()).await;
+    let requested =
+        prepare_single_workspace_file(&mut app, "Images decompiled DTS".into(), path.clone())
+            .unwrap();
+    load_recipe_editor_file(&mut app, requested).await;
     let Some(Dialog::RecipeEditor(editor)) = app.active_dialog() else {
         panic!("editor missing");
     };

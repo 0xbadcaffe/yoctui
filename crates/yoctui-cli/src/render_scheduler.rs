@@ -74,6 +74,23 @@ pub(crate) fn has_visible_indeterminate_activity(app: &App) -> bool {
         return false;
     }
 
+    if app.operation_display.list_open
+        && app
+            .operation_display
+            .active
+            .iter()
+            .any(|operation| operation.units.is_none())
+    {
+        return true;
+    }
+    if app
+        .operation_display
+        .foreground(app.screen)
+        .is_some_and(|operation| operation.units.is_none())
+    {
+        return true;
+    }
+
     if app.rootfs_pie_frames > 0
         && app.screen == Screen::Images
         && app.images_view == yoctui_model::ImagesView::RootfsPackages

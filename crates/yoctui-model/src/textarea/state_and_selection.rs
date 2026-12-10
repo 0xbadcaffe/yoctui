@@ -55,6 +55,13 @@ impl TextAreaState {
         TextAreaRevision::of(&self.advanced.base_text)
     }
 
+    /// Move the saved baseline to the text written by a background save.
+    /// The buffer and undo history may have moved on while the write ran.
+    pub fn record_saved_text(&mut self, content: String) {
+        self.advanced.diff_base_text.clone_from(&content);
+        self.advanced.base_text = content;
+    }
+
     pub fn is_modified(&self) -> bool {
         self.advanced.base_text != self.text
     }

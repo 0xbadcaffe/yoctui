@@ -62,7 +62,10 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         Action::BeginLayerRelationships => return Some(Effect::GetLayerRelationships),
         Action::LayerRelationshipsLoaded(relationships) => {
             app.layer_relationships = Some(relationships);
-            app.screen = Screen::LayerRelationships;
+            if app.screen == Screen::Layers && app.active_dialog().is_none() && !app.menu.is_open()
+            {
+                app.screen = Screen::LayerRelationships;
+            }
         }
         Action::SelectConfigVariable { delta } => {
             let count = filtered_config_identities(app).len();

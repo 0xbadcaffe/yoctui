@@ -8,15 +8,12 @@ impl InteractiveRuntime {
         }
         if input == Input::CtrlC {
             let content = self.app.editor_settings.draft.clone().unwrap_or_default();
-            copy_to_clipboard(&mut self.app, content).await;
+            self.copy_content(content);
             self.render_scheduler.invalidate(RenderCause::State);
             return Ok(true);
         }
         if input == Input::CtrlV {
-            match crate::clipboard::read_system_clipboard().await {
-                Ok(text) => self.editor_preferences_paste(&text),
-                Err(error) => self.app.editor_settings.error = Some(error.to_string()),
-            }
+            self.read_clipboard(command_io::ClipboardTarget::EditorPreference);
             return Ok(true);
         }
         let action = match input {

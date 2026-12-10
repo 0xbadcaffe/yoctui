@@ -91,6 +91,30 @@ fn saved_environment_requires_review_and_preserves_live_state() {
 }
 
 #[test]
+fn saved_environment_completion_keeps_a_workspace_opened_during_load() {
+    let (mut app, plan) = fixture();
+    act(&mut app, SavedEnvironmentAction::Begin);
+    act(
+        &mut app,
+        SavedEnvironmentAction::Prepared {
+            generation: 1,
+            result: Ok(plan.clone()),
+        },
+    );
+    act(&mut app, SavedEnvironmentAction::Confirm);
+    update(&mut app, Action::Open(Screen::Tasks));
+    act(
+        &mut app,
+        SavedEnvironmentAction::Finished {
+            generation: 1,
+            result: Ok(plan.profile),
+        },
+    );
+    assert_eq!(app.screen, Screen::Tasks);
+    assert!(app.build_environment.connected());
+}
+
+#[test]
 fn saved_environment_cancel_stale_and_error_results_are_safe() {
     let (mut app, plan) = fixture();
     act(&mut app, SavedEnvironmentAction::Begin);

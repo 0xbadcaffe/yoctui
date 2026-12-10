@@ -87,6 +87,9 @@ impl InteractiveRuntime {
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::TerminalLaunch(_))) {
             return Ok(Some(runtime.route_terminal_launch_dialog(input).await?));
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::RecipeEditor(_))) {
+            if runtime.source_editor_loading() && input != Input::Esc {
+                return Ok(Some(KeyRouteOutcome::Handled));
+            }
             let editor = runtime.app.active_dialog().and_then(|dialog| match dialog {
                 Dialog::RecipeEditor(editor) => Some(editor.clone()),
                 _ => None,
@@ -97,7 +100,7 @@ impl InteractiveRuntime {
                 .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             match effect {
                 Some(Effect::LoadRecipeEditorFile(path)) => {
-                    load_recipe_editor_file(&mut runtime.app, path).await;
+                    runtime.load_source_file(path, false);
                 }
                 Some(effect @ Effect::InspectRecipeEditorGitUi { .. }) => {
                     runtime.editor_gitui_io.submit(effect);
@@ -108,25 +111,12 @@ impl InteractiveRuntime {
                     content,
                     expected,
                 }) => {
-                    save_recipe_editor_file(&mut runtime.app, root, path, content, expected).await;
+                    runtime.save_source_file(root, path, content, expected);
                 }
                 Some(Effect::OpenInEditor(path)) => {
                     open_in_editor(&runtime.guard, &mut runtime.app, path.clone(), Some("vim"))
                         .await;
-                    if let Some(editor) = editor {
-                        match crate::recipe_editor::read_source_editor_file(&editor, &path) {
-                            Ok(content) => {
-                                let _ = compatibility_workspace_action(
-                                    &mut runtime.app,
-                                    Action::LoadRecipeEditorExternalContent(content),
-                                );
-                            }
-                            Err(error) => {
-                                runtime.app.notification =
-                                    Some(format!("Could not reload source file: {error}"));
-                            }
-                        }
-                    }
+                    runtime.load_source_file(path, true);
                 }
                 Some(Effect::Start(request)) => {
                     begin_runtime_build(
@@ -139,7 +129,7 @@ impl InteractiveRuntime {
                     .await;
                 }
                 Some(Effect::CopyToClipboard(content)) => {
-                    copy_to_clipboard(&mut runtime.app, content).await;
+                    runtime.copy_content(content);
                 }
                 _ => {}
             }
@@ -314,13 +304,18 @@ impl InteractiveRuntime {
             let effect = resolved_build_removal_confirmation_action(input)
                 .and_then(|action| compatibility_workspace_action(&mut runtime.app, action));
             if let Some(Effect::RemoveSavedBuild(id)) = effect {
-                let action = match build_archive::remove(&runtime.history_root, id.clone()).await {
-                    Ok(_) => Action::ResolvedBuildRemoved { id },
-                    Err(error) => Action::ResolvedBuildRemovalFailed {
-                        message: error.to_string(),
-                    },
-                };
-                let _ = update(&mut runtime.app, action);
+                let root = runtime.history_root.clone();
+                runtime.start_command_io("Remove saved build record", false, async move {
+                    let result = build_archive::remove(&root, id.clone()).await;
+                    let outcome = command_io::outcome(&result);
+                    let action = match result {
+                        Ok(_) => Action::ResolvedBuildRemoved { id },
+                        Err(error) => Action::ResolvedBuildRemovalFailed {
+                            message: error.to_string(),
+                        },
+                    };
+                    (outcome, Some(command_io::apply_action(action)))
+                });
             }
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::QuitConfirmation)) {
             let _ = quit_confirmation_action(input)
@@ -362,7 +357,7 @@ impl InteractiveRuntime {
                             files: vec![file],
                         },
                     ) {
-                        load_recipe_editor_file(&mut runtime.app, path).await;
+                        runtime.load_source_file(path, false);
                     }
                 }
                 _ => {}

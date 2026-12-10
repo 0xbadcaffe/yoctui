@@ -76,35 +76,46 @@ impl InteractiveRuntime {
             return false;
         }
         self.preferred_editor_attempt = Some(key);
-        let editor = editor.clone();
-        let checked_path = path.clone();
-        match tokio::task::spawn_blocking(move || read_source_editor_file(&editor, &checked_path))
-            .await
-        {
-            Ok(Ok(_)) => {}
-            result => {
-                self.app.notification = Some(format!(
-                    "Cannot open terminal editor: {result:?}. Built-in editor remains available."
-                ));
-                return true;
-            }
+        if self.source_editor_loading() {
+            self.preferred_editor_attempt = None;
+            return false;
         }
         let editor = match self.app.active_dialog() {
             Some(Dialog::RecipeEditor(editor)) => editor,
             _ => return false,
         };
-        let request = match preferred_editor_request(&command, editor) {
-            Ok(request) => request,
-            Err(error) => {
-                self.app.notification = Some(format!(
-                    "Cannot open terminal editor: {error}. Built-in editor remains available."
-                ));
-                return true;
-            }
+        let editor = editor.clone();
+        let requested_path = path.clone();
+        let program = command.clone();
+        self.start_command_io("Prepare terminal editor", false, async move {
+            let result = tokio::task::spawn_blocking(move || {
+                read_editor_text(editor.context, &editor.root, &requested_path)?;
+                preferred_editor_request(&program, &editor)
+            })
+            .await
+            .map_err(|error| error.to_string())
+            .and_then(|result| result.map_err(|error| error.to_string()));
+            let outcome = command_io::outcome(&result);
+            let apply: command_io::Apply = Box::new(move |runtime| {
+                if let Ok(request) = result
+                    && matches!(runtime.app.active_dialog(), Some(Dialog::RecipeEditor(editor))
+                        if !editor.is_dirty() && editor.selected_path().as_ref() == Some(&path))
+                {
+                    runtime.pending_preferred_editor = Some((request, command, path));
+                }
+            });
+            (outcome, Some(apply))
+        });
+        true
+    }
+
+    pub(super) async fn launch_prepared_editor(&mut self) -> bool {
+        let Some((request, command, path)) = self.pending_preferred_editor.take() else {
+            return false;
         };
         if !self.app.preferences.terminal_editor_embedded || self.daemon_runtime.is_none() {
             open_in_editor(&self.guard, &mut self.app, path.clone(), Some(&command)).await;
-            load_recipe_editor_file(&mut self.app, path).await;
+            self.load_source_file(path, false);
             return true;
         }
         if let Some(effect) = update(
@@ -118,34 +129,47 @@ impl InteractiveRuntime {
         true
     }
 
-    pub(super) async fn finish_preferred_editor(&mut self, path: PathBuf, name: String) {
-        let foreground = self.app.screen == Screen::TerminalSessions
-            && self
-                .app
-                .selected_terminal_session()
-                .is_some_and(|session| session.name == name);
-        let Some((screen, editor)) = self.app.suspended_recipe_editor.as_ref() else {
+    pub(super) fn finish_preferred_editor(&mut self, path: PathBuf, name: String) {
+        let Some((_, editor)) = self.app.suspended_recipe_editor.as_ref() else {
             return;
         };
         if editor.selected_path().as_ref() != Some(&path) || editor.is_dirty() {
             return;
         }
-        let origin = *screen;
-        let editor = editor.clone();
-        let checked_path = path.clone();
-        match tokio::task::spawn_blocking(move || read_source_editor_file(&editor, &checked_path))
+        let context = editor.context;
+        let root = editor.root.clone();
+        let requested_path = path.clone();
+        self.start_command_io("Reload terminal-edited file", false, async move {
+            let result = tokio::task::spawn_blocking(move || {
+                read_editor_text(context, &root, &requested_path)
+            })
             .await
-        {
-            Ok(Ok(content)) => {
-                if let Some((_, editor)) = &mut self.app.suspended_recipe_editor {
-                    editor.document.accept_external_text(content);
-                    editor.refresh_language_and_validation();
-                }
-            }
-            result => {
-                self.app.notification =
-                    Some(format!("Editor closed; source reload failed: {result:?}"))
-            }
+            .map_err(|error| error.to_string())
+            .and_then(|result| result.map_err(|error| error.to_string()));
+            let outcome = command_io::outcome(&result);
+            let apply: command_io::Apply = Box::new(move |runtime| {
+                runtime.restore_finished_editor(path, &name, result.ok());
+            });
+            (outcome, Some(apply))
+        });
+    }
+
+    fn restore_finished_editor(&mut self, path: PathBuf, name: &str, content: Option<String>) {
+        let foreground = self.app.screen == Screen::TerminalSessions
+            && self
+                .app
+                .selected_terminal_session()
+                .is_some_and(|session| session.name == name);
+        let Some((origin, editor)) = self.app.suspended_recipe_editor.as_mut() else {
+            return;
+        };
+        if editor.selected_path().as_ref() != Some(&path) || editor.is_dirty() {
+            return;
+        }
+        let origin = *origin;
+        if let Some(content) = content {
+            editor.document.accept_external_text(content);
+            editor.refresh_language_and_validation();
         }
         // Never steal focus from a different terminal or another workspace.
         if !foreground {

@@ -38,7 +38,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::SdkPublish(_))) {
             let _ = sdk_publish_dialog_action(input)
@@ -79,7 +79,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if let Some(Dialog::SdkNative(dialog)) = runtime.app.active_dialog() {
             let editing = dialog.editing;
@@ -138,7 +138,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if let Some(Dialog::TestLaunch(dialog)) = runtime.app.active_dialog() {
             let editing = dialog.editing;
@@ -229,7 +229,7 @@ impl InteractiveRuntime {
             {
                 match effect {
                     Effect::CopyToClipboard(content) => {
-                        copy_to_clipboard(&mut runtime.app, content).await;
+                        runtime.copy_content(content);
                     }
                     effect => {
                         let _ = runtime
@@ -264,7 +264,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::TestComparison(_))) {
             let _ = test_comparison_dialog_action(input)
@@ -321,7 +321,7 @@ impl InteractiveRuntime {
             {
                 match effect {
                     Effect::CopyToClipboard(content) => {
-                        copy_to_clipboard(&mut runtime.app, content).await;
+                        runtime.copy_content(content);
                     }
                     effect => {
                         let _ = runtime
@@ -366,7 +366,7 @@ impl InteractiveRuntime {
             if let Some(Effect::CopyToClipboard(content)) =
                 action.and_then(|action| compatibility_workspace_action(&mut runtime.app, action))
             {
-                copy_to_clipboard(&mut runtime.app, content).await;
+                runtime.copy_content(content);
             }
         } else if matches!(runtime.app.active_dialog(), Some(Dialog::WicCreate(_))) {
             let editing = runtime

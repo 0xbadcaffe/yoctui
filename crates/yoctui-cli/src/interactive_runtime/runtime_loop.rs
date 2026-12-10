@@ -13,6 +13,7 @@ impl InteractiveRuntime {
                 break;
             }
             if self.handle_terminal_event().await? {
+                self.refresh_operation_progress();
                 continue;
             }
             self.poll_jobs().await;

@@ -15,6 +15,11 @@ impl InteractiveRuntime {
     pub(super) async fn handle_key(&mut self, k: crossterm::event::KeyEvent) -> Result<bool> {
         let runtime = self;
         if let Some(input) = input_from_key(k)
+            && runtime.route_operation_list(input, k)
+        {
+            return Ok(true);
+        }
+        if let Some(input) = input_from_key(k)
             && runtime.editor_preferences_key(input).await?
         {
             return Ok(true);
@@ -62,19 +67,12 @@ impl InteractiveRuntime {
         if input == Input::CtrlC
             && let Some(content) = yoctui_app::focused_text_copy(&runtime.app)
         {
-            copy_to_clipboard(&mut runtime.app, content).await;
+            runtime.copy_content(content);
             runtime.render_scheduler.invalidate(RenderCause::State);
             return Ok(true);
         }
         if input == Input::CtrlV && yoctui_app::text_paste_active(&runtime.app) {
-            match crate::clipboard::read_system_clipboard().await {
-                Ok(text) => {
-                    runtime.insert_text_paste(text, yoctui_model::TextAreaPasteSource::Clipboard)?
-                }
-                Err(error) => {
-                    runtime.app.notification = Some(format!("Could not paste clipboard: {error}"))
-                }
-            }
+            runtime.read_clipboard(command_io::ClipboardTarget::FocusedText);
             runtime.render_scheduler.invalidate(RenderCause::State);
             return Ok(true);
         }
@@ -96,12 +94,27 @@ impl InteractiveRuntime {
             return Ok(true);
         }
         #[cfg(unix)]
-        if runtime.app.saved_builds.environment.loading
-            || matches!(
-                runtime.app.active_dialog(),
-                Some(Dialog::SavedEnvironmentReview(_))
-            )
-        {
+        if runtime.app.saved_builds.environment.loading {
+            // These destinations only display retained data. Block commands
+            // that could submit new work to the daemon being replaced.
+            let screen = match input {
+                Input::F1 => Some(Screen::Help),
+                Input::F2 => Some(Screen::Tasks),
+                Input::F3 => Some(Screen::BuildHistory),
+                Input::F4 => Some(Screen::Dashboard),
+                Input::F5 => Some(Screen::Logs),
+                _ => None,
+            };
+            if let Some(screen) = screen {
+                let _ = update(&mut runtime.app, Action::Open(screen));
+            }
+            return Ok(true);
+        }
+        #[cfg(unix)]
+        if matches!(
+            runtime.app.active_dialog(),
+            Some(Dialog::SavedEnvironmentReview(_))
+        ) {
             runtime.handle_saved_environment_input(input);
             return Ok(true);
         }
@@ -121,6 +134,10 @@ impl InteractiveRuntime {
             && runtime.clone_operation.is_some()
         {
             clone_operation::cancel(&mut runtime.app, &mut runtime.clone_operation);
+            runtime.operations.notice(
+                "Clone Poky".into(),
+                yoctui_model::OperationOutcome::Cancelled,
+            );
             runtime.render_scheduler.invalidate(RenderCause::State);
             return Ok(true);
         }

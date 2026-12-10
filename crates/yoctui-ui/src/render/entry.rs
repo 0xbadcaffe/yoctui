@@ -45,7 +45,7 @@ pub fn render_at(frame: &mut Frame, app: &App, now: SystemTime) {
     responsive_shell(frame, app, chunks[1], area.width, now);
     workbench_footer(frame, app, chunks[2], now);
     let screen_area = area;
-    let _overlay_rendered = render_shell_overlays(frame, app, area)
+    let overlay_rendered = render_shell_overlays(frame, app, area)
         || render_workflow_dialogs(frame, app, area)
         || render_project_dialogs(frame, app, area)
         || crate::kernel_debug_render::dialog(frame, app, area)
@@ -56,7 +56,9 @@ pub fn render_at(frame: &mut Frame, app: &App, now: SystemTime) {
     {
         dialog_compatibility_overlay(frame, app, dialog, screen_area);
     }
-    if popup_notification(app).is_some()
+    if app.operation_display.list_open {
+        crate::operation_progress_render::operations(frame, app, screen_area);
+    } else if popup_notification(app).is_some()
         && app.active_dialog().is_none()
         && !app.menu.is_open()
         && !app.onboarding.open
@@ -69,5 +71,9 @@ pub fn render_at(frame: &mut Frame, app: &App, now: SystemTime) {
             ))
     {
         notification_popup(frame, app, screen_area);
+    } else if (!overlay_rendered && app.active_dialog().is_none())
+        || matches!(app.active_dialog(), Some(Dialog::RecipeEditor(_)))
+    {
+        crate::operation_progress_render::notice(frame, app, screen_area);
     }
 }

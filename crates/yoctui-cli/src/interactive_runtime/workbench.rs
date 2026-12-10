@@ -43,12 +43,12 @@ impl InteractiveRuntime {
             .is_some_and(|s| s.focus == F::Terminal);
         if terminal && !modal {
             if input == Some(Input::CtrlV) {
-                match crate::clipboard::read_system_clipboard().await {
-                    Ok(text) => {
-                        let _ = update(&mut self.app, Action::TerminalStagePaste(text));
-                    }
-                    Err(error) => self.app.notification = Some(format!("Could not paste: {error}")),
-                }
+                let terminal = self
+                    .app
+                    .workbench
+                    .current()
+                    .and_then(|session| session.terminal);
+                self.read_clipboard(command_io::ClipboardTarget::WorkbenchTerminal(terminal));
                 return Ok(true);
             }
             if self.app.terminal.mode != yoctui_model::TerminalWorkbenchMode::Live
@@ -184,10 +184,8 @@ impl InteractiveRuntime {
     pub(super) async fn dispatch_workbench_effect(&mut self, effect: Effect) {
         match effect {
             effect @ Effect::Workbench(_) => self.workbench_io.submit(&mut self.app, effect),
-            Effect::CopyToClipboard(content) => copy_to_clipboard(&mut self.app, content).await,
-            Effect::OpenWorkspaceEditor { label, root } => {
-                open_workspace_editor(&mut self.app, label, root).await
-            }
+            Effect::CopyToClipboard(content) => self.copy_content(content),
+            Effect::OpenWorkspaceEditor { label, root } => self.open_recipe_workspace(label, root),
             Effect::GetRecipeMetadata(recipe) => self.begin_recipe_metadata(recipe, None),
             Effect::InspectDevtoolStatus(_) => self.begin_selected_devtool_status(),
             Effect::Start(request) => {
@@ -256,7 +254,7 @@ impl InteractiveRuntime {
         if self.workbench_store.ready()
             && let Some((recipe, root)) = self.app.workbench.deferred_recipe.take()
         {
-            open_workspace_editor(&mut self.app, recipe, root).await;
+            self.open_recipe_workspace(recipe, root);
         }
         self.poll_workbench_terminal();
         if self.app.screen == Screen::Workbench {

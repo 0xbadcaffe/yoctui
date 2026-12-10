@@ -119,18 +119,18 @@ fn inspect_image_artifact(
     Ok(ImageArtifactView::Text(text))
 }
 
-pub(crate) async fn open_image_artifact(app: &mut App, root: PathBuf, path: PathBuf) {
-    let checked_root = root.clone();
-    let checked_path = path.clone();
-    let result = tokio::task::spawn_blocking(move || {
+pub(crate) async fn read_image_artifact(
+    root: PathBuf,
+    path: PathBuf,
+) -> std::result::Result<ImageArtifactView, String> {
+    tokio::task::spawn_blocking(move || {
         let dtc = terminal_launcher::executable_on_initialized_path("dtc")
             .and_then(|path| path.canonicalize().ok());
-        inspect_image_artifact(&checked_root, &checked_path, dtc)
+        inspect_image_artifact(&root, &path, dtc)
     })
     .await
     .map_err(|error| format!("Artifact viewer failed: {error}"))
-    .and_then(|result| result.map_err(|error| format!("Could not view artifact: {error:#}")));
-    let _ = update(app, Action::ImageArtifactViewed { root, path, result });
+    .and_then(|result| result.map_err(|error| format!("Could not view artifact: {error:#}")))
 }
 
 #[cfg(test)]

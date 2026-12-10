@@ -55,7 +55,7 @@ impl InteractiveRuntime {
                         _ => None,
                     };
                     if let Some((recipe, root)) = root {
-                        open_workspace_editor(&mut runtime.app, recipe, root).await;
+                        runtime.open_recipe_workspace(recipe, root);
                     }
                 }
                 _ => {
@@ -196,7 +196,7 @@ impl InteractiveRuntime {
                 _ => None,
             };
             if let Some((recipe, root)) = root {
-                open_workspace_editor(&mut runtime.app, recipe, root).await;
+                runtime.open_recipe_workspace(recipe, root);
             }
         } else if runtime.app.screen == yoctui_model::Screen::Recipes && input == Input::Char('t') {
             runtime.begin_selected_devtool_status();
@@ -337,7 +337,7 @@ impl InteractiveRuntime {
                             files: vec![file],
                         },
                     ) {
-                        load_recipe_editor_file(&mut runtime.app, path).await;
+                        runtime.load_source_file(path, false);
                     }
                 }
                 _ => {}
@@ -377,7 +377,7 @@ impl InteractiveRuntime {
                     Action::BeginSelectedLayerWorkspaceEditor,
                 )
             {
-                open_workspace_editor(&mut runtime.app, label, root).await;
+                runtime.open_recipe_workspace(label, root);
             }
         } else if runtime.app.screen == yoctui_model::Screen::Layers
             && matches!(input, Input::Alt('r') | Input::Char('R'))
@@ -386,36 +386,7 @@ impl InteractiveRuntime {
                 compatibility_workspace_action(&mut runtime.app, Action::BeginLayerRelationships),
                 Some(Effect::GetLayerRelationships)
             ) {
-                match runtime.backend.get_layer_relationships().await {
-                    Ok(layers) => {
-                        let _ = compatibility_workspace_action(
-                            &mut runtime.app,
-                            Action::LayerRelationshipsLoaded(LayerRelationships {
-                                layers: layers
-                                    .into_iter()
-                                    .map(|layer| LayerRelationship {
-                                        name: layer.name,
-                                        priority: layer.priority,
-                                        compatible: layer.compatible,
-                                        depends: layer.depends,
-                                        overlays: layer.overlays,
-                                        appends: layer.appends,
-                                    })
-                                    .collect(),
-                            }),
-                        );
-                    }
-                    Err(error) => {
-                        let _ = compatibility_workspace_action(
-                            &mut runtime.app,
-                            Action::Failure(AppError::new(
-                                "Layers",
-                                error.to_string(),
-                                "use a bridge connected to a BitBake server that supports get_layer_relationships",
-                            )),
-                        );
-                    }
-                }
+                runtime.begin_layer_relationships();
             }
         } else {
             return Ok(None);

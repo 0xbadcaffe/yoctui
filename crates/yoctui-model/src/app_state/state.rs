@@ -19,6 +19,7 @@ pub struct App {
     pub suspended_recipe_editor: Option<(Screen, Box<RecipeEditor>)>,
     pub source_git_status: SourceGitStatus,
     pub background_activities: std::collections::BTreeSet<BackgroundActivity>,
+    pub operation_display: OperationDisplay,
     pub daemon: ClientDaemonView,
     pub daemon_manager: DaemonManagerState,
     pub client_access_origin: ClientAccessOrigin,

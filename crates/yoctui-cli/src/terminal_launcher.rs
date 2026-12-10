@@ -214,19 +214,24 @@ pub(crate) fn begin_detached_terminal_launch(
 pub(crate) async fn poll_detached_terminal_launch(
     app: &mut yoctui_model::App,
     operation: &mut Option<DetachedTerminalOperation>,
-) {
+) -> Option<(String, yoctui_model::OperationOutcome)> {
+    use yoctui_model::OperationOutcome;
     if !operation
         .as_ref()
         .is_some_and(|operation| operation.handle.is_finished())
     {
-        return;
+        return None;
     }
-    let Some(operation) = operation.take() else {
-        return;
+    let operation = operation.take()?;
+    let label = format!("Start detached {}", operation.name);
+    let result = match operation.handle.await {
+        Ok(Ok(())) => OperationOutcome::Succeeded,
+        Ok(Err(error)) => OperationOutcome::Failed(format!("{error:#}")),
+        Err(error) => OperationOutcome::Failed(error.to_string()),
     };
-    app.notification = Some(match operation.handle.await {
-        Ok(Ok(())) => format!("Detached terminal opened for {}.", operation.name),
-        Ok(Err(error)) => format!("Could not open detached terminal: {error:#}"),
-        Err(error) => format!("Could not open detached terminal: {error}"),
+    app.notification = Some(match &result {
+        OperationOutcome::Failed(message) => format!("Could not open detached terminal: {message}"),
+        _ => format!("Detached terminal opened for {}.", operation.name),
     });
+    Some((label, result))
 }

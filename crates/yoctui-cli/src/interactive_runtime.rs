@@ -5,6 +5,7 @@ mod artifact_refresh;
 mod build_dialogs;
 mod build_options_dialogs;
 mod command_dialogs;
+mod command_io;
 #[cfg(unix)]
 mod daemon_workspace;
 mod dependency_workspace;
@@ -20,6 +21,7 @@ mod local_document_workspaces;
 mod metadata_backend;
 mod native_metadata_scope;
 mod notification_input;
+mod operation_center;
 mod preferred_editor;
 mod terminal_launch_dialog;
 mod terminal_workspace;
@@ -453,6 +455,8 @@ pub(crate) async fn tui(
         next_elapsed_refresh,
         frame_interval,
         render_scheduler,
+        operations: operation_center::OperationCenter::default(),
+        command_io: command_io::CommandIo::default(),
         environment_browser_io,
         bitbake_setup_io: crate::bitbake_setup_io::BitBakeSetupIo::default(),
         file_diff_io: crate::file_diff_io::FileDiffIo::default(),
@@ -464,6 +468,7 @@ pub(crate) async fn tui(
         kernel_debug_io: kernel_debug_io::KernelDebugIo::default(),
         editor_gitui_io: EditorGitUiIo::default(),
         preferred_editor_attempt: None,
+        pending_preferred_editor: None,
         hardware_native_graphics,
         recipe_inspection_operation,
         devtool_status_operation,

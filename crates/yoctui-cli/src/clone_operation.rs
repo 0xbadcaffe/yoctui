@@ -64,13 +64,22 @@ pub(crate) fn cancel(app: &mut App, slot: &mut Option<CloneOperation>) {
         );
     }
 }
-pub(crate) async fn poll(app: &mut App, slot: &mut Option<CloneOperation>) {
+pub(crate) async fn poll(
+    app: &mut App,
+    slot: &mut Option<CloneOperation>,
+) -> Option<yoctui_model::OperationOutcome> {
+    use yoctui_model::OperationOutcome;
     if !slot.as_ref().is_some_and(|op| op.task.is_finished()) {
-        return;
+        return None;
     }
     let mut operation = slot.take().expect("finished clone");
     let outcome = (&mut operation.task).await;
     activity(app, false);
+    let result = match &outcome {
+        Ok(Ok(())) => OperationOutcome::Succeeded,
+        Ok(Err(error)) => OperationOutcome::Failed(error.to_string()),
+        Err(error) => OperationOutcome::Failed(error.to_string()),
+    };
     match outcome {
         Ok(Ok(())) if app.build_environment == operation.original => {
             let destination = &operation.plan.request.destination;
@@ -83,6 +92,7 @@ pub(crate) async fn poll(app: &mut App, slot: &mut Option<CloneOperation>) {
         Ok(Err(error)) => app.notification = Some(format!("Poky clone failed: {error}")),
         Err(error) => app.notification = Some(format!("Clone worker failed: {error}")),
     }
+    Some(result)
 }
 
 #[cfg(test)]

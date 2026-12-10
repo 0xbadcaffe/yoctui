@@ -52,7 +52,12 @@ async fn client_devtool_status_uses_installed_daemon_compatibility_authority() {
         file: "/layers/meta/recipes-core/busybox/busybox.bb".into(),
     };
 
-    let status = inspect_devtool_status(&app, &build_directory, identity.clone()).await;
+    let status = inspect_devtool_status_with_authority(
+        &build_directory,
+        identity.clone(),
+        app.workspace_compatibility.authority().cloned(),
+    )
+    .await;
 
     assert_eq!(status.identity, identity);
     assert_eq!(

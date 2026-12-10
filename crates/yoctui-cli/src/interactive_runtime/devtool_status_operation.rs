@@ -32,6 +32,35 @@ fn spawn_status(
 }
 
 impl InteractiveRuntime {
+    pub(super) fn queue_devtool_status_check(
+        &mut self,
+        identity: RecipeIdentity,
+        label: &'static str,
+        apply_status: fn(&mut App, yoctui_model::DevtoolStatus),
+    ) {
+        let build_dir = self.session_build_dir.clone();
+        let authority = self.app.workspace_compatibility.authority().cloned();
+        self.start_command_io(label, false, async move {
+            let result = status_with_deadline(
+                inspect_devtool_status_with_authority(&build_dir, identity, authority),
+                DEVTOOL_STATUS_TIMEOUT,
+            )
+            .await;
+            let outcome = match &result {
+                Ok(status) => devtool_status_outcome(status),
+                Err(error) => yoctui_model::OperationOutcome::Failed(error.clone()),
+            };
+            let apply = result.ok().map(|status| -> command_io::Apply {
+                Box::new(move |runtime| {
+                    if runtime.session_build_dir == build_dir {
+                        apply_status(&mut runtime.app, status);
+                    }
+                })
+            });
+            (outcome, apply)
+        });
+    }
+
     pub(super) fn begin_selected_devtool_status(&mut self) {
         if self.devtool_status_operation.is_some() {
             self.app.notification = Some("Devtool status inspection is already running.".into());
@@ -93,13 +122,24 @@ impl InteractiveRuntime {
                     _ => unreachable!(),
                 };
                 self.app.notification = Some(format!("{}: {message}", operation.identity.name));
+                self.operations.notice(
+                    "Inspect Devtool status".into(),
+                    yoctui_model::OperationOutcome::Failed(message),
+                );
                 return true;
             }
         };
+        let outcome = devtool_status_outcome(&status);
+        self.operations
+            .notice("Inspect Devtool status".into(), outcome);
         if operation.modify_completion
             && should_open_modified_workspace(&self.app, &operation.identity)
         {
-            apply_completed_devtool_modify_status(&mut self.app, status).await;
+            if let Some((recipe, root)) =
+                record_completed_devtool_modify_status(&mut self.app, status)
+            {
+                self.open_recipe_workspace(recipe, root);
+            }
         } else {
             let _ =
                 compatibility_workspace_action(&mut self.app, Action::DevtoolStatusLoaded(status));
@@ -111,6 +151,20 @@ impl InteractiveRuntime {
         if let Some(operation) = self.devtool_status_operation.take() {
             operation.handle.abort();
             let _ = operation.handle.await;
+        }
+    }
+}
+
+fn devtool_status_outcome(status: &yoctui_model::DevtoolStatus) -> yoctui_model::OperationOutcome {
+    use yoctui_model::{DevtoolCapability, OperationOutcome};
+    if let Some(error) = &status.error {
+        return OperationOutcome::Failed(format!("{error:?}"));
+    }
+    match &status.capability {
+        DevtoolCapability::Available => OperationOutcome::Succeeded,
+        DevtoolCapability::Unavailable { reason } => OperationOutcome::Failed(reason.clone()),
+        DevtoolCapability::MissingExecutable => {
+            OperationOutcome::Failed("Devtool executable is missing.".into())
         }
     }
 }

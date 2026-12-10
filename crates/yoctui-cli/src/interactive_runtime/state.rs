@@ -83,6 +83,8 @@ pub(super) struct InteractiveRuntime {
     pub(super) next_elapsed_refresh: Instant,
     pub(super) frame_interval: Duration,
     pub(super) render_scheduler: RenderScheduler,
+    pub(super) operations: super::operation_center::OperationCenter,
+    pub(super) command_io: super::command_io::CommandIo,
     pub(super) environment_browser_io: environment_setup::EnvironmentBrowserIo,
     pub(super) bitbake_setup_io: crate::bitbake_setup_io::BitBakeSetupIo,
     pub(super) file_diff_io: crate::file_diff_io::FileDiffIo,
@@ -99,6 +101,8 @@ pub(super) struct InteractiveRuntime {
     pub(super) hardware_io: hardware_io::HardwareIo,
     pub(super) kernel_debug_io: kernel_debug_io::KernelDebugIo,
     pub(super) editor_gitui_io: EditorGitUiIo,
+    pub(super) pending_preferred_editor:
+        Option<(yoctui_model::TerminalLaunchRequest, String, PathBuf)>,
     pub(super) preferred_editor_attempt: Option<(String, PathBuf)>,
     pub(super) hardware_native_graphics: hardware_native_graphics::HardwareNativeGraphics,
     pub(super) recipe_inspection_operation:

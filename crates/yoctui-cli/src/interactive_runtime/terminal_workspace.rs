@@ -70,7 +70,7 @@ impl InteractiveRuntime {
                     );
                 }
                 Some(Effect::CopyToClipboard(content)) => {
-                    copy_to_clipboard(&mut runtime.app, content).await;
+                    runtime.copy_content(content);
                 }
                 _ => {}
             }

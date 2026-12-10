@@ -1,15 +1,6 @@
 //! Devtool completion.
 use super::*;
 
-pub(crate) async fn inspect_devtool_status(
-    app: &App,
-    build_dir: &Path,
-    identity: RecipeIdentity,
-) -> yoctui_model::DevtoolStatus {
-    let authority = app.workspace_compatibility.authority().cloned();
-    inspect_devtool_status_with_authority(build_dir, identity, authority).await
-}
-
 pub(crate) async fn inspect_devtool_status_with_authority(
     build_dir: &Path,
     identity: RecipeIdentity,
@@ -31,10 +22,10 @@ pub(crate) async fn inspect_devtool_status_with_authority(
     }
 }
 
-pub(crate) async fn apply_completed_devtool_modify_status(
+pub(crate) fn record_completed_devtool_modify_status(
     app: &mut App,
     status: yoctui_model::DevtoolStatus,
-) {
+) -> Option<(String, PathBuf)> {
     let editor = if let Some(error) = &status.error {
         app.notification = Some(format!(
             "Devtool modify completed, but authoritative status refresh failed: {error:?}"
@@ -62,18 +53,22 @@ pub(crate) async fn apply_completed_devtool_modify_status(
         }
     };
     let _ = update(app, Action::DevtoolStatusLoaded(status));
-    if let Some((recipe, root)) = editor {
-        open_workspace_editor(app, recipe, root).await;
-    }
+    editor
 }
 
-pub(crate) async fn complete_devtool_update(
+#[cfg(test)]
+pub(crate) async fn apply_completed_devtool_modify_status(
     app: &mut App,
-    build_dir: &Path,
-    identity: RecipeIdentity,
+    status: yoctui_model::DevtoolStatus,
 ) {
-    let status = inspect_devtool_status(app, build_dir, identity).await;
-    apply_completed_devtool_update_status(app, status);
+    if let Some((recipe, root)) = record_completed_devtool_modify_status(app, status) {
+        match prepare_recipe_workspace(recipe, root).await {
+            Ok(action) => {
+                let _ = update(app, action);
+            }
+            Err(error) => app.notification = Some(format!("{error:#}")),
+        }
+    }
 }
 
 pub(crate) fn apply_completed_devtool_update_status(
@@ -103,15 +98,6 @@ pub(crate) fn apply_completed_devtool_update_status(
     app.notification = Some(notification);
 }
 
-pub(crate) async fn complete_devtool_finish(
-    app: &mut App,
-    build_dir: &Path,
-    identity: RecipeIdentity,
-) {
-    let status = inspect_devtool_status(app, build_dir, identity).await;
-    apply_completed_devtool_finish_status(app, status);
-}
-
 pub(crate) fn apply_completed_devtool_finish_status(
     app: &mut App,
     status: yoctui_model::DevtoolStatus,
@@ -128,15 +114,6 @@ pub(crate) fn apply_completed_devtool_finish_status(
     };
     let _ = update(app, Action::DevtoolStatusLoaded(status));
     app.notification = Some(notification);
-}
-
-pub(crate) async fn complete_devtool_deploy(
-    app: &mut App,
-    build_dir: &Path,
-    identity: RecipeIdentity,
-) {
-    let status = inspect_devtool_status(app, build_dir, identity).await;
-    apply_completed_devtool_deploy_status(app, status);
 }
 
 pub(crate) fn apply_completed_devtool_deploy_status(
@@ -159,12 +136,10 @@ pub(crate) fn apply_completed_devtool_deploy_status(
     app.notification = Some(notification);
 }
 
-pub(crate) async fn complete_devtool_undeploy(
+pub(crate) fn apply_completed_devtool_undeploy_status(
     app: &mut App,
-    build_dir: &Path,
-    identity: RecipeIdentity,
+    status: yoctui_model::DevtoolStatus,
 ) {
-    let status = inspect_devtool_status(app, build_dir, identity).await;
     let notification = if let Some(error) = &status.error {
         format!("Devtool undeploy-target completed, but status refresh failed: {error:?}")
     } else {
@@ -174,12 +149,10 @@ pub(crate) async fn complete_devtool_undeploy(
     app.notification = Some(notification);
 }
 
-pub(crate) async fn complete_devtool_upgrade(
+pub(crate) fn apply_completed_devtool_upgrade_status(
     app: &mut App,
-    build_dir: &Path,
-    identity: RecipeIdentity,
+    status: yoctui_model::DevtoolStatus,
 ) {
-    let status = inspect_devtool_status(app, build_dir, identity).await;
     let notification = if let Some(error) = &status.error {
         format!("Devtool upgrade completed, but status refresh failed: {error:?}")
     } else {
@@ -187,15 +160,6 @@ pub(crate) async fn complete_devtool_upgrade(
     };
     let _ = update(app, Action::DevtoolStatusLoaded(status));
     app.notification = Some(notification);
-}
-
-pub(crate) async fn complete_devtool_reset(
-    app: &mut App,
-    build_dir: &Path,
-    identity: RecipeIdentity,
-) {
-    let status = inspect_devtool_status(app, build_dir, identity).await;
-    apply_completed_devtool_reset_status(app, status);
 }
 
 pub(crate) fn apply_completed_devtool_reset_status(

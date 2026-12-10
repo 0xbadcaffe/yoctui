@@ -8,6 +8,8 @@ pub(super) enum RecipeMetadataFollowup {
 
 #[derive(Clone)]
 enum RecipeInspectionRequest {
+    LayerRelationships,
+    RefreshAfterBbmask(String),
     Metadata {
         recipe: String,
         followup: Option<RecipeMetadataFollowup>,
@@ -19,6 +21,11 @@ enum RecipeInspectionRequest {
 }
 
 enum RecipeInspectionResult {
+    LayerRelationships(std::result::Result<LayerRelationships, String>),
+    RefreshAfterBbmask {
+        actions: Vec<Action>,
+        status: yoctui_model::OperationOutcome,
+    },
     Metadata {
         recipe: String,
         followup: Option<RecipeMetadataFollowup>,
@@ -52,6 +59,58 @@ impl InteractiveRuntime {
             recipe,
             remain_on_recipes: false,
         });
+    }
+
+    pub(super) fn begin_layer_relationships(&mut self) {
+        self.begin_recipe_inspection(RecipeInspectionRequest::LayerRelationships);
+    }
+
+    pub(super) fn begin_bbmask_update(&mut self, value: String) {
+        if self.configuration_write_pending() {
+            self.operations.notice(
+                "Update BBMASK".into(),
+                yoctui_model::OperationOutcome::Failed(
+                    "Another configuration write is in progress. Retry when it finishes.".into(),
+                ),
+            );
+            return;
+        }
+        self.begin_recipe_inspection(RecipeInspectionRequest::RefreshAfterBbmask(value));
+    }
+
+    pub(super) fn configuration_write_pending(&self) -> bool {
+        self.command_io
+            .active
+            .iter()
+            .any(|job| job.label == command_io::WRITE_CONFIGURATION)
+            || self
+                .recipe_inspection_operation
+                .as_ref()
+                .is_some_and(|operation| {
+                    matches!(
+                        operation.request,
+                        RecipeInspectionRequest::RefreshAfterBbmask(_)
+                    )
+                })
+    }
+
+    pub(super) fn inspection_progress(&self) -> Option<(&'static str, Screen)> {
+        self.recipe_inspection_operation
+            .as_ref()
+            .map(|operation| match operation.request {
+                RecipeInspectionRequest::Metadata { .. } => {
+                    ("Inspect recipe metadata", Screen::Recipes)
+                }
+                RecipeInspectionRequest::DependencyGraph { .. } => {
+                    ("Dependency graph", Screen::Dependencies)
+                }
+                RecipeInspectionRequest::LayerRelationships => {
+                    ("Inspect layer relationships", Screen::Layers)
+                }
+                RecipeInspectionRequest::RefreshAfterBbmask(_) => {
+                    ("Update BBMASK and refresh metadata", Screen::Bbmask)
+                }
+            })
     }
 
     fn begin_recipe_inspection(&mut self, request: RecipeInspectionRequest) {
@@ -113,6 +172,41 @@ impl InteractiveRuntime {
             }
             let cleanup_request = worker_request.clone();
             let (result, connection_lost) = match worker_request {
+                RecipeInspectionRequest::LayerRelationships => {
+                    let result = backend.get_layer_relationships().await;
+                    let connection_lost = result.as_ref().is_err_and(backend_connection_lost);
+                    let result = result
+                        .map(|layers| LayerRelationships {
+                            layers: layers
+                                .into_iter()
+                                .map(|layer| LayerRelationship {
+                                    name: layer.name,
+                                    priority: layer.priority,
+                                    compatible: layer.compatible,
+                                    depends: layer.depends,
+                                    overlays: layer.overlays,
+                                    appends: layer.appends,
+                                })
+                                .collect(),
+                        })
+                        .map_err(|error| error.to_string());
+                    (
+                        RecipeInspectionResult::LayerRelationships(result),
+                        connection_lost,
+                    )
+                }
+                RecipeInspectionRequest::RefreshAfterBbmask(value) => {
+                    let (actions, status) = crate::workspace_refresh::write_and_refresh(
+                        &build_dir,
+                        value,
+                        backend.as_mut(),
+                    )
+                    .await;
+                    (
+                        RecipeInspectionResult::RefreshAfterBbmask { actions, status },
+                        false,
+                    )
+                }
                 RecipeInspectionRequest::Metadata { recipe, followup } => {
                     let result = backend.get_recipe_metadata(recipe.clone()).await;
                     let connection_lost = result.as_ref().is_err_and(backend_connection_lost);
@@ -200,12 +294,40 @@ impl InteractiveRuntime {
 
     fn apply_recipe_inspection(&mut self, result: RecipeInspectionResult) {
         match result {
+            RecipeInspectionResult::LayerRelationships(result) => {
+                self.operations.notice(
+                    "Inspect layer relationships".into(),
+                    command_io::outcome(&result),
+                );
+                match result {
+                    Ok(layers) => {
+                        let _ = compatibility_workspace_action(
+                            &mut self.app,
+                            Action::LayerRelationshipsLoaded(layers),
+                        );
+                    }
+                    Err(message) => {
+                        self.app.notification = Some(message);
+                    }
+                }
+            }
+            RecipeInspectionResult::RefreshAfterBbmask { actions, status } => {
+                for action in actions {
+                    let _ = update(&mut self.app, action);
+                }
+                self.operations
+                    .notice("Update BBMASK and refresh metadata".into(), status);
+            }
             RecipeInspectionResult::Metadata {
                 recipe,
                 followup,
                 result,
             } => match result {
                 Ok(metadata) => {
+                    self.operations.notice(
+                        "Inspect recipe metadata".into(),
+                        yoctui_model::OperationOutcome::Succeeded,
+                    );
                     let _ = compatibility_workspace_action(
                         &mut self.app,
                         Action::RecipeMetadataLoaded(metadata),
@@ -233,6 +355,7 @@ impl InteractiveRuntime {
                     };
                     let _ = compatibility_workspace_action(&mut self.app, action);
                     if remain_on_recipes
+                        && matches!(self.app.screen, Screen::Recipes | Screen::Dependencies)
                         && self
                             .app
                             .workspace
@@ -296,7 +419,16 @@ impl InteractiveRuntime {
 
     fn fail_recipe_inspection(&mut self, request: RecipeInspectionRequest, message: String) {
         let action = match request {
+            RecipeInspectionRequest::LayerRelationships
+            | RecipeInspectionRequest::RefreshAfterBbmask(_) => {
+                self.apply_recipe_inspection(failed_result(request, message));
+                return;
+            }
             RecipeInspectionRequest::Metadata { recipe, .. } => {
+                self.operations.notice(
+                    "Inspect recipe metadata".into(),
+                    yoctui_model::OperationOutcome::Failed(message.clone()),
+                );
                 Action::RecipeMetadataFailed { recipe, message }
             }
             RecipeInspectionRequest::DependencyGraph { recipe, .. } => {
@@ -319,6 +451,15 @@ impl InteractiveRuntime {
 
 fn failed_result(request: RecipeInspectionRequest, message: String) -> RecipeInspectionResult {
     match request {
+        RecipeInspectionRequest::LayerRelationships => {
+            RecipeInspectionResult::LayerRelationships(Err(message))
+        }
+        RecipeInspectionRequest::RefreshAfterBbmask(_) => {
+            RecipeInspectionResult::RefreshAfterBbmask {
+                actions: Vec::new(),
+                status: yoctui_model::OperationOutcome::Failed(message),
+            }
+        }
         RecipeInspectionRequest::Metadata { recipe, followup } => {
             RecipeInspectionResult::Metadata {
                 recipe,

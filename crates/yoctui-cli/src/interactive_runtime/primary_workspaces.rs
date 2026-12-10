@@ -42,7 +42,7 @@ impl InteractiveRuntime {
                     );
                 }
                 Some(Effect::OpenWorkspaceEditor { label, root }) => {
-                    open_workspace_editor(&mut runtime.app, label, root).await;
+                    runtime.open_recipe_workspace(label, root);
                 }
                 Some(Effect::OpenLayerBrowserEditor { layer, root, file }) => {
                     if let Some(Effect::LoadRecipeEditorFile(path)) = compatibility_workspace_action(
@@ -53,7 +53,7 @@ impl InteractiveRuntime {
                             files: vec![file],
                         },
                     ) {
-                        load_recipe_editor_file(&mut runtime.app, path).await;
+                        runtime.load_source_file(path, false);
                     }
                 }
                 _ => {}
@@ -108,8 +108,7 @@ impl InteractiveRuntime {
         {
             match compatibility_workspace_action(&mut runtime.app, action) {
                 Some(Effect::ViewImageArtifact { root, path }) => {
-                    crate::image_artifact_view::open_image_artifact(&mut runtime.app, root, path)
-                        .await;
+                    runtime.open_image_artifact(root, path);
                 }
                 Some(effect @ Effect::GetImageArtifacts(_)) => begin_image_artifact_operation(
                     &mut runtime.app,
@@ -175,7 +174,7 @@ impl InteractiveRuntime {
                             files: vec![file],
                         },
                     ) {
-                        load_recipe_editor_file(&mut runtime.app, path).await;
+                        runtime.load_source_file(path, false);
                     }
                 }
                 Some(Effect::LoadLayerBrowserDirectory {
@@ -433,7 +432,7 @@ impl InteractiveRuntime {
                     .await;
                 }
                 Some(Effect::CopyToClipboard(content)) => {
-                    copy_to_clipboard(&mut runtime.app, content).await;
+                    runtime.copy_content(content);
                 }
                 _ => {}
             }
@@ -452,7 +451,7 @@ impl InteractiveRuntime {
                     .await;
                 }
                 Some(Effect::LoadErrorLog(path)) => {
-                    load_error_log(&mut runtime.app, path).await;
+                    runtime.open_task_log(path);
                 }
                 _ => {}
             }

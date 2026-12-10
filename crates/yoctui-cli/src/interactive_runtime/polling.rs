@@ -13,6 +13,11 @@ fn set_local_background_activity(
 impl InteractiveRuntime {
     pub(super) async fn poll_runtime(&mut self) -> Result<bool> {
         let runtime = self;
+        runtime.poll_command_io().await;
+        let prepared_editor = runtime.launch_prepared_editor().await;
+        runtime
+            .render_scheduler
+            .invalidate_if(prepared_editor, RenderCause::State);
         runtime.poll_local_documents().await?;
         let configuration_enabled = runtime.daemon_attached
             && !runtime.app.is_offline()
@@ -54,7 +59,10 @@ impl InteractiveRuntime {
         }
         #[cfg(unix)]
         runtime.render_scheduler.invalidate_if(
-            runtime.daemon_manager_io.poll(&mut runtime.app).await,
+            runtime
+                .daemon_manager_io
+                .poll(&mut runtime.app, &mut runtime.operations)
+                .await,
             RenderCause::State,
         );
         runtime.render_scheduler.invalidate_if(
@@ -147,19 +155,16 @@ impl InteractiveRuntime {
                     ) => runtime.finish_setup_operation(profile),
                     client_runtime::TerminalCompletionOutcome::Succeeded(
                         yoctui_model::TerminalCompletion::ReturnEditor { path, name },
-                    ) => runtime.finish_preferred_editor(path, name).await,
+                    ) => runtime.finish_preferred_editor(path, name),
                     client_runtime::TerminalCompletionOutcome::Succeeded(
                         yoctui_model::TerminalCompletion::OpenDeviceTree { component, path },
-                    ) => {
-                        open_single_workspace_file(
-                            &mut runtime.app,
-                            format!("{} decompiled DTS", component.label()),
-                            path,
-                        )
-                        .await;
-                    }
+                    ) => runtime.view_generated_dts(component, path),
                     client_runtime::TerminalCompletionOutcome::Failed(message) => {
-                        runtime.app.notification = Some(message);
+                        runtime.app.notification = Some(message.clone());
+                        runtime.operations.notice(
+                            "Terminal command".into(),
+                            yoctui_model::OperationOutcome::Failed(message),
+                        );
                     }
                 }
                 runtime.render_scheduler.invalidate(RenderCause::State);
@@ -219,8 +224,11 @@ impl InteractiveRuntime {
                         .pending_daemon_devtool_update
                         .take()
                         .expect("daemon Devtool update identity was present");
-                    complete_devtool_update(&mut runtime.app, &runtime.session_build_dir, identity)
-                        .await;
+                    runtime.queue_devtool_status_check(
+                        identity,
+                        "Refresh Devtool after patch update",
+                        apply_completed_devtool_update_status,
+                    );
                     runtime.render_scheduler.invalidate(RenderCause::State);
                 }
                 DaemonDevtoolModifyCompletion::Failed => {
@@ -242,12 +250,11 @@ impl InteractiveRuntime {
                 outcome => {
                     let (identity, _) = runtime.pending_daemon_devtool_finish.take().unwrap();
                     if outcome == DaemonDevtoolModifyCompletion::Succeeded {
-                        complete_devtool_finish(
-                            &mut runtime.app,
-                            &runtime.session_build_dir,
+                        runtime.queue_devtool_status_check(
                             identity,
-                        )
-                        .await;
+                            "Refresh Devtool after finish",
+                            apply_completed_devtool_finish_status,
+                        );
                     } else {
                         runtime.app.notification = Some(format!(
                             "Devtool finish for {} failed in the daemon; inspect Jobs and Logs.",
@@ -326,7 +333,11 @@ impl InteractiveRuntime {
         ] {
             set_local_background_activity(&mut runtime.app, activity, active);
         }
-        clone_operation::poll(&mut runtime.app, &mut runtime.clone_operation).await;
+        if let Some(outcome) =
+            clone_operation::poll(&mut runtime.app, &mut runtime.clone_operation).await
+        {
+            runtime.operations.notice("Clone Poky".into(), outcome);
+        }
         poll_signature_operation(&mut runtime.app, &mut runtime.signature_operation).await;
         poll_package_operation(&mut runtime.app, &mut runtime.package_operation).await;
         runtime.poll_image_artifact_refresh();
@@ -376,8 +387,14 @@ impl InteractiveRuntime {
         runtime.security_coordinator.poll(&mut runtime.app).await;
         runtime.qa_coordinator.poll(&mut runtime.app).await;
         runtime.maintenance_coordinator.poll(&mut runtime.app).await;
-        poll_detached_terminal_launch(&mut runtime.app, &mut runtime.detached_terminal_operation)
-            .await;
+        if let Some((label, result)) = poll_detached_terminal_launch(
+            &mut runtime.app,
+            &mut runtime.detached_terminal_operation,
+        )
+        .await
+        {
+            runtime.operations.notice(label, result);
+        }
         runtime
             .render_scheduler
             .invalidate_if(local_operation_active, RenderCause::Presentation);
@@ -391,6 +408,7 @@ impl InteractiveRuntime {
                 .render_scheduler
                 .invalidate_if(telemetry_changed, RenderCause::Telemetry);
         }
+        runtime.refresh_operation_progress();
         let presentation_now = Instant::now();
         let visible_animation = has_visible_indeterminate_activity(&runtime.app);
         if visible_animation && presentation_now >= runtime.next_animation_tick {

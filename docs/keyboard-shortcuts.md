@@ -21,6 +21,7 @@ F1, contextual Help, and the footer show the current view's exact bindings.
 | F1 / F2 / F3 / F4 | Help / Tasks / History / Dashboard |
 | F5 / F6 / F7 / F8 | Logs / Layers / Recipes / Images |
 | F9 or Ctrl+P / F12 | Command palette / application menu |
+| F10 | Running operations and recent results |
 | Alt+i / Alt+b / Alt+g | Inspector toggle / image build options / GitUI |
 | `a` or right-click / `?` | Context actions / contextual Help |
 | `!` / `q` or Ctrl+C | Inherited shell / request quit or contextual cancellation |
@@ -29,6 +30,11 @@ In an editable field or search box, Ctrl+C copies the current value and Ctrl+V
 pastes from the desktop clipboard. Editors copy the selection or current line.
 Your terminal's Paste command also works. In an embedded terminal, the running
 program owns Ctrl+C. Terminal paste uses the terminal session's paste review.
+
+The header shows background progress while you move between screens. Counts
+appear when the worker reports a total. Click the progress in the header or
+press F10 to list active operations and recent successes, failures and
+cancellations. Use the arrows to scroll and Esc to close.
 
 F5 opens logs, not a build. Recipe `b` builds the selected recipe after review.
 Uppercase action aliases generally have Alt+lowercase equivalents.

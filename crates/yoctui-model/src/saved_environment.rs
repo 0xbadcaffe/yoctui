@@ -195,7 +195,8 @@ pub(crate) fn reduce_saved_environment(
                     app.saved_builds.environment.profile_instance = app.daemon.instance_id;
                     app.saved_builds.browsing = false;
                     app.saved_builds.view = None;
-                    if app.active_dialog().is_none() {
+                    let review_screen = app.saved_builds.environment.review_screen.take();
+                    if app.active_dialog().is_none() && Some(app.screen) == review_screen {
                         let _ = update(app, Action::Open(Screen::Dashboard));
                     }
                     app.saved_builds.environment.previous_environment = None;

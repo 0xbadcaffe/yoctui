@@ -1,0 +1,193 @@
+use super::*;
+use yoctui_model::{OperationOutcome, OperationProgress};
+
+pub fn status_width(app: &App, width: u16) -> u16 {
+    if app.operation_display.active.is_empty() && app.operation_display.recent.is_empty() {
+        0
+    } else if app.operation_display.active.is_empty() {
+        16
+    } else {
+        (width / 2).clamp(34, 68)
+    }
+}
+
+pub(crate) fn status(frame: &mut Frame, app: &App, area: Rect, palette: &ThemePalette) {
+    let Some(operation) = app.operation_display.foreground(app.screen) else {
+        frame.render_widget(
+            Paragraph::new("F10 Operations")
+                .right_aligned()
+                .style(palette.surface()),
+            area,
+        );
+        return;
+    };
+    let more = app.operation_display.active.len().saturating_sub(1);
+    let extra = if more == 0 {
+        " F10".into()
+    } else {
+        format!(" +{more} F10")
+    };
+    frame.render_widget(
+        progress_line(app, operation, &extra, area.width, palette),
+        area,
+    );
+}
+
+pub(crate) fn progress_line(
+    app: &App,
+    operation: &OperationProgress,
+    suffix: &str,
+    width: u16,
+    palette: &ThemePalette,
+) -> Line<'static> {
+    const BAR_WIDTH: usize = 8;
+    let (position, filled, detail) = match operation.units {
+        Some((done, total)) => {
+            let filled =
+                ((u128::from(done) * BAR_WIDTH as u128) / u128::from(total.max(1))) as usize;
+            (0, filled.min(BAR_WIDTH), format!("{done}/{total}"))
+        }
+        None => {
+            let frame = if app.reduced_motion {
+                0
+            } else {
+                app.animation_frame
+            };
+            let position = (frame % (BAR_WIDTH as u64 - 2)) as usize;
+            (position, 3, "Working".into())
+        }
+    };
+    let label = if width >= 54 && operation.stage != "Working" {
+        format!("{} · {}", operation.label, operation.stage)
+    } else {
+        operation.label.clone()
+    };
+    let tail = format!(" {detail}{suffix}");
+    let width_left = usize::from(width).saturating_sub(BAR_WIDTH + 4 + tail.len());
+    let mut spans = vec![
+        Span::raw(" "),
+        Span::styled(
+            crate::widgets::bounded_cell_text(&label, width_left as u16),
+            palette.role(palette.primary_foreground, Modifier::BOLD),
+        ),
+        Span::raw(" ["),
+    ];
+    for index in 0..BAR_WIDTH {
+        let bar = index >= position && index < position + filled;
+        spans.push(Span::styled(
+            if bar { "━" } else { "─" },
+            Style::default().fg(if bar {
+                palette.accent
+            } else {
+                palette.inactive_border
+            }),
+        ));
+    }
+    spans.extend([
+        Span::raw("]"),
+        Span::styled(tail, Style::default().fg(palette.accent)),
+    ]);
+    Line::from(spans)
+}
+
+pub(crate) fn notice(frame: &mut Frame, app: &App, area: Rect) {
+    let Some(notice) = &app.operation_display.notice else {
+        return;
+    };
+    let (title, tone, detail) = presentation(&notice.outcome);
+    let width = area.width.saturating_sub(4).min(64);
+    let height = if detail.is_some() { 6 } else { 3 };
+    let popup = Rect::new(
+        area.right() - width - 1,
+        area.bottom() - height - 3,
+        width,
+        height,
+    );
+    clear_popup(frame, app, popup);
+    let body = if let Some(detail) = detail {
+        let detail: String = detail
+            .chars()
+            .map(|ch| if ch.is_control() { ' ' } else { ch })
+            .take(240)
+            .collect();
+        format!("{}\n{detail}", notice.label)
+    } else {
+        notice.label.clone()
+    };
+    frame.render_widget(
+        Paragraph::new(body)
+            .block(dialog_block(app, title, tone))
+            .wrap(Wrap { trim: true }),
+        popup,
+    );
+}
+
+fn presentation(outcome: &OperationOutcome) -> (&'static str, DialogTone, Option<&str>) {
+    match outcome {
+        OperationOutcome::Succeeded => ("Operation completed", DialogTone::Standard, None),
+        OperationOutcome::Partial(detail) => (
+            "Operation completed with limitations",
+            DialogTone::Standard,
+            Some(detail),
+        ),
+        OperationOutcome::Failed(detail) => ("Operation failed", DialogTone::Error, Some(detail)),
+        OperationOutcome::Cancelled => ("Operation cancelled", DialogTone::Standard, None),
+    }
+}
+
+pub(crate) fn operations(frame: &mut Frame, app: &App, area: Rect) {
+    let popup = bounded_dialog_rect(
+        area,
+        area.width.saturating_sub(8).min(110),
+        area.height.saturating_sub(5),
+    );
+    let block = dialog_block(app, "Operations", DialogTone::Standard);
+    let inner = block.inner(popup);
+    clear_popup(frame, app, popup);
+    frame.render_widget(block, popup);
+    let palette = ThemePalette::for_app(app);
+    let display = &app.operation_display;
+    frame.render_widget(
+        Line::from(format!(
+            "{} running · {} recent · ↑/↓ scroll · Esc close",
+            display.active.len(),
+            display.recent.len()
+        )),
+        Rect::new(inner.x, inner.y, inner.width, 1),
+    );
+    let visible = usize::from(inner.height.saturating_sub(1));
+    let offset = display
+        .scroll
+        .min((display.active.len() + display.recent.len()).saturating_sub(visible));
+    let active = display
+        .active
+        .iter()
+        .map(|operation| progress_line(app, operation, "", inner.width, &palette));
+    let recent = display.recent.iter().map(|result| {
+        let (title, _, detail) = presentation(&result.outcome);
+        // Completion details may include external tool output. Keep it on one row.
+        let detail = detail
+            .and_then(|detail| detail.lines().next())
+            .unwrap_or_default();
+        let text = if detail.is_empty() {
+            format!(" {} · {title}", result.label)
+        } else {
+            format!(" {} · {title} · {detail}", result.label)
+        };
+        Line::from(crate::widgets::bounded_cell_text(&text, inner.width))
+    });
+    let rows = active
+        .chain(recent)
+        .skip(offset)
+        .take(visible)
+        .collect::<Vec<_>>();
+    frame.render_widget(
+        Paragraph::new(rows),
+        Rect::new(
+            inner.x,
+            inner.y + 1,
+            inner.width,
+            inner.height.saturating_sub(1),
+        ),
+    );
+}

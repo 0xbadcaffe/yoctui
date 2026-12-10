@@ -41,6 +41,12 @@ impl InteractiveRuntime {
     }
 
     pub(super) fn handle_paste(&mut self, text: String) -> Result<()> {
+        if self.app.operation_display.list_open
+            || (self.source_editor_loading()
+                && matches!(self.app.active_dialog(), Some(Dialog::RecipeEditor(_))))
+        {
+            return Ok(());
+        }
         if self.app.editor_settings.draft.is_some() {
             self.editor_preferences_paste(&text);
             return Ok(());

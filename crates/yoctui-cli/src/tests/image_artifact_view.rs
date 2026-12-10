@@ -258,3 +258,8 @@ fn image_artifact_view_real_dtc_roundtrip_smoke() {
     assert!(text.contains("yoctui artifact smoke") && text.contains("yoctui,test"));
     assert_eq!(fs::read(dtb).unwrap(), original);
 }
+
+async fn open_image_artifact(app: &mut App, root: PathBuf, path: PathBuf) {
+    let result = read_image_artifact(root.clone(), path.clone()).await;
+    let _ = update(app, Action::ImageArtifactViewed { root, path, result });
+}

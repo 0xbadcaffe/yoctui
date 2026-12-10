@@ -119,11 +119,13 @@ use footer::{
 };
 
 mod header;
+mod operation_progress_render;
 #[cfg(test)]
 use header::clock_label;
 use header::{
     clock_text, daemon_lifecycle_label, daemon_lifecycle_tone, workbench_footer, workbench_header,
 };
+pub use operation_progress_render::status_width as operation_header_width;
 
 mod render;
 pub use hardware_native_projection::{

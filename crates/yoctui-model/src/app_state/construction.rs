@@ -75,6 +75,7 @@ impl App {
             host_telemetry_history: TelemetryHistory::default(),
             build: BuildState::default(),
             background_jobs: BackgroundJobs::default(),
+            operation_display: OperationDisplay::default(),
             build_history: VecDeque::new(),
             build_history_selection: 0,
             dependencies: None,

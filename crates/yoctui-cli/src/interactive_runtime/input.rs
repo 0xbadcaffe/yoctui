@@ -19,6 +19,12 @@ impl InteractiveRuntime {
             }
             event::read()?
         };
+        if matches!(&terminal_event, Event::Key(key) if key.kind != event::KeyEventKind::Release)
+            || matches!(terminal_event, Event::Paste(_))
+            || matches!(&terminal_event, Event::Mouse(mouse) if matches!(mouse.kind, event::MouseEventKind::Down(_)))
+        {
+            self.command_io.input_generation = self.command_io.input_generation.wrapping_add(1);
+        }
         self.render_scheduler.invalidate(RenderCause::Input);
         if terminal_event_requires_full_redraw(&terminal_event) {
             self.terminal.clear()?;
@@ -45,7 +51,10 @@ impl InteractiveRuntime {
         let Some(key) = terminal_text_key(first) else {
             return Ok(false);
         };
-        if self.prefix_state.pending() || self.daemon_runtime.is_none() {
+        if self.prefix_state.pending()
+            || self.daemon_runtime.is_none()
+            || self.app.operation_display.list_open
+        {
             return Ok(false);
         }
         let Some(mut effect @ Effect::Terminal(yoctui_model::TerminalEffect::Input { .. })) =

@@ -3,38 +3,45 @@ use super::*;
 mod gitui;
 pub(crate) use gitui::EditorGitUiIo;
 
+#[cfg(test)]
 pub(crate) fn read_source_editor_file(
     editor: &yoctui_model::RecipeEditor,
     path: &Path,
 ) -> Result<String> {
-    if editor.context != yoctui_model::SourceEditorContext::Recipe {
-        hardware_io::text::validate_editor_path(editor.context, &editor.root, path)?;
-        return hardware_io::text::source_editor_content(path);
-    }
-    Ok(fs::read_to_string(path)?)
+    read_editor_text(editor.context, &editor.root, path)
 }
 
+pub(crate) fn read_editor_text(
+    context: yoctui_model::SourceEditorContext,
+    root: &Path,
+    path: &Path,
+) -> Result<String> {
+    if context != yoctui_model::SourceEditorContext::Recipe {
+        hardware_io::text::validate_editor_path(context, root, path)?;
+        return hardware_io::text::source_editor_content(path);
+    }
+    let metadata = fs::metadata(path)?;
+    anyhow::ensure!(metadata.is_file(), "Source file is not a regular file.");
+    let mut content = String::new();
+    fs::File::open(path)?
+        .take(TEXTAREA_MAX_BYTES as u64 + 1)
+        .read_to_string(&mut content)?;
+    anyhow::ensure!(
+        content.len() <= TEXTAREA_MAX_BYTES,
+        "Source file exceeds the editor limit."
+    );
+    Ok(content)
+}
+
+#[cfg(test)]
 pub(crate) async fn load_recipe_editor_file(app: &mut App, path: PathBuf) {
-    let context = app.active_dialog().and_then(|dialog| match dialog {
-        Dialog::RecipeEditor(editor) => Some((editor.context, editor.root.clone())),
-        _ => None,
-    });
-    let result = tokio::task::spawn_blocking(move || -> Result<String> {
-        if let Some((context, root)) = context
-            && context != yoctui_model::SourceEditorContext::Recipe
-        {
-            hardware_io::text::validate_editor_path(context, &root, &path)?;
-            return hardware_io::text::source_editor_content(&path);
+    if let Some(Dialog::RecipeEditor(editor)) = app.active_dialog() {
+        match read_editor_text(editor.context, &editor.root, &path) {
+            Ok(content) => {
+                let _ = update(app, Action::LoadRecipeEditorContent(content));
+            }
+            Err(error) => app.notification = Some(error.to_string()),
         }
-        Ok(fs::read_to_string(path)?)
-    })
-    .await;
-    match result {
-        Ok(Ok(content)) => {
-            let _ = update(app, Action::LoadRecipeEditorContent(content));
-        }
-        Ok(Err(error)) => app.notification = Some(format!("Could not read recipe file: {error}")),
-        Err(error) => app.notification = Some(format!("Recipe file load failed: {error}")),
     }
 }
 
@@ -104,6 +111,24 @@ pub(crate) fn write_recipe_editor_file_atomically(
     save
 }
 
+pub(crate) fn write_editor_text(
+    context: yoctui_model::SourceEditorContext,
+    root: &Path,
+    path: &Path,
+    content: &str,
+    expected: TextAreaRevision,
+) -> Result<()> {
+    if context != yoctui_model::SourceEditorContext::Recipe {
+        hardware_io::text::validate_editor_path(context, root, path)?;
+        anyhow::ensure!(
+            yoctui_model::hardware_source_is_text(content),
+            "Hardware binary/control data cannot be saved as text."
+        );
+    }
+    write_recipe_editor_file_atomically(root, path, content, expected)
+}
+
+#[cfg(test)]
 pub(crate) async fn save_recipe_editor_file(
     app: &mut App,
     root: PathBuf,
@@ -119,14 +144,7 @@ pub(crate) async fn save_recipe_editor_file(
         })
         .unwrap_or_default();
     let result = tokio::task::spawn_blocking(move || {
-        if context != yoctui_model::SourceEditorContext::Recipe {
-            hardware_io::text::validate_editor_path(context, &root, &path)?;
-            anyhow::ensure!(
-                yoctui_model::hardware_source_is_text(&content),
-                "Hardware binary/control data cannot be saved as text."
-            );
-        }
-        write_recipe_editor_file_atomically(&root, &path, &content, expected)
+        write_editor_text(context, &root, &path, &content, expected)
     })
     .await;
     match result {

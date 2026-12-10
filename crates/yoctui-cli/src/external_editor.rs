@@ -84,7 +84,7 @@ pub(crate) async fn open_in_editor(
     }
 }
 
-pub(crate) async fn copy_to_clipboard(app: &mut App, content: String) {
+pub(crate) async fn write_clipboard(content: String) -> std::result::Result<(), String> {
     let candidates: [(&str, &[&str]); 3] = [
         ("wl-copy", &[]),
         ("xclip", &["-selection", "clipboard"]),
@@ -100,11 +100,10 @@ pub(crate) async fn copy_to_clipboard(app: &mut App, content: String) {
         .await
         .is_ok()
         {
-            app.notification = Some(format!("Content copied with {program}."));
-            return;
+            return Ok(());
         }
     }
-    app.notification = Some("Could not copy content: install wl-copy, xclip, or xsel and provide a graphical clipboard.".into());
+    Err("Install wl-copy, xclip, or xsel and provide a graphical clipboard.".into())
 }
 
 pub(crate) async fn open_yocto_shell(guard: &TerminalGuard, app: &mut App) {

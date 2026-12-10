@@ -48,6 +48,8 @@ mod list_tree;
 mod maintenance;
 mod menu;
 mod onboarding;
+mod operation_progress;
+pub use operation_progress::*;
 mod overview;
 mod package;
 mod pane_layout;
