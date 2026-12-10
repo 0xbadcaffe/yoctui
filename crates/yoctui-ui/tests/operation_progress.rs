@@ -1,6 +1,8 @@
 use ratatui::{Terminal, backend::TestBackend};
 use std::time::UNIX_EPOCH;
-use yoctui_model::{App, OperationNotice, OperationOutcome, OperationProgress, Screen};
+use yoctui_model::{
+    App, FocusTarget, OperationNotice, OperationOutcome, OperationProgress, Screen,
+};
 
 #[test]
 fn background_bar_results_and_operation_list_render_at_minimum_size() {
@@ -49,6 +51,7 @@ fn background_bar_results_and_operation_list_render_at_minimum_size() {
     );
 
     app.screen = Screen::DiffTool;
+    app.focus = FocusTarget::Workspace;
     app.file_diff.error = Some("Mark one file on each side with Space".into());
     let text = screen(&mut terminal, &app);
     assert!(
