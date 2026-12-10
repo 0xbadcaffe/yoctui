@@ -36,7 +36,7 @@ with __import__('tempfile').TemporaryDirectory(prefix='yoctui-keymap-', dir='/tm
         press(b'\x10', 'Command Palette')
         press(b'Open Diff Tool', 'Open Diff Tool')
         press(b'\r', 'Diff tool · read-only', 'Command Palette')
-        press(b'\x1b[15~', 'Mark one file on each side with Space')
+        press(b'\x1b[15~', 'Mark one file on each side with Space', 'Log Viewer')
         press(b'\x1b', 'h/l groups')
         press(b'\x1b[15~', 'Log Viewer')
         press(b'\x1b[24~', 'Yoctui Application Menu')

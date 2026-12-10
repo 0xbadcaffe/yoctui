@@ -48,6 +48,18 @@ fn background_bar_results_and_operation_list_render_at_minimum_size() {
         "{text}"
     );
 
+    app.screen = Screen::DiffTool;
+    app.file_diff.error = Some("Mark one file on each side with Space".into());
+    let text = screen(&mut terminal, &app);
+    assert!(
+        text.contains("Mark one file on each side with Space"),
+        "{text}"
+    );
+    assert!(
+        text.contains("Operation failed") && text.contains("F5 compare"),
+        "{text}"
+    );
+
     app.operation_display.list_open = true;
     let text = screen(&mut terminal, &app);
     assert!(

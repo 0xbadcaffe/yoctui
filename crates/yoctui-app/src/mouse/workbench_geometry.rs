@@ -30,8 +30,16 @@ pub(crate) struct WorkbenchMouseRegion {
 }
 
 /// Shared chrome allocation keeps live mouse input aligned with the renderer.
-pub fn workbench_chrome_heights(_app: &yoctui_model::App, _width: u16, _height: u16) -> [u16; 2] {
-    [5, 3]
+pub fn workbench_chrome_heights(app: &yoctui_model::App, _width: u16, _height: u16) -> [u16; 2] {
+    let show_notice = app.operation_display.notice.is_some()
+        && !app.operation_display.list_open
+        && app.active_dialog().is_none()
+        && !app.menu.is_open()
+        && !app.onboarding.open
+        && !app.command_palette_open
+        && !app.keymap_preferences_ui.open
+        && !app.notification.as_deref().is_some_and(yoctui_model::notification_requires_acknowledgement);
+    [5, 3 + 3 * u16::from(show_notice)]
 }
 
 pub const WORKBENCH_SCREENS_LABEL: &str = " All screens ";
@@ -335,12 +343,14 @@ pub(crate) fn workbench_mouse_region(
     if !shell.contains(mouse) {
         return None;
     }
+    let chrome = if shell.y == 5 {
+        workbench_chrome_heights(app, shell.width, shell.height).into_iter().sum()
+    } else {
+        4
+    };
+    let total_height = shell.height + chrome;
     if app.terminal_console_fullscreen() {
-        let navigator_width = terminal_console_navigator_width(
-            app,
-            shell.width,
-            shell.height + if shell.y == 5 { 8 } else { 4 },
-        );
+        let navigator_width = terminal_console_navigator_width(app, shell.width, total_height);
         let navigator = MouseRect {
             width: navigator_width,
             ..shell
@@ -371,7 +381,6 @@ pub(crate) fn workbench_mouse_region(
             .then_some(WorkbenchMouseRegion { target, area });
     }
     if shell.width >= 130 {
-        let total_height = shell.height + if shell.y == 5 { 8 } else { 4 };
         let [navigator_width, workspace_width, _] =
             workbench_pane_widths(app, shell.width, total_height);
         let navigator = MouseRect {

@@ -116,7 +116,7 @@ impl OperationCenter {
             app.operation_display.recent.clone_from(&self.recent);
             changed = true;
         }
-        let can_show = matches!(app.active_dialog(), None | Some(Dialog::RecipeEditor(_)))
+        let can_show = app.active_dialog().is_none()
             && !app.menu.is_open()
             && !app.onboarding.open
             && !app.command_palette_open

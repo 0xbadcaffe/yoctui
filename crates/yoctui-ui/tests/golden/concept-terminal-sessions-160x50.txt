@@ -1,5 +1,5 @@
 ╭ Terminal Sessions                                                             CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
-│ yoctui v0.1.380  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.381  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

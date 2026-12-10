@@ -96,28 +96,16 @@ pub(crate) fn notice(frame: &mut Frame, app: &App, area: Rect) {
     };
     let (title, tone, detail) = presentation(&notice.outcome);
     let width = area.width.saturating_sub(4).min(64);
-    let height = if detail.is_some() { 6 } else { 3 };
-    let popup = Rect::new(
-        area.right() - width - 1,
-        area.bottom() - height - 3,
-        width,
-        height,
-    );
-    clear_popup(frame, app, popup);
+    let popup = Rect::new(area.right() - width - 1, area.y, width, area.height);
     let body = if let Some(detail) = detail {
-        let detail: String = detail
-            .chars()
-            .map(|ch| if ch.is_control() { ' ' } else { ch })
-            .take(240)
-            .collect();
-        format!("{}\n{detail}", notice.label)
+        let detail = detail.lines().next().unwrap_or_default();
+        format!("{} · {detail}", notice.label)
     } else {
         notice.label.clone()
     };
     frame.render_widget(
-        Paragraph::new(body)
-            .block(dialog_block(app, title, tone))
-            .wrap(Wrap { trim: true }),
+        Paragraph::new(crate::widgets::bounded_cell_text(&body, width - 2))
+            .block(dialog_block(app, title, tone)),
         popup,
     );
 }

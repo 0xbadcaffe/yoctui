@@ -38,14 +38,18 @@ pub fn render_at(frame: &mut Frame, app: &App, now: SystemTime) {
     let chunks = Layout::vertical([
         Constraint::Length(header),
         Constraint::Min(1),
-        Constraint::Length(footer),
+        Constraint::Length(footer.saturating_sub(3)),
+        Constraint::Length(3),
     ])
     .split(area);
     workbench_header(frame, app, chunks[0], now);
     responsive_shell(frame, app, chunks[1], area.width, now);
-    workbench_footer(frame, app, chunks[2], now);
+    if chunks[2].height > 0 {
+        crate::operation_progress_render::notice(frame, app, chunks[2]);
+    }
+    workbench_footer(frame, app, chunks[3], now);
     let screen_area = area;
-    let overlay_rendered = render_shell_overlays(frame, app, area)
+    let _overlay_rendered = render_shell_overlays(frame, app, area)
         || render_workflow_dialogs(frame, app, area)
         || render_project_dialogs(frame, app, area)
         || crate::kernel_debug_render::dialog(frame, app, area)
@@ -71,9 +75,5 @@ pub fn render_at(frame: &mut Frame, app: &App, now: SystemTime) {
             ))
     {
         notification_popup(frame, app, screen_area);
-    } else if (!overlay_rendered && app.active_dialog().is_none())
-        || matches!(app.active_dialog(), Some(Dialog::RecipeEditor(_)))
-    {
-        crate::operation_progress_render::notice(frame, app, screen_area);
     }
 }
