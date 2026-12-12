@@ -425,18 +425,17 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 
 ## View Hardware PDFs
 
-Select a PDF and press Enter. Yoctui displays the page inline when the terminal
-supports SIXEL and the document tools are available. On terminals without SIXEL,
-Enter opens the registered desktop PDF reader when a graphical desktop is
-available and loads the extracted text in Yoctui. This works with plain
-`yoctui attach`. Click the inline viewer toolbar, or use `=`/`+`
-and `-` for centered zoom, `0` for fit-to-page and `w` for fit-to-width.
-Arrows or mouse dragging pan; the wheel pans a magnified page (changes pages
-when fitted), and Ctrl+wheel zooms. PgUp/PgDn always change page; `v` shows
-embedded text, `/` searches the current page and Esc returns. Press `o` to open the PDF in your desktop's
-registered reader (GLib `gio` and, for example, Papers, Evince or Okular).
-Use `o` to reopen the reader from the text view. The reader provides full-resolution
-zoom, search, text selection, copying and printing.
+Select a PDF and press Enter to read it inline with plain `yoctui attach`.
+Poppler's `pdftoppm` draws the pages. Yoctui uses native SIXEL where supported
+and a lower-resolution color-cell preview in other terminals, including GNOME
+Terminal. Use `+` and `-` to zoom, `0` to fit the whole page, and `w` to fit
+the width. Pan with the arrows, mouse drag, or wheel in width or zoom mode.
+Ctrl+wheel zooms, and PgUp/PgDn change pages.
+
+On pages with embedded text, `pdftotext` enables `v` to switch between the
+page and extracted text, `/` to find text, `n` for the next match, and Ctrl+C
+to copy the page text. Esc returns to the library. Press `o` to open the
+registered desktop PDF reader for full-resolution viewing or printing.
 
 ## Application menu
 

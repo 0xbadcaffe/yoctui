@@ -36,8 +36,8 @@ pub(crate) struct HardwareNativeGraphics {
 
 impl HardwareNativeGraphics {
     pub(crate) fn prepare_frame(&mut self, app: &mut App, width: u16, height: u16) -> bool {
-        let pan =
-            yoctui_ui::hardware_native_raster_projection(app, width, height).map(|projection| {
+        let pan = yoctui_ui::hardware_native_raster_projection(app, width, height)
+            .map(|projection| {
                 let cells = terminal_cell_pixels(width, height);
                 normalized_pan(
                     projection.viewer,
@@ -46,7 +46,8 @@ impl HardwareNativeGraphics {
                     cells,
                     self.visible,
                 )
-            });
+            })
+            .or_else(|| yoctui_ui::hardware_terminal_raster_pan(app, width, height));
         if let Some((x, y)) = pan
             && let Some(viewer) = app.hardware.viewer.as_mut()
         {

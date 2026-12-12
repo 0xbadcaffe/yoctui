@@ -285,18 +285,7 @@ fn render_viewer(
                 if app.hardware.graphics_capability
                     != yoctui_model::HardwareGraphicsCapability::Sixel
                 {
-                    if matches!(
-                        viewer.document.kind,
-                        HardwareDocumentKind::Pdf
-                            | HardwareDocumentKind::Altium
-                            | HardwareDocumentKind::Expedition
-                    ) {
-                        render_pdf_graphics_help(frame, app, rows[1], viewer);
-                    } else {
-                        hardware_raster_render::render_raster_preview(
-                            frame, rows[1], viewer, raster,
-                        );
-                    }
+                    hardware_raster_render::render_raster_preview(frame, rows[1], viewer, raster);
                 }
             }
         }
@@ -304,7 +293,7 @@ fn render_viewer(
     let search = if viewer.searching {
         format!("Tab Navigator · Search: {}_", viewer.query)
     } else if viewer.query.is_empty() {
-        "Esc/Backspace library · Tab Navigator · / find text · Ctrl+wheel zoom · drag/arrows pan · v text".into()
+        "Esc library · Tab Navigator · / find · v page/text · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan".into()
     } else {
         format!(
             "Tab Navigator · Search: {} · {}/{}",
@@ -330,14 +319,21 @@ fn presentation_label(app: &App, viewer: &yoctui_model::HardwareViewerState) -> 
         yoctui_model::HardwarePresentation::Text => "Text",
         yoctui_model::HardwarePresentation::Page
             if app.hardware.graphics_capability
-                == yoctui_model::HardwareGraphicsCapability::Sixel =>
+                == yoctui_model::HardwareGraphicsCapability::Sixel
+                && matches!(
+                    viewer.preview,
+                    Some(yoctui_model::HardwarePreview::Raster(_))
+                ) =>
         {
             "Native page"
         }
         yoctui_model::HardwarePresentation::Page
-            if viewer.document.kind == HardwareDocumentKind::Pdf =>
+            if matches!(
+                viewer.preview,
+                Some(yoctui_model::HardwarePreview::Raster(_))
+            ) =>
         {
-            "Page unavailable"
+            "Terminal page"
         }
         yoctui_model::HardwarePresentation::Page
             if matches!(
@@ -345,51 +341,10 @@ fn presentation_label(app: &App, viewer: &yoctui_model::HardwareViewerState) -> 
                 HardwareDocumentKind::Altium | HardwareDocumentKind::Expedition
             ) =>
         {
-            if matches!(
-                viewer.preview,
-                Some(yoctui_model::HardwarePreview::Raster(_))
-            ) {
-                "Page unavailable"
-            } else {
-                "Source only"
-            }
+            "Source only"
         }
         yoctui_model::HardwarePresentation::Page => "Terminal preview",
     }
-}
-
-fn render_pdf_graphics_help(
-    frame: &mut Frame,
-    app: &App,
-    area: Rect,
-    viewer: &yoctui_model::HardwareViewerState,
-) {
-    let palette = ThemePalette::for_app(app);
-    let text = if viewer.searchable_text.is_empty() {
-        "This PDF has no readable embedded text."
-    } else {
-        "Press v to read the PDF's extracted text."
-    };
-    frame.render_widget(
-        Paragraph::new(vec![
-            Line::styled(
-                "This terminal cannot display PDF page graphics.",
-                palette.role(palette.warning, Modifier::BOLD),
-            ),
-            Line::from(""),
-            Line::from("Yoctui stays in your current terminal; PDF graphics are optional."),
-            Line::styled(
-                "For page graphics, use a SIXEL-capable terminal.",
-                Style::default().fg(palette.informational),
-            ),
-            Line::from(""),
-            Line::from(text),
-            Line::from("Press o to open this PDF in your desktop reader."),
-            Line::from("Esc / Backspace returns to the Hardware library. Tab selects Navigator."),
-        ])
-        .wrap(Wrap { trim: false }),
-        area,
-    );
 }
 
 fn render_text_preview(

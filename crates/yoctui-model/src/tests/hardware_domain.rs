@@ -239,7 +239,7 @@ fn hardware_pdf_opens_as_page_and_enables_text_only_after_readable_text_loads() 
 }
 
 #[test]
-fn pdf_falls_back_to_desktop_once_and_loads_only_text_for_later_pages() {
+fn hardware_pdf_opens_inline_without_sixel_and_can_find_text() {
     let mut app = App::new(16, 8_192);
     let pdf = document("board", HardwareCategory::Board);
     update(
@@ -257,47 +257,53 @@ fn pdf_falls_back_to_desktop_once_and_loads_only_text_for_later_pages() {
     assert!(matches!(
         open,
         Some(Effect::Hardware(HardwareEffect::Load(
-            HardwareLoadRequest {
-                page: 1,
-                pdf_load: HardwarePdfLoad::DesktopAndText,
-                ..
-            }
-        )))
-    ));
-    assert_eq!(
-        app.hardware.viewer.as_ref().unwrap().presentation,
-        HardwarePresentation::Text
-    );
-
-    let reload = update(&mut app, Action::Hardware(HardwareAction::Reload));
-    assert!(matches!(
-        reload,
-        Some(Effect::Hardware(HardwareEffect::Load(
-            HardwareLoadRequest {
-                pdf_load: HardwarePdfLoad::Text,
-                ..
-            }
-        )))
-    ));
-
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::GraphicsCapabilityDetected(
-            HardwareGraphicsCapability::Sixel,
-        )),
-    );
-    let open = update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
-    assert!(matches!(
-        open,
-        Some(Effect::Hardware(HardwareEffect::Load(
-            HardwareLoadRequest {
-                pdf_load: HardwarePdfLoad::Page,
-                ..
-            }
+            HardwareLoadRequest { page: 1, .. }
         )))
     ));
     assert_eq!(
         app.hardware.viewer.as_ref().unwrap().presentation,
         HardwarePresentation::Page
     );
+    assert!(app.hardware.viewer.as_ref().unwrap().fit_width);
+
+    update(
+        &mut app,
+        Action::Hardware(HardwareAction::PreviewLoaded {
+            generation: 1,
+            page_count: 2,
+            preview: HardwarePreview::Raster(HardwareRaster {
+                width: 1,
+                height: 1,
+                pixels: vec![HardwareRgb {
+                    red: 255,
+                    green: 255,
+                    blue: 255,
+                }],
+            }),
+            searchable_text: vec!["Board guide".into()],
+        }),
+    );
+    update(&mut app, Action::Hardware(HardwareAction::BeginSearch));
+    assert_eq!(
+        app.hardware.viewer.as_ref().unwrap().presentation,
+        HardwarePresentation::Text
+    );
+    update(&mut app, Action::Hardware(HardwareAction::FinishSearch));
+    update(
+        &mut app,
+        Action::Hardware(HardwareAction::TogglePresentation),
+    );
+    assert_eq!(
+        app.hardware.viewer.as_ref().unwrap().presentation,
+        HardwarePresentation::Page
+    );
+    assert!(matches!(
+        update(
+            &mut app,
+            Action::Hardware(HardwareAction::ChangePage { delta: 1 })
+        ),
+        Some(Effect::Hardware(HardwareEffect::Load(
+            HardwareLoadRequest { page: 2, .. }
+        )))
+    ));
 }

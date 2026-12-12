@@ -119,10 +119,11 @@ fn hardware_image_raster_keeps_complete_page_half_block_fit() {
 }
 
 #[test]
-fn hardware_pdf_uses_crisp_text_without_native_graphics_and_projects_sixel_area() {
+fn hardware_pdf_draws_raster_and_text_without_sixel() {
     let mut app = App::new(100, 100_000);
     app.screen = Screen::Hardware;
     app.focus = FocusTarget::Workspace;
+    app.hardware.graphics_capability = yoctui_model::HardwareGraphicsCapability::Unavailable;
     app.hardware.viewer = Some(HardwareViewerState {
         document: document(),
         generation: 7,
@@ -157,34 +158,29 @@ fn hardware_pdf_uses_crisp_text_without_native_graphics_and_projects_sixel_area(
         !fallback.contains("Native terminal graphics unavailable"),
         "{fallback}"
     );
-    assert!(fallback.contains("Esc/Backspace library"), "{fallback}");
+    assert!(fallback.contains("Esc library"), "{fallback}");
 
     app.hardware.viewer.as_mut().unwrap().presentation = HardwarePresentation::Page;
-    for size in [(160, 45), (100, 30), (80, 24)] {
-        let unavailable = rendered_text(&app, size.0, size.1);
-        assert!(unavailable.contains("Yoctui stays in your current terminal"));
-        assert!(unavailable.contains("SIXEL-capable terminal"));
-        assert!(!unavailable.contains("automatically"));
-        assert!(
-            unavailable.contains("cannot display PDF page graphics"),
-            "{unavailable}"
-        );
-        assert!(unavailable.contains("Press v"), "{unavailable}");
-        assert!(!unavailable.contains("Terminal page"));
-        assert!(
-            !unavailable
-                .chars()
-                .any(|c| ('\u{2801}'..='\u{28ff}').contains(&c))
-        );
-    }
     app.hardware
         .viewer
         .as_mut()
         .unwrap()
         .searchable_text
         .clear();
-    let unavailable = rendered_text(&app, 160, 45);
-    assert!(unavailable.contains("no readable embedded text"));
+    for (width, height) in [(160, 45), (100, 30), (80, 24)] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal.draw(|frame| render(frame, &app)).unwrap();
+        assert!(rendered_text(&app, width, height).contains("Terminal page"));
+        assert!(
+            terminal
+                .backend()
+                .buffer()
+                .content
+                .iter()
+                .any(|cell| { cell.bg == Color::Rgb(255, 255, 255) }),
+            "PDF page did not paint cells at {width}x{height}"
+        );
+    }
     assert!(crate::hardware_native_raster_projection(&app, 160, 45).is_none());
 
     app.hardware.graphics_capability = yoctui_model::HardwareGraphicsCapability::Sixel;

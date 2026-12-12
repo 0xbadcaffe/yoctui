@@ -129,7 +129,8 @@ pub use operation_progress_render::status_width as operation_header_width;
 
 mod render;
 pub use hardware_native_projection::{
-    HardwareNativeRasterProjection, hardware_native_raster_projection,
+    HardwareNativeRasterProjection, hardware_native_raster_projection, hardware_raster_projection,
+    hardware_terminal_raster_pan,
 };
 pub use render::{render, render_at};
 

@@ -32,10 +32,12 @@ fn hardware_escape_reaches_open_viewer_while_navigator_owns_focus() {
         error: None,
     });
     assert!(hardware_route_owns_input(&app, Input::Esc));
+    assert!(workspace_owns_focus_key(&app, Input::Esc));
     assert!(hardware_route_owns_input(&app, Input::Backspace));
     assert!(!hardware_route_owns_input(&app, Input::Enter));
     let action = yoctui_app::hardware_workspace_action(&app, Input::Backspace).unwrap();
     let _ = compatibility_workspace_action(&mut app, action);
     assert!(app.hardware.viewer.is_none());
+    assert!(!workspace_owns_focus_key(&app, Input::Esc));
     assert_eq!(app.hardware.selection, 0);
 }

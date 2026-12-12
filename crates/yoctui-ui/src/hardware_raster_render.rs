@@ -9,24 +9,18 @@ pub(super) fn render_raster_preview(
     raster: &yoctui_model::HardwareRaster,
 ) {
     let geometry = raster_geometry(area, viewer, raster);
-    let lines = (0..usize::from(area.height))
-        .map(|row| {
-            Line::from(
-                (0..usize::from(area.width))
-                    .map(|column| {
-                        let top = geometry.sample(raster, column, row.saturating_mul(2));
-                        let bottom = geometry.sample(
-                            raster,
-                            column,
-                            row.saturating_mul(2).saturating_add(1),
-                        );
-                        raster_span(top, bottom)
-                    })
-                    .collect::<Vec<_>>(),
-            )
-        })
-        .collect::<Vec<_>>();
-    frame.render_widget(Paragraph::new(lines), area);
+    let buffer = frame.buffer_mut();
+    for row in 0..area.height {
+        let upper_row = usize::from(row) * 2;
+        for column in 0..area.width {
+            let raster_column = usize::from(column);
+            let top = geometry.sample(raster, raster_column, upper_row);
+            let bottom = geometry.sample(raster, raster_column, upper_row + 1);
+            if let Some(cell) = buffer.cell_mut((area.x + column, area.y + row)) {
+                paint_cell(cell, top, bottom);
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -67,11 +61,16 @@ pub(crate) fn raster_geometry(
             .min(target_width.saturating_sub(viewport_width)),
         pan_y: viewer
             .pan_y
+            .saturating_mul(2)
             .min(target_height.saturating_sub(viewport_height)),
     }
 }
 
 impl RasterGeometry {
+    pub(crate) fn pan_cells(self) -> (usize, usize) {
+        (self.pan_x, self.pan_y.div_ceil(2))
+    }
+
     fn sample(
         self,
         raster: &yoctui_model::HardwareRaster,
@@ -154,25 +153,20 @@ fn blend_channel(
     (top * (1.0 - vertical) + bottom * vertical).round() as u8
 }
 
-fn raster_span(
+fn paint_cell(
+    cell: &mut ratatui::buffer::Cell,
     top: Option<yoctui_model::HardwareRgb>,
     bottom: Option<yoctui_model::HardwareRgb>,
-) -> Span<'static> {
+) {
+    let color = |pixel: yoctui_model::HardwareRgb| Color::Rgb(pixel.red, pixel.green, pixel.blue);
     match (top, bottom) {
-        (Some(top), Some(bottom)) => Span::styled(
-            "▀",
-            Style::default()
-                .fg(Color::Rgb(top.red, top.green, top.blue))
-                .bg(Color::Rgb(bottom.red, bottom.green, bottom.blue)),
-        ),
-        (Some(top), None) => Span::styled(
-            "▀",
-            Style::default().fg(Color::Rgb(top.red, top.green, top.blue)),
-        ),
-        (None, Some(bottom)) => Span::styled(
-            "▄",
-            Style::default().fg(Color::Rgb(bottom.red, bottom.green, bottom.blue)),
-        ),
-        (None, None) => Span::raw(" "),
-    }
+        (Some(top), Some(bottom)) if top == bottom => cell.set_symbol(" ").set_bg(color(bottom)),
+        (Some(top), Some(bottom)) => cell
+            .set_symbol("▀")
+            .set_fg(color(top))
+            .set_bg(color(bottom)),
+        (Some(top), None) => cell.set_symbol("▀").set_fg(color(top)),
+        (None, Some(bottom)) => cell.set_symbol("▄").set_fg(color(bottom)),
+        (None, None) => return,
+    };
 }

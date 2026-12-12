@@ -52,7 +52,6 @@ async fn hardware_loader_decodes_bounded_raster_and_rejects_symlink() {
             kind: HardwareDocumentKind::Raster,
         },
         page: 1,
-        pdf_load: HardwarePdfLoad::Page,
     };
     let (_, preview, _) = load_document(request.clone()).await.unwrap();
     assert!(matches!(
@@ -96,7 +95,6 @@ async fn hardware_loader_retains_detail_up_to_the_bounded_raster_edge() {
             kind: HardwareDocumentKind::Raster,
         },
         page: 1,
-        pdf_load: HardwarePdfLoad::Page,
     };
     let (_, preview, _) = load_document(request).await.unwrap();
     assert!(matches!(

@@ -261,14 +261,24 @@ fn target(app: &App) -> Option<Target<'_>> {
 
 /// Copy the whole value in plain fields, or the selection in a line editor.
 pub fn focused_text_copy(app: &App) -> Option<String> {
-    match target(app)? {
-        Target::Single(value, _) | Target::Value(value, _) | Target::RawRecipeSearch(value) => {
-            Some(value.to_owned())
-        }
-        Target::Utility(value) | Target::Maintenance(_, value) => Some(value),
-        Target::HardwareProgress(value) => Some(value.to_string()),
-        Target::LineEditor(editor, _) | Target::Raw(editor, _) => {
+    match target(app) {
+        Some(
+            Target::Single(value, _) | Target::Value(value, _) | Target::RawRecipeSearch(value),
+        ) => Some(value.to_owned()),
+        Some(Target::Utility(value) | Target::Maintenance(_, value)) => Some(value),
+        Some(Target::HardwareProgress(value)) => Some(value.to_string()),
+        Some(Target::LineEditor(editor, _) | Target::Raw(editor, _)) => {
             Some(editor.selected_text().unwrap_or(&editor.text).to_owned())
+        }
+        None if app.screen == Screen::Hardware
+            && app.focus == FocusTarget::Workspace
+            && app.active_dialog().is_none()
+            && !app.menu.is_open()
+            && !app.command_palette_open =>
+        {
+            let viewer = app.hardware.viewer.as_ref()?;
+            (!viewer.loading && viewer.error.is_none() && !viewer.searchable_text.is_empty())
+                .then(|| viewer.searchable_text.join("\n"))
         }
         // Document editors keep their existing selection/line copy and yank behavior.
         _ => None,

@@ -1,4 +1,4 @@
-//! Mouse ownership is restricted to the visible native Hardware document.
+//! Drag and zoom the visible Hardware document.
 use super::*;
 use crossterm::event::{KeyModifiers, MouseButton, MouseEvent, MouseEventKind};
 use yoctui_model::{Action, HardwareAction};
@@ -15,8 +15,7 @@ impl HardwareNativeGraphics {
             self.drag_origin = None;
             return None;
         }
-        let Some(projection) = yoctui_ui::hardware_native_raster_projection(app, width, height)
-        else {
+        let Some(projection) = yoctui_ui::hardware_raster_projection(app, width, height) else {
             self.drag_origin = None;
             return None;
         };

@@ -1,4 +1,4 @@
-//! Geometry-only projection for the CLI-owned native Hardware raster.
+//! Geometry shared by the Hardware raster renderers and pointer handling.
 
 use super::*;
 
@@ -14,10 +14,20 @@ pub fn hardware_native_raster_projection(
     terminal_width: u16,
     terminal_height: u16,
 ) -> Option<HardwareNativeRasterProjection<'_>> {
+    if app.hardware.graphics_capability != yoctui_model::HardwareGraphicsCapability::Sixel {
+        return None;
+    }
+    hardware_raster_projection(app, terminal_width, terminal_height)
+}
+
+pub fn hardware_raster_projection(
+    app: &App,
+    terminal_width: u16,
+    terminal_height: u16,
+) -> Option<HardwareNativeRasterProjection<'_>> {
     if terminal_width < 80
         || terminal_height < 24
         || app.screen != Screen::Hardware
-        || app.hardware.graphics_capability != yoctui_model::HardwareGraphicsCapability::Sixel
         || app.command_palette_open
         || app.menu.is_open()
         || app.onboarding.open
@@ -89,4 +99,17 @@ pub fn hardware_native_raster_projection(
         viewer,
         raster,
     })
+}
+
+pub fn hardware_terminal_raster_pan(app: &App, width: u16, height: u16) -> Option<(usize, usize)> {
+    if app.hardware.graphics_capability == yoctui_model::HardwareGraphicsCapability::Sixel {
+        return None;
+    }
+    let projection = hardware_raster_projection(app, width, height)?;
+    let geometry = crate::hardware_raster_render::raster_geometry(
+        projection.area,
+        projection.viewer,
+        projection.raster,
+    );
+    Some(geometry.pan_cells())
 }

@@ -42,7 +42,6 @@ async fn hardware_text_browser_and_loader_support_any_suffix_and_extensionless_t
                 kind: HardwareDocumentKind::Text,
             },
             page: 1,
-            pdf_load: HardwarePdfLoad::Page,
         })
         .await
         .unwrap();

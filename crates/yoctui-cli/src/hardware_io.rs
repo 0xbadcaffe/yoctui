@@ -13,9 +13,9 @@ use std::io::Read;
 use tokio::{process::Command, task::JoinHandle};
 use yoctui_model::{
     Action, App, Effect, HardwareAction, HardwareBrowserEntry, HardwareDocumentKind,
-    HardwareEffect, HardwareLoadRequest, HardwarePdfLoad, HardwarePreview, HardwareRaster,
-    HardwareRgb, MAX_HARDWARE_BROWSER_ENTRIES, MAX_HARDWARE_RASTER_EDGE,
-    MAX_HARDWARE_RASTER_PIXELS, MAX_HARDWARE_TEXT_BYTES,
+    HardwareEffect, HardwareLoadRequest, HardwarePreview, HardwareRaster, HardwareRgb,
+    MAX_HARDWARE_BROWSER_ENTRIES, MAX_HARDWARE_RASTER_EDGE, MAX_HARDWARE_RASTER_PIXELS,
+    MAX_HARDWARE_TEXT_BYTES,
 };
 mod desktop;
 mod projects;
@@ -82,14 +82,7 @@ async fn load_document(
         HardwareDocumentKind::Altium | HardwareDocumentKind::Expedition => {
             schematics::load_export(&request.document.path, request.page).await
         }
-        HardwareDocumentKind::Pdf => {
-            load_pdf(
-                &request.document.path,
-                request.page,
-                request.pdf_load == HardwarePdfLoad::Page,
-            )
-            .await
-        }
+        HardwareDocumentKind::Pdf => load_pdf(&request.document.path, request.page).await,
         HardwareDocumentKind::Raster => {
             let raster = decode_raster(request.document.path.clone()).await?;
             Ok((1, HardwarePreview::Raster(raster), Vec::new()))
@@ -111,28 +104,11 @@ fn validate_source(path: &Path, kind: HardwareDocumentKind) -> Result<()> {
     Ok(())
 }
 
-async fn load_pdf(
-    path: &Path,
-    page: usize,
-    render_page: bool,
-) -> Result<(usize, HardwarePreview, Vec<String>)> {
+async fn load_pdf(path: &Path, page: usize) -> Result<(usize, HardwarePreview, Vec<String>)> {
     let page_count = pdf_page_count(path).await.unwrap_or(1).max(1);
     let page = page.clamp(1, page_count);
-    let text = pdf_text(path, page).await.unwrap_or_default();
-    let searchable = readable_pdf_lines(&text);
-    if !render_page {
-        return Ok((
-            page_count,
-            HardwarePreview::Text {
-                lines: searchable.clone(),
-                limitation: searchable.is_empty().then(|| {
-                    "No readable text on this page. Press o to open the desktop PDF reader.".into()
-                }),
-            },
-            searchable,
-        ));
-    }
     if !program_exists("pdftoppm") {
+        let searchable = readable_pdf_lines(&pdf_text(path, page).await.unwrap_or_default());
         return Ok((
             page_count,
             HardwarePreview::Text {
@@ -142,7 +118,9 @@ async fn load_pdf(
             searchable,
         ));
     }
-    match render_pdf_page(path, page).await {
+    let (text, raster) = tokio::join!(pdf_text(path, page), render_pdf_page(path, page));
+    let searchable = readable_pdf_lines(&text.unwrap_or_default());
+    match raster {
         Ok(raster) => Ok((page_count, HardwarePreview::Raster(raster), searchable)),
         Err(error) if !searchable.is_empty() => Ok((
             page_count,
@@ -243,7 +221,7 @@ async fn load_kicad(path: &Path, page: usize) -> Result<(usize, HardwarePreview,
         )
         .await;
         if result.is_ok() {
-            let rendered = load_pdf(&pdf, page, true).await;
+            let rendered = load_pdf(&pdf, page).await;
             let _ = fs::remove_file(pdf);
             if let Ok((pages, preview, _)) = rendered {
                 return Ok((pages, preview, text));

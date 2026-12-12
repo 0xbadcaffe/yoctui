@@ -11,7 +11,7 @@ pub(super) fn open(
     }
     let state = &mut app.hardware;
     let generation = next_generation(&mut state.viewer_generation);
-    let text_fallback = document.kind == HardwareDocumentKind::Pdf
+    let fit_width = document.kind == HardwareDocumentKind::Pdf
         && state.graphics_capability == HardwareGraphicsCapability::Unavailable;
     let viewer = HardwareViewerState {
         document,
@@ -19,12 +19,8 @@ pub(super) fn open(
         page: 1,
         page_count: 1,
         zoom_percent: 100,
-        fit_width: false,
-        presentation: if text_fallback {
-            HardwarePresentation::Text
-        } else {
-            HardwarePresentation::Page
-        },
+        fit_width,
+        presentation: HardwarePresentation::Page,
         pan_x: 0,
         pan_y: 0,
         loading: true,
@@ -36,10 +32,7 @@ pub(super) fn open(
         match_selection: 0,
         error: None,
     };
-    let mut request = viewer.request(state.graphics_capability);
-    if text_fallback {
-        request.pdf_load = HardwarePdfLoad::DesktopAndText;
-    }
+    let request = viewer.request();
     state.viewer = Some(viewer);
     state.project_view_root = root;
     app.focus = FocusTarget::Workspace;
