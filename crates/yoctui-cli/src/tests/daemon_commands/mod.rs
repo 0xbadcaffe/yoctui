@@ -127,3 +127,21 @@ async fn daemon_build_directory_rejects_a_non_yocto_profile() {
             .contains("cannot locate oe-init-build-env")
     );
 }
+
+#[test]
+fn daemon_status_accepts_closed_readers_but_reports_other_write_failures() {
+    let record = yoctui_protocol::daemon_lifecycle::DaemonRuntimeRecord {
+        pid: 1,
+        daemon_instance_id: yoctui_protocol::daemon::DaemonInstanceId([0; 16]),
+        started_unix_ms: 0,
+        boot_id: "fixture".into(),
+        executable: "/tmp/yoctui".into(),
+    };
+    let socket = Path::new("/tmp/yoctui-test.sock");
+    let (mut writer, reader) = std::os::unix::net::UnixStream::pair().unwrap();
+    drop(reader);
+    status::report(&mut writer, &record, socket).unwrap();
+    let mut full: &mut [u8] = &mut [];
+    let error = status::report(&mut full, &record, socket).unwrap_err();
+    assert_eq!(error.kind(), io::ErrorKind::WriteZero);
+}

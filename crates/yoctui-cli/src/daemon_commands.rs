@@ -33,7 +33,7 @@ pub(crate) async fn daemon_cli(
     match command {
         DaemonCliCommand::Start => start_daemon(build_dir).await,
         DaemonCliCommand::Build { targets } => daemon_start_build(targets),
-        DaemonCliCommand::Status => daemon_status(),
+        DaemonCliCommand::Status => status::daemon_status(),
         DaemonCliCommand::Stop => stop_daemon(),
         DaemonCliCommand::Restart => {
             if daemon_is_available().is_ok() {
@@ -216,49 +216,7 @@ async fn initialize_daemon_build_environment(
 mod tests;
 
 #[cfg(unix)]
-pub(crate) fn daemon_status() -> Result<()> {
-    let record = daemon_is_available()?;
-    println!("status: running");
-    println!("pid: {}", record.pid);
-    println!("instance: {}", format_instance(record.daemon_instance_id));
-    println!("started_unix_ms: {}", record.started_unix_ms);
-    println!(
-        "socket: {}",
-        yoctui_protocol::daemon_ipc::runtime_paths()?
-            .socket
-            .display()
-    );
-    if let Ok((mut connection, snapshot)) = daemon_connection_with_snapshot() {
-        for job in snapshot.jobs {
-            println!(
-                "job {} {:?} {:?} exit_code={:?}",
-                job.id.0, job.lifecycle, job.label, job.exit_code
-            );
-        }
-        for event in &snapshot.build_events {
-            match event {
-                yoctui_protocol::daemon::DaemonBuildEvent::Reset { targets } => {
-                    println!("build targets: {}", targets.join(" "));
-                }
-                yoctui_protocol::daemon::DaemonBuildEvent::CommandFailed { code, message } => {
-                    println!("build error {code}: {message}");
-                }
-                yoctui_protocol::daemon::DaemonBuildEvent::Completed {
-                    success, exit_code, ..
-                } => {
-                    println!("build completed success={success} exit_code={exit_code:?}");
-                }
-                _ => {}
-            }
-        }
-        for log in snapshot.recent_logs.iter().rev().take(8).rev() {
-            println!("log {:?} {}: {}", log.severity, log.source, log.message);
-        }
-        let _ = connection.send(&yoctui_protocol::daemon::ClientMessage::Detach);
-        let _ = connection.receive::<yoctui_protocol::daemon::ServerMessage>();
-    }
-    Ok(())
-}
+mod status;
 
 #[cfg(unix)]
 pub(crate) fn daemon_start_build(targets: Vec<String>) -> Result<()> {
