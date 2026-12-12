@@ -19,7 +19,14 @@ pub(crate) fn detect_hardware_graphics_capability() -> HardwareGraphicsCapabilit
     {
         return HardwareGraphicsCapability::Sixel;
     }
-    HardwareGraphicsCapability::Unavailable
+    // VTE 0.84 renders the full set of Unicode octants as single-cell blocks.
+    match env::var("VTE_VERSION")
+        .ok()
+        .and_then(|value| value.parse::<u32>().ok())
+    {
+        Some(8400..) => HardwareGraphicsCapability::Octants,
+        _ => HardwareGraphicsCapability::Unavailable,
+    }
 }
 
 pub(crate) fn primary_device_attributes_support_sixel(response: &[u8]) -> bool {

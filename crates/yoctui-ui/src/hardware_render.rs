@@ -285,7 +285,14 @@ fn render_viewer(
                 if app.hardware.graphics_capability
                     != yoctui_model::HardwareGraphicsCapability::Sixel
                 {
-                    hardware_raster_render::render_raster_preview(frame, rows[1], viewer, raster);
+                    hardware_raster_render::render_raster_preview(
+                        frame,
+                        rows[1],
+                        viewer,
+                        raster,
+                        app.hardware.graphics_capability
+                            == yoctui_model::HardwareGraphicsCapability::Octants,
+                    );
                 }
             }
         }

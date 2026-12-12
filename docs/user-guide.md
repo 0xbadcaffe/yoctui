@@ -426,10 +426,11 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 ## View Hardware PDFs
 
 Select a PDF and press Enter to read it inline with plain `yoctui attach`.
-Poppler's `pdftoppm` draws the pages. Yoctui uses native SIXEL where supported
-and a lower-resolution color-cell preview in other terminals, including GNOME
-Terminal. Use `+` and `-` to zoom, `0` to fit the whole page, and `w` to fit
-the width. Pan with the arrows, mouse drag, or wheel in width or zoom mode.
+Poppler's `pdftoppm` draws the pages. Yoctui uses native SIXEL where supported.
+GNOME Terminal with VTE 0.84 or newer uses 2×4 color samples per character
+cell. Other terminals use half-block cells. Use `+` and `-` to zoom, `0` to
+fit the whole page, and `w` to fit the width. Pan with the arrows, mouse drag,
+or wheel in width or zoom mode.
 Ctrl+wheel zooms, and PgUp/PgDn change pages.
 
 On pages with embedded text, `pdftotext` enables `v` to switch between the

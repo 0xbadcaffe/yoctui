@@ -113,6 +113,7 @@ fn hardware_image_raster_keeps_complete_page_half_block_fit() {
         Rect::new(0, 0, 200, 48),
         app.hardware.viewer.as_ref().unwrap(),
         &raster,
+        false,
     );
     assert_eq!((fit.target_width, fit.target_height), (72, 96));
     assert_eq!((fit.offset_x, fit.offset_y), (64, 0));

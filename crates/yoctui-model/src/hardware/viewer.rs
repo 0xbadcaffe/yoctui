@@ -12,7 +12,10 @@ pub(super) fn open(
     let state = &mut app.hardware;
     let generation = next_generation(&mut state.viewer_generation);
     let fit_width = document.kind == HardwareDocumentKind::Pdf
-        && state.graphics_capability == HardwareGraphicsCapability::Unavailable;
+        && matches!(
+            state.graphics_capability,
+            HardwareGraphicsCapability::Unavailable | HardwareGraphicsCapability::Octants
+        );
     let viewer = HardwareViewerState {
         document,
         generation,

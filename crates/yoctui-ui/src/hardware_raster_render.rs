@@ -1,23 +1,38 @@
 //! Fit, zoom, and resample bounded Hardware rasters into terminal cells.
 
 use super::*;
+use yoctui_model::HardwareRgb;
+
+mod mosaic;
 
 pub(super) fn render_raster_preview(
     frame: &mut Frame,
     area: Rect,
     viewer: &yoctui_model::HardwareViewerState,
     raster: &yoctui_model::HardwareRaster,
+    octants: bool,
 ) {
-    let geometry = raster_geometry(area, viewer, raster);
+    let geometry = raster_geometry(area, viewer, raster, octants);
     let buffer = frame.buffer_mut();
     for row in 0..area.height {
-        let upper_row = usize::from(row) * 2;
         for column in 0..area.width {
-            let raster_column = usize::from(column);
-            let top = geometry.sample(raster, raster_column, upper_row);
-            let bottom = geometry.sample(raster, raster_column, upper_row + 1);
             if let Some(cell) = buffer.cell_mut((area.x + column, area.y + row)) {
-                paint_cell(cell, top, bottom);
+                if octants {
+                    let left = usize::from(column) * 2;
+                    let top = usize::from(row) * 4;
+                    let pixels = std::array::from_fn(|index| {
+                        geometry.sample(raster, left + index % 2, top + index / 2)
+                    });
+                    mosaic::paint_octants(cell, pixels);
+                } else {
+                    let left = usize::from(column);
+                    let top = usize::from(row) * 2;
+                    paint_cell(
+                        cell,
+                        geometry.sample(raster, left, top),
+                        geometry.sample(raster, left, top + 1),
+                    );
+                }
             }
         }
     }
@@ -31,15 +46,19 @@ pub(crate) struct RasterGeometry {
     pub(crate) offset_y: usize,
     pan_x: usize,
     pan_y: usize,
+    samples_per_column: usize,
 }
 
 pub(crate) fn raster_geometry(
     area: Rect,
     viewer: &yoctui_model::HardwareViewerState,
     raster: &yoctui_model::HardwareRaster,
+    octants: bool,
 ) -> RasterGeometry {
-    let viewport_width = usize::from(area.width).max(1);
-    let viewport_height = usize::from(area.height).saturating_mul(2).max(1);
+    let samples_per_column = if octants { 2 } else { 1 };
+    let samples_per_row = 2 * samples_per_column;
+    let viewport_width = (usize::from(area.width) * samples_per_column).max(1);
+    let viewport_height = (usize::from(area.height) * samples_per_row).max(1);
     let source_width = raster.width.max(1);
     let source_height = raster.height.max(1);
     let width_fit = viewport_width as f64 / source_width as f64;
@@ -58,17 +77,22 @@ pub(crate) fn raster_geometry(
         offset_y: viewport_height.saturating_sub(target_height) / 2,
         pan_x: viewer
             .pan_x
+            .saturating_mul(samples_per_column)
             .min(target_width.saturating_sub(viewport_width)),
         pan_y: viewer
             .pan_y
-            .saturating_mul(2)
+            .saturating_mul(samples_per_row)
             .min(target_height.saturating_sub(viewport_height)),
+        samples_per_column,
     }
 }
 
 impl RasterGeometry {
     pub(crate) fn pan_cells(self) -> (usize, usize) {
-        (self.pan_x, self.pan_y.div_ceil(2))
+        (
+            self.pan_x.div_ceil(self.samples_per_column),
+            self.pan_y.div_ceil(2 * self.samples_per_column),
+        )
     }
 
     fn sample(
@@ -88,6 +112,20 @@ impl RasterGeometry {
         }
         let source_x = sample_coordinate(target_x, self.target_width, raster.width);
         let source_y = sample_coordinate(target_y, self.target_height, raster.height);
+        if self.samples_per_column == 2
+            && (raster.width > self.target_width.saturating_mul(2)
+                || raster.height > self.target_height.saturating_mul(2))
+        {
+            let spread_x = raster.width as f64 / self.target_width as f64 / 4.0;
+            let spread_y = raster.height as f64 / self.target_height as f64 / 4.0;
+            let samples = [
+                bilinear_pixel(raster, source_x - spread_x, source_y - spread_y),
+                bilinear_pixel(raster, source_x + spread_x, source_y - spread_y),
+                bilinear_pixel(raster, source_x - spread_x, source_y + spread_y),
+                bilinear_pixel(raster, source_x + spread_x, source_y + spread_y),
+            ];
+            return Some(mosaic::mean_color(&samples));
+        }
         Some(bilinear_pixel(raster, source_x, source_y))
     }
 }
@@ -102,6 +140,8 @@ fn bilinear_pixel(
     x: f64,
     y: f64,
 ) -> yoctui_model::HardwareRgb {
+    let x = x.clamp(0.0, raster.width.saturating_sub(1) as f64);
+    let y = y.clamp(0.0, raster.height.saturating_sub(1) as f64);
     let x0 = x.floor() as usize;
     let y0 = y.floor() as usize;
     let x1 = x0.saturating_add(1).min(raster.width.saturating_sub(1));
@@ -155,10 +195,10 @@ fn blend_channel(
 
 fn paint_cell(
     cell: &mut ratatui::buffer::Cell,
-    top: Option<yoctui_model::HardwareRgb>,
-    bottom: Option<yoctui_model::HardwareRgb>,
+    top: Option<HardwareRgb>,
+    bottom: Option<HardwareRgb>,
 ) {
-    let color = |pixel: yoctui_model::HardwareRgb| Color::Rgb(pixel.red, pixel.green, pixel.blue);
+    let color = |pixel: HardwareRgb| Color::Rgb(pixel.red, pixel.green, pixel.blue);
     match (top, bottom) {
         (Some(top), Some(bottom)) if top == bottom => cell.set_symbol(" ").set_bg(color(bottom)),
         (Some(top), Some(bottom)) => cell

@@ -213,6 +213,7 @@ pub enum HardwareGraphicsCapability {
     #[default]
     Unknown,
     Unavailable,
+    Octants,
     Sixel,
 }
 

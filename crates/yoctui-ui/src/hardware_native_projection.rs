@@ -110,6 +110,7 @@ pub fn hardware_terminal_raster_pan(app: &App, width: u16, height: u16) -> Optio
         projection.area,
         projection.viewer,
         projection.raster,
+        app.hardware.graphics_capability == yoctui_model::HardwareGraphicsCapability::Octants,
     );
     Some(geometry.pan_cells())
 }
