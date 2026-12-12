@@ -26,6 +26,7 @@ fn hardware_native_pdf_zoom_and_pan_survive_pixel_cap() {
         zoom_percent: 100,
         fit_width: false,
         presentation: HardwarePresentation::Page,
+        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: false,

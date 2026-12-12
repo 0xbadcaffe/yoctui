@@ -15,160 +15,160 @@ pixel_height = 1000
 [[artifact]]
 id = "active-build-tasks"
 source = "crates/yoctui-ui/tests/golden/concept-active-build-tasks-160x50.cells"
-source_sha256 = "981e75f190e8d2a320f6dae50125f1c5cd084fc46054201d6295910921eb714f"
+source_sha256 = "0d04d2b11d9ca459bfc392715531189e2b5a323f2f052ad6938a582e539c2099"
 file = "docs/media/screenshots/01-active-build-tasks.png"
-sha256 = "0bc124fc6add3b998fa397508c642552310059714f8690b892885724892152d4"
+sha256 = "8367fa94557226979351d35b61de22116045319b1c158477849ecc9009cc0e23"
 
 [[artifact]]
 id = "kernel-device-tree"
 source = "crates/yoctui-ui/tests/golden/readme-kernel-device-tree-160x50.cells"
-source_sha256 = "cbd3a95d4109f82058ce24d2b6dd5afa22c444f7335e2430f9ab7982814e0b23"
+source_sha256 = "d0c35aabd8738f1d2b462bd22928d5a749f8987b9af6c5dbd0287bc2589bcd04"
 file = "docs/media/screenshots/02-kernel-device-tree.png"
-sha256 = "df4f417f85f26016e2b18d24c983765b868b9a201852729f59c5b1a83d62f02f"
+sha256 = "9013fb8d7c4c225abe5ddd1c52a86728904172bf927ebcf15fc7519241585c77"
 
 [[artifact]]
 id = "uboot-device-tree"
 source = "crates/yoctui-ui/tests/golden/readme-uboot-device-tree-160x50.cells"
-source_sha256 = "171b2fee20451f6bf760edf59c97b133915be022690cc18be182383994618bcf"
+source_sha256 = "b312e133258703766d5b668056a61922d68ddc8ea1ba70c8f67d90ad1b348f5a"
 file = "docs/media/screenshots/03-uboot-device-tree.png"
-sha256 = "bebee1404550b5477d843607dfbfea949b89751fcbccad458eebb6779bde5fdc"
+sha256 = "9d377394b52d1dada2065a499e65d052114048bbea891ba6861114f8a0b7f7dc"
 
 [[artifact]]
 id = "kernel-menuconfig"
 source = "crates/yoctui-ui/tests/golden/readme-kernel-menuconfig-160x50.cells"
-source_sha256 = "c78ca5e56e12a36ec6e2cc124ed346607e8c0832b23e7d28b8ab3851dcfa64b3"
+source_sha256 = "437f7f8c5132d906727e1802b9ae8a0af50b6783a930958b3951e96272e462f4"
 file = "docs/media/screenshots/04-kernel-menuconfig.png"
-sha256 = "c6048ab88cd732aeaa8e9d906dae7c91c35e276fe2e6164c0b3a1b40446b99a9"
+sha256 = "2c1fbb57b0c2471c9504012236f4bf91e581554fb4648f1b469ace965382e788"
 
 [[artifact]]
 id = "uboot-menuconfig"
 source = "crates/yoctui-ui/tests/golden/readme-uboot-menuconfig-160x50.cells"
-source_sha256 = "0623ce50464996ea942ffafb8d3efe950297cd4a64ab9090ef7e8854b4fb8568"
+source_sha256 = "4ba927bc43aaa5f8f94cef57e2b6ab2efa671b21abcd0d2e1010ee9ad8725575"
 file = "docs/media/screenshots/05-uboot-menuconfig.png"
-sha256 = "893c1b2834af2471a488693013ac4099441c87dffc3227a1f00d205a176c2f7b"
+sha256 = "c889d1ecbf75044c640f228234d33c1dedaf1d0c1520434031ae55d591210af8"
 
 [[artifact]]
 id = "rootfs-composition"
 source = "crates/yoctui-ui/tests/golden/concept-rootfs-composition-160x50.cells"
-source_sha256 = "f736247e2a4a079f0f7538f2c4fb59f694ca8097ec0b4c830ecf11c35a4cba02"
+source_sha256 = "f8cf2091665a1a8e76d8b79ff8aa2deb99f5202af2bc5c14c42d591159fe6800"
 file = "docs/media/screenshots/06-rootfs-composition.png"
-sha256 = "fa35b4bf5640ca0b656a5451de59b1db3048e9e4ba120794424fa3c3356a951a"
+sha256 = "4012a60f3e8b377d872c374ad044cf03717e7dda64ee604a7281eaf9e186fae0"
 
 [[artifact]]
 id = "idle-dashboard"
 source = "crates/yoctui-ui/tests/golden/concept-idle-dashboard-160x50.cells"
-source_sha256 = "ab7141b32fbd5a44bdd19df03b1e474b43775a2ce390d45e250366f92350dbd1"
+source_sha256 = "f00541359f6f74a20f33d3325c76c6c081dcee469dad948c3a914f97823f24a4"
 file = "docs/media/screenshots/07-idle-dashboard.png"
-sha256 = "dcb28362cd2fa4721800de65d1b18f650ba55974b5ebaba9b076aa093ef7cd56"
+sha256 = "8fee4015b5a4587b447ca380af28dc960376cbebfff562e8961727f30797e781"
 
 [[artifact]]
 id = "failed-build-errors"
 source = "crates/yoctui-ui/tests/golden/concept-failed-build-errors-160x50.cells"
-source_sha256 = "c956d58f9989404785702286361aae566d310790391b486d592019d0d1442a8a"
+source_sha256 = "cc43c0af9a4d3991ca1f5a9a75fb182e90a328b44af0db20b2d4816804dada89"
 file = "docs/media/screenshots/08-failed-build-errors.png"
-sha256 = "13aaa10b53b77f3e678e27213392304803fbec87d30853e20e644fea75a6ac01"
+sha256 = "0d8a414755b71f96474780c2d77a0d56b0a6a164d6f1da3fccbeb99964ea0d88"
 
 [[artifact]]
 id = "editor-application-menu"
 source = "crates/yoctui-ui/tests/golden/concept-editor-application-menu-160x50.cells"
-source_sha256 = "766b6ecabd7489dd1ffba38c22cb9208bc30edd80effb961dc290be21a6c1c4c"
+source_sha256 = "a6af97cb84a57e208103ce38848b169a8b1f1e8b5c9efd79ac75c82f80f48ee2"
 file = "docs/media/screenshots/09-editor-application-menu.png"
-sha256 = "02b312a0fc350807461e4b4bd790be967cf290e4e04254647ea70d8502b125b0"
+sha256 = "53217d07cb5a3b1e831557a2b423d1365711219651a244e0e846270e6947dbb9"
 
 [[artifact]]
 id = "terminal-sessions"
 source = "crates/yoctui-ui/tests/golden/concept-terminal-sessions-160x50.cells"
-source_sha256 = "855b96cabec1030486b742be82d9543298211346d127f9662e3673fd03e153eb"
+source_sha256 = "ae37d3269ae5f5ef9bcd171b2a90691edb19b63a39c2785f0f54b8cd59842c1a"
 file = "docs/media/screenshots/10-terminal-sessions.png"
-sha256 = "73fb187f5edaeec71f3e99aec8319a3885ab33620014784bfaa9cda05f57c0ee"
+sha256 = "f3c81ae693104fc978406f0d1c89c5fdd7311259db668723064bcdf5a507ba52"
 
 [[artifact]]
 id = "device-tree-editor"
 source = "crates/yoctui-ui/tests/golden/readme-device-tree-editor-160x50.cells"
-source_sha256 = "d75d6c44512a1a837cf3db66ff9f6794c605f174eb62c670a845637e89680003"
+source_sha256 = "8a59360da0c74664abc1cd8f655c92939ac4da5c8be08c72abc0f8aed3041742"
 file = "docs/media/screenshots/11-device-tree-editor.png"
-sha256 = "91deec26ea32166a190812c876f2646c805a8f69c58b542576a58c7662f8ab74"
+sha256 = "9871fe5449389d6fc4fc9a0ad2f52a138e8e98345742c5e820c0a7e1771bcb49"
 
 [[artifact]]
 id = "device-tree-compile-options"
 source = "crates/yoctui-ui/tests/golden/readme-device-tree-compile-options-160x50.cells"
-source_sha256 = "6a769815dc2fed4eb3150f9dbb185bc9401eca54e30f353a32d1c086b6e1f916"
+source_sha256 = "51caf8c8aebcf59bc6383924dc6bd915a6f2876b422368518c2c5a120df09ccf"
 file = "docs/media/screenshots/12-device-tree-compile-options.png"
-sha256 = "e006569d19c464baa112cb598582b997f08ef229e089bd6e2082d73e393feffd"
+sha256 = "2c194501fecf46e5bd1859e46aa32b5fe6029e6dfa097a44dda87bfd574304b0"
 
 [[artifact]]
 id = "cloning"
 source = "crates/yoctui-ui/tests/golden/readme-cloning-160x50.cells"
-source_sha256 = "c296f9317e76f75dcc59bb165b57b52810305957d0bdc9c9cb7018313dbf19f2"
+source_sha256 = "fc76c869e8f4b60a5e83e94d395265137a85d4815815800623200df633c82c67"
 file = "docs/media/screenshots/13-cloning.png"
-sha256 = "f5a0b928d9d90ad20cc17f093d429b48efe4063dc34dbdba6e1cc20612ea36f8"
+sha256 = "ff7250bd6340ea9aaa70c0829b36f762b6ecd59f53cf92149d3a6bb7f29c6924"
 
 [[artifact]]
 id = "cancelling"
 source = "crates/yoctui-ui/tests/golden/readme-cancelling-160x50.cells"
-source_sha256 = "683e62deee75ff84b2abc4f0c997b8e97768d5fd9138c15f6566cfc9e94b43d9"
+source_sha256 = "90d7b005b857e2068e2468a89e318c3e06555e8d387716124389e881c8633aba"
 file = "docs/media/screenshots/14-cancelling.png"
-sha256 = "8f24fe211409e40991fb2f7cacb0a14706909bfc491470a53cca96348e4093a1"
+sha256 = "7bcb301a516858c5151cdf574309a3942398cfe193920e8c8e523c35755a6fc3"
 
 [[artifact]]
 id = "search-empty"
 source = "crates/yoctui-ui/tests/golden/readme-search-empty-160x50.cells"
-source_sha256 = "455f84465f6457388f00307d58ae9442e872db01ada227fdd3c54dc01fb8e142"
+source_sha256 = "6e2fca72176d3c3a548b76b6e857116c4e2c920b1069c1dab5a5610a12fb7bc4"
 file = "docs/media/screenshots/15-search-empty.png"
-sha256 = "344363ae49c49ed6e3b4254a23d938efb9804aea704d94b8d4bb5c982c66a0c4"
+sha256 = "542a0f2faa36a422e532971466d85e7fadbe90b7d705ac10280207767b978afa"
 
 [[artifact]]
 id = "gitui-diff"
 source = "crates/yoctui-ui/tests/golden/readme-gitui-diff-160x50.cells"
-source_sha256 = "668f0729a2ee3481878b518fac6fc9955078f1784fe122abdf6bc8c5d080aeab"
+source_sha256 = "c7e6c46e02d249adb091a5379b6c1eb4425df1eae6d0d450ec2ae18b09ba1327"
 file = "docs/media/screenshots/16-gitui-diff.png"
-sha256 = "02dcc6fde56348ec521ffda114aab613666be050bac002f2cc29647af4bd63f7"
+sha256 = "fbf649eaa998f956cbc6d86d037ae88c89260ca47e66bc634666cecf82e74df4"
 
 [[artifact]]
 id = "gitui-commit"
 source = "crates/yoctui-ui/tests/golden/readme-gitui-commit-160x50.cells"
-source_sha256 = "57751f6c2ff31ead49f1e0d6797731ffa391e19b580190a35885dd9a60c3aa9f"
+source_sha256 = "d433b759b28cbbaa4dbbc100bbcab96881f1eda86c7ef1cda5a0b914beae6bba"
 file = "docs/media/screenshots/17-gitui-commit.png"
-sha256 = "22198d0708a85c28f9b92adb4da310f5e8d540a6859b46092e8a40359f51c229"
+sha256 = "6cf58b9ee79ab00077bfb490aa077b3cda441ba01cbe767cf42dcbd7fdccb383"
 
 [[artifact]]
 id = "offline-dashboard"
 source = "crates/yoctui-ui/tests/golden/readme-offline-dashboard-160x50.cells"
-source_sha256 = "4ba286d3e75b8b665d9b2da965514847610d64029d34cebc4a05173152ba989c"
+source_sha256 = "5862eebdb25bb447638ec060377e8c123c55028738ad8a8b164e4fb10b3c9501"
 file = "docs/media/screenshots/18-offline-dashboard.png"
-sha256 = "aa8f6ff3415c95e9505c1b558f985683cb99679f3d119921e1492e424952af4b"
+sha256 = "02e60f18c1d987c3fe6582a7dc455a427431505a279a3c1a1598c230317f1bd3"
 
 [[artifact]]
 id = "saved-build-history"
 source = "crates/yoctui-ui/tests/golden/readme-saved-build-history-160x50.cells"
-source_sha256 = "c0e1521c3921dd0ca9391fa904fbe1c61e7fcb8e7c2d808e18c01fa05958c367"
+source_sha256 = "98f342662a21f655a3329c3ca12ff963a936f759372c87fec0dc2ad571ad094c"
 file = "docs/media/screenshots/19-saved-build-history.png"
-sha256 = "52113faba945322fd4cb18f3519f61a3cc375d5fe2e1d6eb59c8dd28662474c4"
+sha256 = "1a1fb172b928e373e1d3d1b2d104ab4b2739dc0b087f693eb5819630b536f97d"
 
 [[artifact]]
 id = "saved-build-logs"
 source = "crates/yoctui-ui/tests/golden/readme-saved-build-logs-160x50.cells"
-source_sha256 = "76e43797befef34036d517f7c77883b4819bc413f3308fe5b632e25577164b10"
+source_sha256 = "c7f9ca6845e2eb45192f34f86b062bb0874b37363abf114b616fe87181077523"
 file = "docs/media/screenshots/20-saved-build-logs.png"
-sha256 = "1aaa93946c567d9b5e46c0160f38870ffdf28f2ec60928d9fb299d4470b2150d"
+sha256 = "36dd533798f333f3372db32f6f6a68761af4053e4db5e74e740cfa3e76789642"
 
 [[artifact]]
 id = "systemd-services"
 source = "crates/yoctui-ui/tests/golden/readme-systemd-services-160x50.cells"
-source_sha256 = "63c82b91add8cc0fd58f87a987c3a5141b18710ddbb52c8c4d6968d595c7f3df"
+source_sha256 = "106dc56f340613717fc39e60d1fd7efca42d9060e0f9b34c103aee95e5137927"
 file = "docs/media/screenshots/21-systemd-services.png"
-sha256 = "21d4d00414fdb9e4341f24393650ba5e149aa904917c70e8dd6e438b1e27e578"
+sha256 = "14221b613fd1b1ec02428495fbb7f5dff93b525596ce4d3474add58594f9e71c"
 
 [[artifact]]
 id = "system-dbus"
 source = "crates/yoctui-ui/tests/golden/readme-system-dbus-160x50.cells"
-source_sha256 = "57da58252994cdaf947acb10badbd6952e0719d1ed23f1687e919894b0b23a92"
+source_sha256 = "316c0630dde7971ee6f5edfa3b15476053140cf55ee3f6c675fd47e31f5f3465"
 file = "docs/media/screenshots/22-system-dbus.png"
-sha256 = "84d6a39febe541ecad81ab8ca969e8c447565488254c0c035fe78821f179f233"
+sha256 = "717d62eee07cfeff6d7ac38083bfe06fdbf3e316ee2bb00a7e5976b64196c60b"
 
 [[artifact]]
 id = "udev-rules"
 source = "crates/yoctui-ui/tests/golden/readme-udev-rules-160x50.cells"
-source_sha256 = "4ea947a22caa8e7587c200241ec797d6699986997242a7e13f906d2f71ead645"
+source_sha256 = "79bedc8603dd4d85183752798c3d16f169dde7f1f35061840794d97935012235"
 file = "docs/media/screenshots/23-udev-rules.png"
-sha256 = "f55532345fd8507e5936a241a09f360a85fa4b1cba8ef1bead4b5af6b4dae2c7"
+sha256 = "edd72d2da1acee9bf5e3c9f3ea46e6ee6bb2c04be23c323e368948b816099a8b"

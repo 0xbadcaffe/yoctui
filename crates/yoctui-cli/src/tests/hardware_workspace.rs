@@ -20,6 +20,7 @@ fn hardware_escape_reaches_open_viewer_while_navigator_owns_focus() {
         zoom_percent: 100,
         fit_width: false,
         presentation: HardwarePresentation::Text,
+        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: false,

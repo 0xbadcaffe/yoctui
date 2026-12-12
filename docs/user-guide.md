@@ -427,16 +427,22 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 
 Select a PDF and press Enter to read it inline with plain `yoctui attach`.
 Poppler's `pdftoppm` draws the pages. Yoctui uses native SIXEL where supported.
-GNOME Terminal with VTE 0.84 or newer uses 2×4 color samples per character
-cell. Other terminals use half-block cells. Use `+` and `-` to zoom, `0` to
-fit the whole page, and `w` to fit the width. Pan with the arrows, mouse drag,
-or wheel in width or zoom mode.
-Ctrl+wheel zooms, and PgUp/PgDn change pages.
+On terminals without native graphics, pages with paragraphs open in the
+terminal font. Yoctui reads embedded text with `pdftotext`. For scanned
+pages it can use Tesseract locally in the background. On Ubuntu or Debian,
+install `poppler-utils tesseract-ocr tesseract-ocr-eng` for English documents.
+The **OCR** label identifies recognized text. Check part numbers and values
+against the original, as recognition can make mistakes.
 
-On pages with embedded text, `pdftotext` enables `v` to switch between the
-page and extracted text, `/` to find text, `n` for the next match, and Ctrl+C
-to copy the page text. Esc returns to the library. Press `o` to open the
-registered desktop PDF reader for full-resolution viewing or printing.
+Press `v` to switch between text and the original page, `/` to find text,
+`n` for the next match, and Ctrl+C to copy the page text. PgUp/PgDn change
+pages. Esc returns to the library.
+
+For diagrams, `+` and `-` zoom the image, `0` fits the whole page, and `w`
+fits the width. Pan with the arrows, mouse drag, or wheel in width or zoom
+mode. Ctrl+wheel zooms the image. GNOME Terminal with VTE 0.84 or newer
+draws images with 2×4 samples per cell. Other text terminals use half-block
+cells. Press `o` for full-resolution viewing or printing in a desktop reader.
 
 ## Application menu
 

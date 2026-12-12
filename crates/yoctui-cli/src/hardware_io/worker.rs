@@ -20,6 +20,7 @@ enum HardwareWork {
 pub(crate) struct HardwareIo {
     worker: Option<JoinHandle<Action>>,
     queued: std::collections::VecDeque<HardwareWork>,
+    recognition: Option<ocr::Recognition>,
 }
 
 impl HardwareIo {
@@ -111,12 +112,13 @@ impl HardwareIo {
     }
 
     pub(crate) async fn poll(&mut self, app: &mut App) -> bool {
+        let ocr_changed = ocr::Recognition::poll(&mut self.recognition, app).await;
         if !self
             .worker
             .as_ref()
             .is_some_and(|worker| worker.is_finished())
         {
-            return false;
+            return ocr_changed;
         }
         let action = self
             .worker
@@ -134,7 +136,11 @@ impl HardwareIo {
                     message: format!("Hardware worker failed: {error}"),
                 })
             });
-        let _ = yoctui_model::update(app, action);
+        if let Some(Effect::Hardware(HardwareEffect::RecognizePdf { root, request })) =
+            yoctui_model::update(app, action)
+        {
+            self.recognition = Some(ocr::Recognition::start(root, request));
+        }
         self.start();
         true
     }

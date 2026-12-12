@@ -55,6 +55,7 @@ fn hardware_viewer_keeps_navigator_and_shows_search_tools() {
         zoom_percent: 125,
         fit_width: false,
         presentation: HardwarePresentation::Text,
+        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: false,
@@ -93,6 +94,7 @@ fn hardware_image_raster_keeps_complete_page_half_block_fit() {
         zoom_percent: 100,
         fit_width: false,
         presentation: HardwarePresentation::Page,
+        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: false,
@@ -133,6 +135,7 @@ fn hardware_pdf_draws_raster_and_text_without_sixel() {
         zoom_percent: 100,
         fit_width: false,
         presentation: HardwarePresentation::Text,
+        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: false,
@@ -197,4 +200,61 @@ fn hardware_pdf_draws_raster_and_text_without_sixel() {
     app.operation_display.list_open = false;
     app.hardware.viewer.as_mut().unwrap().error = Some("Conversion failed".into());
     assert!(crate::hardware_native_raster_projection(&app, 120, 32).is_none());
+}
+
+#[test]
+fn hardware_pdf_reader_displays_searchable_glyphs_and_labels_recognized_text() {
+    use yoctui_model::{
+        Action, HardwareAction, HardwareGraphicsCapability, HardwareRaster, HardwareRgb, update,
+    };
+    let mut app = App::new(100, 100_000);
+    app.screen = Screen::Hardware;
+    app.hardware.graphics_capability = HardwareGraphicsCapability::Octants;
+    app.hardware.documents.push(HardwareDocument {
+        path: PathBuf::from(
+            "/tmp/very-long-document-name-for-the-carrier-board-reference-user-guide.pdf",
+        ),
+        ..document()
+    });
+    update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
+    update(
+        &mut app,
+        Action::Hardware(HardwareAction::PreviewLoaded {
+            generation: 1,
+            page_count: 71,
+            preview: HardwarePreview::Raster(
+                HardwareRaster {
+                    width: 1,
+                    height: 1,
+                    pixels: vec![HardwareRgb {
+                        red: 255,
+                        green: 255,
+                        blue: 255,
+                    }],
+                }
+                .into(),
+            ),
+            searchable_text: vec![],
+        }),
+    );
+    assert!(rendered_text(&app, 100, 30).contains("Reading text locally"));
+    update(
+        &mut app,
+        Action::Hardware(HardwareAction::PdfOcrFinished {
+            generation: 1,
+            result: Ok(vec![
+                "Customer Service".into(),
+                String::new(),
+                "Check the board revision before you choose the appropriate diagram.".into(),
+                "The following pages list which connectors are available on each board.".into(),
+            ]),
+        }),
+    );
+    for (width, height) in [(80, 24), (100, 30), (155, 44)] {
+        let rendered = rendered_text(&app, width, height);
+        assert!(rendered.contains("page 1/71 · Text · OCR"), "{rendered}");
+        assert!(rendered.contains("Customer Service"));
+        assert!(rendered.contains("Check the board revision"));
+        assert!(rendered.contains("v original page"));
+    }
 }

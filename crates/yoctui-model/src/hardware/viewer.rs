@@ -24,6 +24,7 @@ pub(super) fn open(
         zoom_percent: 100,
         fit_width,
         presentation: HardwarePresentation::Page,
+        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: true,

@@ -282,9 +282,22 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             }
             viewer.loading = false;
             viewer.error = None;
+            let recognize = viewer.prepare_pdf(state.graphics_capability);
             viewer.rebuild_matches();
             state.missing_paths.remove(&viewer.document.path);
+            if recognize {
+                return Some(Effect::Hardware(HardwareEffect::RecognizePdf {
+                    root: state.project_view_root.clone(),
+                    request: viewer.request(),
+                }));
+            }
             viewer::edit_loaded_source(app);
+        }
+        HardwareAction::PdfOcrFinished { generation, result } => {
+            let viewer = state.viewer.as_mut()?;
+            if viewer.generation == generation && viewer.pdf.ocr == HardwareOcr::Reading {
+                viewer.finish_ocr(state.graphics_capability, result);
+            }
         }
         HardwareAction::PreviewFailed {
             generation,
@@ -316,6 +329,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::Zoom { delta } => {
             let viewer = state.viewer.as_mut()?;
+            viewer.show_pdf_page();
             viewer.zoom_percent = viewer
                 .zoom_percent
                 .saturating_add_signed(delta)
@@ -323,6 +337,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::ResetZoom => {
             let viewer = state.viewer.as_mut()?;
+            viewer.show_pdf_page();
             viewer.zoom_percent = 100;
             viewer.fit_width = false;
             viewer.pan_x = 0;
@@ -330,6 +345,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::FitWidth => {
             let viewer = state.viewer.as_mut()?;
+            viewer.show_pdf_page();
             viewer.fit_width = true;
             viewer.zoom_percent = 100;
             viewer.pan_x = 0;
@@ -337,6 +353,10 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::TogglePresentation => {
             let viewer = state.viewer.as_mut()?;
+            if viewer.pdf.ocr == HardwareOcr::Reading && viewer.searchable_text.is_empty() {
+                viewer.pdf.requested = Some(HardwarePresentation::Text);
+                return None;
+            }
             if matches!(
                 viewer.document.kind,
                 HardwareDocumentKind::Pdf
@@ -350,6 +370,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                     HardwarePresentation::Page => HardwarePresentation::Page,
                     HardwarePresentation::Text => HardwarePresentation::Page,
                 };
+                viewer.pdf.requested = Some(viewer.presentation);
                 viewer.pan_x = 0;
                 viewer.pan_y = 0;
             }
@@ -359,6 +380,9 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             vertical,
         } => {
             let viewer = state.viewer.as_mut()?;
+            if viewer.pdf.ocr == HardwareOcr::Reading {
+                viewer.pdf.requested = Some(viewer.presentation);
+            }
             viewer.pan_x = viewer.pan_x.saturating_add_signed(horizontal);
             viewer.pan_y = viewer.pan_y.saturating_add_signed(vertical);
             if viewer.presentation == HardwarePresentation::Text
@@ -381,6 +405,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::BeginSearch => {
             if let Some(viewer) = &mut state.viewer {
+                viewer.pdf.requested = Some(HardwarePresentation::Text);
                 if matches!(viewer.preview, Some(HardwarePreview::Raster(_)))
                     && !viewer.searchable_text.is_empty()
                     && viewer.presentation == HardwarePresentation::Page
@@ -425,6 +450,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                 };
                 if matches!(viewer.preview, Some(HardwarePreview::Raster(_))) {
                     viewer.presentation = HardwarePresentation::Text;
+                    viewer.pdf.requested = Some(HardwarePresentation::Text);
                 }
                 viewer.pan_x = 0;
                 viewer.pan_y = viewer.matches[viewer.match_selection];

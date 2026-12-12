@@ -1,7 +1,8 @@
 //! Persistent hardware-document library, browser, and embedded viewer.
 
 use super::*;
-use yoctui_model::HardwareDocumentKind;
+use ratatui::layout::Margin;
+use yoctui_model::{HardwareDocumentKind, HardwareOcr, HardwarePresentation, HardwarePreview};
 
 pub(super) fn hardware_workspace(frame: &mut Frame, app: &App, area: Rect) {
     if let Some(viewer) = app.hardware.viewer.as_ref() {
@@ -223,33 +224,13 @@ fn render_viewer(
     ])
     .split(area);
     frame.render_widget(
-        Paragraph::new(format!(
-            "{} · {}{} · page {}/{} · {} {}% · {}",
-            viewer.document.name(),
-            viewer.document.kind.label(),
-            if matches!(
-                viewer.document.kind,
-                HardwareDocumentKind::Altium | HardwareDocumentKind::Expedition
-            ) && matches!(
-                viewer.preview,
-                Some(yoctui_model::HardwarePreview::Raster(_))
-            ) {
-                " · PDF export"
-            } else {
-                ""
-            },
-            viewer.page,
-            viewer.page_count,
-            if viewer.fit_width { "width" } else { "zoom" },
-            viewer.zoom_percent,
-            presentation_label(app, viewer)
-        ))
-        .block(
-            Block::default()
-                .borders(Borders::BOTTOM)
-                .border_style(Style::default().fg(palette.focused_border)),
-        )
-        .style(palette.role(palette.heading, Modifier::BOLD)),
+        Paragraph::new(viewer_title(app, viewer, rows[0].width))
+            .block(
+                Block::default()
+                    .borders(Borders::BOTTOM)
+                    .border_style(Style::default().fg(palette.focused_border)),
+            )
+            .style(palette.role(palette.heading, Modifier::BOLD)),
         rows[0],
     );
     if viewer.loading {
@@ -300,7 +281,14 @@ fn render_viewer(
     let search = if viewer.searching {
         format!("Tab Navigator · Search: {}_", viewer.query)
     } else if viewer.query.is_empty() {
-        "Esc library · Tab Navigator · / find · v page/text · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan".into()
+        match viewer.pdf.ocr {
+            HardwareOcr::Reading => "Reading text locally… · PgUp/PgDn pages · Esc library".into(),
+            HardwareOcr::Missing => "Install tesseract-ocr for scanned text · o desktop PDF · Esc library".into(),
+            HardwareOcr::Failed => "OCR failed · r retry · o desktop PDF · Esc library".into(),
+            HardwareOcr::NoText => "No additional text recognized · +/- zoom · o desktop PDF · Esc library".into(),
+            _ if is_pdf_reader(viewer) => "v original page · / find · Ctrl+C copy · ↑↓ scroll · Esc library · Tab Navigator".into(),
+            _ => "Esc library · Tab Navigator · / find · v page/text · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan".into(),
+        }
     } else {
         format!(
             "Tab Navigator · Search: {} · {}/{}",
@@ -319,6 +307,48 @@ fn render_viewer(
         ]),
         rows[2],
     );
+}
+
+fn is_pdf_reader(viewer: &yoctui_model::HardwareViewerState) -> bool {
+    viewer.document.kind == HardwareDocumentKind::Pdf
+        && viewer.presentation == HardwarePresentation::Text
+        && matches!(viewer.preview, Some(HardwarePreview::Raster(_)))
+}
+
+fn viewer_title(app: &App, viewer: &yoctui_model::HardwareViewerState, width: u16) -> String {
+    let mut mode = presentation_label(app, viewer).to_owned();
+    if !is_pdf_reader(viewer) {
+        let fit = if viewer.fit_width { "width" } else { "zoom" };
+        mode = format!("{fit} {}% · {mode}", viewer.zoom_percent);
+    }
+    if viewer.pdf.ocr == HardwareOcr::Recognized {
+        mode.push_str(" · OCR");
+    }
+    let export = if matches!(
+        viewer.document.kind,
+        HardwareDocumentKind::Altium | HardwareDocumentKind::Expedition
+    ) && matches!(viewer.preview, Some(HardwarePreview::Raster(_)))
+    {
+        " · PDF export"
+    } else {
+        ""
+    };
+    let info = format!(
+        "{}{} · page {}/{} · {mode}",
+        viewer.document.kind.label(),
+        export,
+        viewer.page,
+        viewer.page_count
+    );
+    let name = viewer.document.name();
+    let title = format!("{name} · {info}");
+    if viewer.document.kind == HardwareDocumentKind::Pdf
+        && Line::from(title.as_str()).width() > usize::from(width)
+    {
+        format!("{info} · {name}")
+    } else {
+        title
+    }
 }
 
 fn presentation_label(app: &App, viewer: &yoctui_model::HardwareViewerState) -> &'static str {
@@ -363,6 +393,15 @@ fn render_text_preview(
     limitation: Option<&str>,
 ) {
     let palette = ThemePalette::for_app(app);
+    let reader = is_pdf_reader(viewer);
+    let area = if reader {
+        area.inner(Margin {
+            horizontal: (area.width.saturating_sub(116) / 2).max(1),
+            vertical: u16::from(area.height >= 20),
+        })
+    } else {
+        area
+    };
     let capacity = usize::from(area.height).saturating_sub(usize::from(limitation.is_some()));
     let mut visible = lines
         .iter()
@@ -371,11 +410,20 @@ fn render_text_preview(
         .enumerate()
         .map(|(offset, line)| {
             let text = line.chars().skip(viewer.pan_x).collect::<String>();
-            let matched = viewer.matches.contains(&(viewer.pan_y + offset));
+            let index = viewer.pan_y + offset;
+            let matched = viewer.matches.binary_search(&index).is_ok();
+            let heading = reader
+                && !text.is_empty()
+                && text.len() <= 48
+                && lines
+                    .get(index + 1)
+                    .is_some_and(|next| next.trim().is_empty());
             Line::styled(
                 text,
                 if matched {
                     palette.role(palette.warning, Modifier::BOLD)
+                } else if heading {
+                    palette.role(palette.accent, Modifier::BOLD)
                 } else {
                     Style::default().fg(palette.primary_foreground)
                 },
