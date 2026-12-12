@@ -28,6 +28,7 @@ pub fn hardware_raster_projection(
     if terminal_width < 80
         || terminal_height < 24
         || app.screen != Screen::Hardware
+        || app.operation_display.list_open
         || app.command_palette_open
         || app.menu.is_open()
         || app.onboarding.open
@@ -38,7 +39,10 @@ pub fn hardware_raster_projection(
         return None;
     }
     let viewer = app.hardware.viewer.as_ref()?;
-    if viewer.loading || viewer.presentation != yoctui_model::HardwarePresentation::Page {
+    if viewer.loading
+        || viewer.error.is_some()
+        || viewer.presentation != yoctui_model::HardwarePresentation::Page
+    {
         return None;
     }
     let yoctui_model::HardwarePreview::Raster(raster) = viewer.preview.as_ref()? else {

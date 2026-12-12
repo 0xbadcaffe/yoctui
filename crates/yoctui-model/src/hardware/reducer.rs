@@ -91,10 +91,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                 shifted_index(state.selection, delta, state.visible_documents().len());
         }
         HardwareAction::OpenBrowser { directory } => {
-            let generation = state
-                .browser
-                .as_ref()
-                .map_or(1, |browser| browser.generation.wrapping_add(1).max(1));
+            let generation = next_generation(&mut state.browser_generation);
             state.browser = Some(HardwareBrowserState {
                 directory: directory.clone(),
                 entries: Vec::new(),
@@ -153,9 +150,12 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::EnterBrowserEntry => {
             let browser = state.browser.as_mut()?;
+            if browser.loading {
+                return None;
+            }
             let entry = browser.entries.get(browser.selection)?.clone();
             if entry.is_directory {
-                browser.generation = next_generation(&mut browser.generation);
+                browser.generation = next_generation(&mut state.browser_generation);
                 browser.loading = true;
                 browser.error = None;
                 return Some(Effect::Hardware(HardwareEffect::Browse {
@@ -166,8 +166,11 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::BrowseParent => {
             let browser = state.browser.as_mut()?;
+            if browser.loading {
+                return None;
+            }
             let parent = browser.directory.parent()?.to_path_buf();
-            browser.generation = next_generation(&mut browser.generation);
+            browser.generation = next_generation(&mut state.browser_generation);
             browser.loading = true;
             browser.error = None;
             return Some(Effect::Hardware(HardwareEffect::Browse {
@@ -177,6 +180,9 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::ConfirmAdd => {
             let browser = state.browser.as_ref()?;
+            if browser.loading {
+                return None;
+            }
             let entry = browser.entries.get(browser.selection)?;
             let kind = entry.kind?;
             if entry.is_directory
@@ -206,7 +212,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             state.last_directory = Some(browser.directory.clone());
             state.category = browser.category;
             state.documents.push(document);
-            state.documents.sort_by_key(|document| {
+            state.documents.sort_by_cached_key(|document| {
                 (
                     HardwareCategory::ALL
                         .iter()
@@ -214,7 +220,12 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                     document.name().to_lowercase(),
                 )
             });
-            state.selection = state.visible_documents().len().saturating_sub(1);
+            state.selection = state
+                .documents
+                .iter()
+                .filter(|document| document.category == state.category)
+                .position(|document| document.path == entry.path)
+                .unwrap_or(0);
             state.browser = None;
             return Some(Effect::Hardware(HardwareEffect::Persist(
                 state.documents.clone(),
@@ -226,11 +237,8 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::Reload => {
             let viewer = state.viewer.as_mut()?;
-            viewer.generation = next_generation(&mut viewer.generation);
-            viewer.loading = true;
-            viewer.error = None;
+            let request = viewer.start_load();
             state.viewer_generation = viewer.generation;
-            let request = viewer.request();
             return Some(viewer::load_effect(state, request));
         }
         HardwareAction::PreviewLoaded {
@@ -269,6 +277,9 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             viewer.page = viewer.page.min(viewer.page_count).max(1);
             viewer.preview = Some(preview);
             viewer.searchable_text = searchable_text;
+            if viewer.searchable_text.is_empty() {
+                viewer.presentation = HardwarePresentation::Page;
+            }
             viewer.loading = false;
             viewer.error = None;
             viewer.rebuild_matches();
@@ -290,12 +301,10 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             let page = shifted_index(viewer.page.saturating_sub(1), delta, viewer.page_count) + 1;
             if page != viewer.page {
                 viewer.page = page;
-                viewer.generation = next_generation(&mut viewer.generation);
-                viewer.loading = true;
                 viewer.pan_x = 0;
                 viewer.pan_y = 0;
+                let request = viewer.start_load();
                 state.viewer_generation = viewer.generation;
-                let request = viewer.request();
                 return Some(viewer::load_effect(state, request));
             }
         }
@@ -352,6 +361,23 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             let viewer = state.viewer.as_mut()?;
             viewer.pan_x = viewer.pan_x.saturating_add_signed(horizontal);
             viewer.pan_y = viewer.pan_y.saturating_add_signed(vertical);
+            if viewer.presentation == HardwarePresentation::Text
+                || matches!(viewer.preview, Some(HardwarePreview::Text { .. }))
+            {
+                let lines = match &viewer.preview {
+                    Some(HardwarePreview::Text { lines, .. }) => lines,
+                    _ => &viewer.searchable_text,
+                };
+                viewer.pan_y = viewer.pan_y.min(lines.len().saturating_sub(1));
+                if horizontal > 0 {
+                    let longest = lines
+                        .iter()
+                        .map(|line| line.chars().count())
+                        .max()
+                        .unwrap_or(0);
+                    viewer.pan_x = viewer.pan_x.min(longest.saturating_sub(1));
+                }
+            }
         }
         HardwareAction::BeginSearch => {
             if let Some(viewer) = &mut state.viewer {
@@ -397,6 +423,10 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                 } else {
                     (viewer.match_selection + 1) % viewer.matches.len()
                 };
+                if matches!(viewer.preview, Some(HardwarePreview::Raster(_))) {
+                    viewer.presentation = HardwarePresentation::Text;
+                }
+                viewer.pan_x = 0;
                 viewer.pan_y = viewer.matches[viewer.match_selection];
             }
         }

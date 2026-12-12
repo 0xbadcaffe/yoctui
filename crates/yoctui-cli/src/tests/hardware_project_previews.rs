@@ -81,3 +81,43 @@ async fn hardware_project_txt_is_searchable_and_binary_schematic_has_an_honest_l
     );
     fs::remove_dir_all(root).unwrap();
 }
+
+#[tokio::test]
+async fn hardware_desktop_request_does_not_strand_the_latest_queued_page() {
+    let mut app = App::new(32, 4096);
+    let mut io = HardwareIo::default();
+    let path = temporary_path("missing").with_extension("pdf");
+    app.hardware.documents.push(yoctui_model::HardwareDocument {
+        path,
+        category: yoctui_model::HardwareCategory::Board,
+        kind: HardwareDocumentKind::Pdf,
+    });
+    // The worker has not been polled yet, so these actions deterministically
+    // overlap. The missing file also prevents launching a real desktop reader.
+    for action in [
+        HardwareAction::OpenSelected,
+        HardwareAction::Reload,
+        HardwareAction::Reload,
+        HardwareAction::OpenDesktop,
+    ] {
+        io.submit(yoctui_model::update(&mut app, Action::Hardware(action)).unwrap());
+    }
+    tokio::time::timeout(Duration::from_secs(5), async {
+        for _ in 0..3 {
+            while !io.poll(&mut app).await {
+                tokio::task::yield_now().await;
+            }
+        }
+    })
+    .await
+    .unwrap();
+    let viewer = app.hardware.viewer.as_ref().unwrap();
+    assert!(!viewer.loading);
+    assert!(viewer.error.as_deref().unwrap().contains("missing"));
+    assert!(
+        app.notification
+            .as_deref()
+            .unwrap()
+            .contains("Could not open desktop PDF reader")
+    );
+}

@@ -187,6 +187,9 @@ pub struct HardwareRaster {
 
 impl HardwareRaster {
     pub fn validate(&self) -> Result<(), String> {
+        if self.width == 0 || self.height == 0 {
+            return Err("Hardware raster has an empty dimension.".into());
+        }
         let expected = self
             .width
             .checked_mul(self.height)
@@ -205,7 +208,7 @@ pub enum HardwarePreview {
         lines: Vec<String>,
         limitation: Option<String>,
     },
-    Raster(HardwareRaster),
+    Raster(std::sync::Arc<HardwareRaster>),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -245,6 +248,17 @@ pub struct HardwareViewerState {
 }
 
 impl HardwareViewerState {
+    pub(super) fn start_load(&mut self) -> HardwareLoadRequest {
+        next_generation(&mut self.generation);
+        self.loading = true;
+        self.error = None;
+        self.preview = None;
+        self.searchable_text.clear();
+        self.matches.clear();
+        self.match_selection = 0;
+        self.request()
+    }
+
     pub(super) fn request(&self) -> HardwareLoadRequest {
         HardwareLoadRequest {
             generation: self.generation,
@@ -267,7 +281,11 @@ impl HardwareViewerState {
         self.match_selection = self
             .match_selection
             .min(self.matches.len().saturating_sub(1));
-        if let Some(line) = self.matches.get(self.match_selection) {
+        if let Some(line) = self.matches.get(self.match_selection)
+            && (self.presentation == HardwarePresentation::Text
+                || !matches!(self.preview, Some(HardwarePreview::Raster(_))))
+        {
+            self.pan_x = 0;
             self.pan_y = *line;
         }
     }
@@ -285,6 +303,7 @@ pub struct HardwareState {
     pub projects: HardwareProjectsState,
     pub project_view_root: Option<PathBuf>,
     pub viewer_generation: u64,
+    pub browser_generation: u64,
     pub documents: Vec<HardwareDocument>,
     pub missing_paths: BTreeSet<PathBuf>,
     pub category: HardwareCategory,

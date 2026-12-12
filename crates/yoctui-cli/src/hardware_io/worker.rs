@@ -19,37 +19,40 @@ enum HardwareWork {
 #[derive(Default)]
 pub(crate) struct HardwareIo {
     worker: Option<JoinHandle<Action>>,
-    queued: Option<HardwareWork>,
+    queued: std::collections::VecDeque<HardwareWork>,
 }
 
 impl HardwareIo {
     pub(crate) fn submit(&mut self, effect: Effect) {
-        self.queued = match effect {
+        let work = match effect {
             Effect::Hardware(HardwareEffect::OpenDesktop { document, root }) => {
-                Some(HardwareWork::OpenDesktop { document, root })
+                HardwareWork::OpenDesktop { document, root }
             }
-            Effect::Hardware(HardwareEffect::LoadProject { root, request }) => {
-                Some(HardwareWork::Load {
-                    root: Some(root),
-                    request,
-                })
-            }
-            Effect::Hardware(HardwareEffect::Project(request)) => {
-                Some(HardwareWork::Project(request))
-            }
+            Effect::Hardware(HardwareEffect::LoadProject { root, request }) => HardwareWork::Load {
+                root: Some(root),
+                request,
+            },
+            Effect::Hardware(HardwareEffect::Project(request)) => HardwareWork::Project(request),
             Effect::Hardware(HardwareEffect::Browse {
                 generation,
                 directory,
-            }) => Some(HardwareWork::Browse {
+            }) => HardwareWork::Browse {
                 generation,
                 directory,
-            }),
-            Effect::Hardware(HardwareEffect::Load(request)) => Some(HardwareWork::Load {
+            },
+            Effect::Hardware(HardwareEffect::Load(request)) => HardwareWork::Load {
                 root: None,
                 request,
-            }),
-            _ => self.queued.take(),
+            },
+            _ => return,
         };
+        // Rapid paging supersedes earlier page loads, never an unrelated
+        // operation. The model serializes project writes until completion.
+        if !matches!(work, HardwareWork::Project(_)) {
+            self.queued
+                .retain(|item| std::mem::discriminant(item) != std::mem::discriminant(&work));
+        }
+        self.queued.push_back(work);
         self.start();
     }
 
@@ -57,7 +60,7 @@ impl HardwareIo {
         if self.worker.is_some() {
             return;
         }
-        self.worker = self.queued.take().map(|work| {
+        self.worker = self.queued.pop_front().map(|work| {
             tokio::spawn(async move {
                 match work {
                     HardwareWork::OpenDesktop { document, root } => {

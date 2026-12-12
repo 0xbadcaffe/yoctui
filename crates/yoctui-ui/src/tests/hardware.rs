@@ -136,15 +136,18 @@ fn hardware_pdf_draws_raster_and_text_without_sixel() {
         pan_x: 0,
         pan_y: 0,
         loading: false,
-        preview: Some(HardwarePreview::Raster(yoctui_model::HardwareRaster {
-            width: 1,
-            height: 1,
-            pixels: vec![yoctui_model::HardwareRgb {
-                red: 255,
-                green: 255,
-                blue: 255,
-            }],
-        })),
+        preview: Some(HardwarePreview::Raster(
+            yoctui_model::HardwareRaster {
+                width: 1,
+                height: 1,
+                pixels: vec![yoctui_model::HardwareRgb {
+                    red: 255,
+                    green: 255,
+                    blue: 255,
+                }],
+            }
+            .into(),
+        )),
         searchable_text: vec!["SMARC carrier user guide".into()],
         query: String::new(),
         searching: false,
@@ -189,4 +192,9 @@ fn hardware_pdf_draws_raster_and_text_without_sixel() {
     let projection = crate::hardware_native_raster_projection(&app, 120, 32).unwrap();
     assert_eq!(projection.area.x, 22);
     assert!(projection.area.width > 0 && projection.area.height > 0);
+    app.operation_display.list_open = true;
+    assert!(crate::hardware_native_raster_projection(&app, 120, 32).is_none());
+    app.operation_display.list_open = false;
+    app.hardware.viewer.as_mut().unwrap().error = Some("Conversion failed".into());
+    assert!(crate::hardware_native_raster_projection(&app, 120, 32).is_none());
 }

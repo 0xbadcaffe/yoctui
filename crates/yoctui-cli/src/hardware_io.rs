@@ -63,7 +63,7 @@ pub(crate) fn browse_directory(directory: &Path) -> Result<(PathBuf, Vec<Hardwar
             break;
         }
     }
-    entries.sort_by_key(|entry| (!entry.is_directory, entry.name.to_lowercase()));
+    entries.sort_by_cached_key(|entry| (!entry.is_directory, entry.name.to_lowercase()));
     Ok((directory, entries))
 }
 
@@ -85,7 +85,7 @@ async fn load_document(
         HardwareDocumentKind::Pdf => load_pdf(&request.document.path, request.page).await,
         HardwareDocumentKind::Raster => {
             let raster = decode_raster(request.document.path.clone()).await?;
-            Ok((1, HardwarePreview::Raster(raster), Vec::new()))
+            Ok((1, HardwarePreview::Raster(raster.into()), Vec::new()))
         }
         HardwareDocumentKind::Kicad => load_kicad(&request.document.path, request.page).await,
         HardwareDocumentKind::Svg => load_svg(&request.document.path).await,
@@ -121,7 +121,11 @@ async fn load_pdf(path: &Path, page: usize) -> Result<(usize, HardwarePreview, V
     let (text, raster) = tokio::join!(pdf_text(path, page), render_pdf_page(path, page));
     let searchable = readable_pdf_lines(&text.unwrap_or_default());
     match raster {
-        Ok(raster) => Ok((page_count, HardwarePreview::Raster(raster), searchable)),
+        Ok(raster) => Ok((
+            page_count,
+            HardwarePreview::Raster(raster.into()),
+            searchable,
+        )),
         Err(error) if !searchable.is_empty() => Ok((
             page_count,
             HardwarePreview::Text {
@@ -260,7 +264,7 @@ async fn load_svg(path: &Path) -> Result<(usize, HardwarePreview, Vec<String>)> 
             let decoded = decode_raster(output.clone()).await;
             let _ = fs::remove_file(output);
             if let Ok(raster) = decoded {
-                return Ok((1, HardwarePreview::Raster(raster), text));
+                return Ok((1, HardwarePreview::Raster(raster.into()), text));
             }
         } else {
             let _ = fs::remove_file(output);
@@ -310,7 +314,7 @@ async fn decode_raster(path: PathBuf) -> Result<HardwareRaster> {
         } else {
             image
         }
-        .to_rgb8();
+        .into_rgb8();
         let (width, height) = image.dimensions();
         let pixels = image
             .pixels()

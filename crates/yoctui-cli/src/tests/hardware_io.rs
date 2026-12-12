@@ -56,11 +56,7 @@ async fn hardware_loader_decodes_bounded_raster_and_rejects_symlink() {
     let (_, preview, _) = load_document(request.clone()).await.unwrap();
     assert!(matches!(
         preview,
-        HardwarePreview::Raster(HardwareRaster {
-            width: 4,
-            height: 3,
-            ..
-        })
+        HardwarePreview::Raster(raster) if (raster.width, raster.height) == (4, 3)
     ));
 
     #[cfg(unix)]
@@ -99,11 +95,7 @@ async fn hardware_loader_retains_detail_up_to_the_bounded_raster_edge() {
     let (_, preview, _) = load_document(request).await.unwrap();
     assert!(matches!(
         preview,
-        HardwarePreview::Raster(HardwareRaster {
-            width: 1200,
-            height: 675,
-            ..
-        })
+        HardwarePreview::Raster(raster) if (raster.width, raster.height) == (1200, 675)
     ));
     let _ = fs::remove_dir_all(root);
 }

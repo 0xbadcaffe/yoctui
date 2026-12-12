@@ -179,15 +179,18 @@ fn hardware_native_mouse_zoom_drag_respects_overlay_and_viewport_ownership() {
     app.hardware.graphics_capability = HardwareGraphicsCapability::Sixel;
     let mut viewer = pdf_viewer_fixture();
     viewer.loading = false;
-    viewer.preview = Some(HardwarePreview::Raster(HardwareRaster {
-        width: 1,
-        height: 1,
-        pixels: vec![HardwareRgb {
-            red: 255,
-            green: 255,
-            blue: 255,
-        }],
-    }));
+    viewer.preview = Some(HardwarePreview::Raster(
+        HardwareRaster {
+            width: 1,
+            height: 1,
+            pixels: vec![HardwareRgb {
+                red: 255,
+                green: 255,
+                blue: 255,
+            }],
+        }
+        .into(),
+    ));
     app.hardware.viewer = Some(viewer);
     let mut graphics = HardwareNativeGraphics::default();
     let event = |kind, column, row, modifiers| MouseEvent {

@@ -99,15 +99,18 @@ fn opening_pdf_reveals_native_viewport_and_zoom_matches_small_screen_layout() {
         Action::Hardware(HardwareAction::PreviewLoaded {
             generation,
             page_count: 2,
-            preview: HardwarePreview::Raster(HardwareRaster {
-                width: 1,
-                height: 1,
-                pixels: vec![HardwareRgb {
-                    red: 255,
-                    green: 255,
-                    blue: 255,
-                }],
-            }),
+            preview: HardwarePreview::Raster(
+                HardwareRaster {
+                    width: 1,
+                    height: 1,
+                    pixels: vec![HardwareRgb {
+                        red: 255,
+                        green: 255,
+                        blue: 255,
+                    }],
+                }
+                .into(),
+            ),
             searchable_text: vec!["board text".into()],
         }),
     );

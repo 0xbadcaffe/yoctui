@@ -461,3 +461,14 @@ fn error_workspace_and_actionable_failure_completion_are_narrow_safe() {
         "{output}"
     );
 }
+
+#[test]
+fn log_highlights_dense_runs_and_complete_original_unicode_characters() {
+    use crate::log_render::case_insensitive_ranges as hits;
+    assert_eq!(hits(&"N".repeat(16_384), "n"), [(0, 16_384)]);
+    assert_eq!(hits("ΟΣ", "ΟΣ"), [(0, 4)]);
+    assert_eq!(hits("İİ-xİ", "i"), [(0, 4), (6, 8)]);
+    assert_eq!(hits("İx", "\u{0307}"), [(0, 2)]);
+    assert_eq!(hits("K test K", "K"), [(0, 3), (9, 10)]);
+    assert!(hits("Τέλος", "").is_empty());
+}

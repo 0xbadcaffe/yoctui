@@ -1,41 +1,113 @@
 //! Fit, zoom, and resample bounded Hardware rasters into terminal cells.
 
 use super::*;
-use yoctui_model::HardwareRgb;
+use std::{
+    cell::RefCell,
+    sync::{Arc, Weak},
+};
+use yoctui_model::{HardwareRaster, HardwareRgb};
 
 mod mosaic;
+
+// Keep at most one viewport. Cache samples rather than painted cells so theme
+// colors and the background at partially covered page edges stay current.
+const MAX_CACHE_CELLS: usize = 65_536;
+type Samples = [Option<HardwareRgb>; 8];
+
+#[derive(Clone)]
+struct CachedCell {
+    origin: (usize, usize),
+    pixels: Samples,
+}
+
+#[derive(Default)]
+struct SampleCache {
+    source: Weak<HardwareRaster>,
+    scale: Option<RasterGeometry>,
+    cells: Vec<Option<CachedCell>>,
+}
+
+thread_local! {
+    static SAMPLES: RefCell<SampleCache> = RefCell::default();
+}
+
+impl SampleCache {
+    fn prepare(&mut self, raster: &Arc<HardwareRaster>, geometry: RasterGeometry, area: Rect) {
+        let scale = RasterGeometry {
+            pan_x: 0,
+            pan_y: 0,
+            ..geometry
+        };
+        // A weak reference prevents address reuse without keeping a closed
+        // document alive. Reloading even the same file gets a fresh raster.
+        if self.source.as_ptr() != Arc::as_ptr(raster) || self.scale != Some(scale) {
+            self.source = Arc::downgrade(raster);
+            self.scale = Some(scale);
+            self.cells.clear();
+        }
+        let count = usize::from(area.width) * usize::from(area.height);
+        self.cells.resize(count.min(MAX_CACHE_CELLS), None);
+    }
+
+    fn samples(
+        &mut self,
+        raster: &HardwareRaster,
+        geometry: RasterGeometry,
+        area: Rect,
+        column: u16,
+        row: u16,
+    ) -> Samples {
+        let step = geometry.samples_per_column;
+        let x = geometry.pan_x + usize::from(column) * step;
+        let y = geometry.pan_y + usize::from(row) * step * 2;
+        // Circular slots retain the overlapping rectangle when panning.
+        // Check exact sample origins because the final step can be a partial cell.
+        let width = usize::from(area.width);
+        let slot = (y / (2 * step) % usize::from(area.height)) * width + x / step % width;
+        let cached = self.cells.get_mut(slot);
+        if let Some(Some(CachedCell { origin, pixels })) = cached.as_deref()
+            && *origin == (x, y)
+        {
+            return *pixels;
+        }
+        let mut pixels = [None; 8];
+        for (i, pixel) in pixels[..2 * step * step].iter_mut().enumerate() {
+            *pixel = geometry.sample(raster, x + i % step, y + i / step);
+        }
+        if let Some(entry) = cached {
+            *entry = Some(CachedCell {
+                origin: (x, y),
+                pixels,
+            });
+        }
+        pixels
+    }
+}
 
 pub(super) fn render_raster_preview(
     frame: &mut Frame,
     area: Rect,
     viewer: &yoctui_model::HardwareViewerState,
-    raster: &yoctui_model::HardwareRaster,
+    raster: &Arc<HardwareRaster>,
     octants: bool,
 ) {
     let geometry = raster_geometry(area, viewer, raster, octants);
     let buffer = frame.buffer_mut();
-    for row in 0..area.height {
-        for column in 0..area.width {
-            if let Some(cell) = buffer.cell_mut((area.x + column, area.y + row)) {
-                if octants {
-                    let left = usize::from(column) * 2;
-                    let top = usize::from(row) * 4;
-                    let pixels = std::array::from_fn(|index| {
-                        geometry.sample(raster, left + index % 2, top + index / 2)
-                    });
-                    mosaic::paint_octants(cell, pixels);
-                } else {
-                    let left = usize::from(column);
-                    let top = usize::from(row) * 2;
-                    paint_cell(
-                        cell,
-                        geometry.sample(raster, left, top),
-                        geometry.sample(raster, left, top + 1),
-                    );
+    SAMPLES.with_borrow_mut(|cache| {
+        cache.prepare(raster, geometry, area);
+        for row in 0..area.height {
+            for column in 0..area.width {
+                if let Some(cell) = buffer.cell_mut((area.x + column, area.y + row)) {
+                    let pixels = cache.samples(raster, geometry, area, column, row);
+                    if octants {
+                        mosaic::paint_octants(cell, pixels);
+                    } else {
+                        paint_cell(cell, pixels[0], pixels[1]);
+                    }
                 }
             }
         }
-    }
+    });
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -98,15 +170,11 @@ impl RasterGeometry {
     fn sample(
         self,
         raster: &yoctui_model::HardwareRaster,
-        viewport_x: usize,
-        viewport_y: usize,
+        page_x: usize,
+        page_y: usize,
     ) -> Option<yoctui_model::HardwareRgb> {
-        let target_x = viewport_x
-            .saturating_add(self.pan_x)
-            .checked_sub(self.offset_x)?;
-        let target_y = viewport_y
-            .saturating_add(self.pan_y)
-            .checked_sub(self.offset_y)?;
+        let target_x = page_x.checked_sub(self.offset_x)?;
+        let target_y = page_y.checked_sub(self.offset_y)?;
         if target_x >= self.target_width || target_y >= self.target_height {
             return None;
         }
@@ -152,6 +220,9 @@ fn bilinear_pixel(
     let top_right = raster.pixels[y0 * raster.width + x1];
     let bottom_left = raster.pixels[y1 * raster.width + x0];
     let bottom_right = raster.pixels[y1 * raster.width + x1];
+    if top_left == top_right && top_left == bottom_left && top_left == bottom_right {
+        return top_left;
+    }
     yoctui_model::HardwareRgb {
         red: blend_channel(
             top_left.red,
@@ -210,3 +281,7 @@ fn paint_cell(
         (None, None) => return,
     };
 }
+
+#[cfg(test)]
+#[path = "tests/hardware_sample_cache.rs"]
+mod tests;

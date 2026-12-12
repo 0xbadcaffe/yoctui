@@ -152,45 +152,42 @@ pub(crate) fn case_insensitive_ranges(value: &str, query: &str) -> Vec<(usize, u
     if query.is_empty() {
         return Vec::new();
     }
+    // Match the same whole-string lowercasing as the log filter (including
+    // Greek final sigma). A folded character may span multiple code points.
     let folded_query = query.to_lowercase();
-    if folded_query.is_empty() {
-        return Vec::new();
-    }
-    let mut folded = String::new();
-    let mut units = Vec::new();
-    let mut characters = value.char_indices().peekable();
-    while let Some((original_start, character)) = characters.next() {
-        let original_end = characters.peek().map_or(value.len(), |(index, _)| *index);
-        let folded_start = folded.len();
-        folded.extend(character.to_lowercase());
-        units.push((folded_start, folded.len(), original_start, original_end));
-    }
+    let folded = value.to_lowercase();
+    let ascii = value.is_ascii();
+    let mut characters = value.char_indices();
+    let mut folded_end = 0;
+    let mut original = (0, 0);
+    // Matches arrive in order. Map both endpoints in a single forward pass
+    // instead of searching the entire line for every highlighted occurrence.
+    let mut original_unit = |byte: usize| {
+        while folded_end <= byte {
+            let (start, ch) = characters.next()?;
+            folded_end += ch.to_lowercase().map(char::len_utf8).sum::<usize>();
+            original = (start, start + ch.len_utf8());
+        }
+        Some(original)
+    };
 
     let mut ranges = Vec::<(usize, usize)>::new();
-    let mut cursor = 0;
-    while cursor <= folded.len() {
-        let Some(relative) = folded[cursor..].find(&folded_query) else {
+    for (offset, matched) in folded.match_indices(&folded_query) {
+        let end = offset + matched.len();
+        let (start, end) = if ascii {
+            (offset, end)
+        } else if let (Some((first, _)), Some((_, last))) =
+            (original_unit(offset), original_unit(end - 1))
+        {
+            (first, last)
+        } else {
             break;
         };
-        let folded_start = cursor + relative;
-        let folded_end = folded_start + folded_query.len();
-        let original_start = units
-            .iter()
-            .find(|(_, end, _, _)| *end > folded_start)
-            .map(|(_, _, start, _)| *start);
-        let original_end = units
-            .iter()
-            .rev()
-            .find(|(start, _, _, _)| *start < folded_end)
-            .map(|(_, _, _, end)| *end);
-        if let (Some(start), Some(end)) = (original_start, original_end) {
-            if let Some((_, previous_end)) = ranges.last_mut().filter(|(_, end)| *end >= start) {
-                *previous_end = (*previous_end).max(end);
-            } else {
-                ranges.push((start, end));
-            }
+        if let Some((_, previous_end)) = ranges.last_mut().filter(|(_, end)| *end >= start) {
+            *previous_end = (*previous_end).max(end);
+        } else {
+            ranges.push((start, end));
         }
-        cursor = folded_end.max(folded_start.saturating_add(1));
     }
     ranges
 }

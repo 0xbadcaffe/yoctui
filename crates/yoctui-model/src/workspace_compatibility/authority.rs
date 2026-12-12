@@ -16,9 +16,16 @@ pub fn authorize_workspace_effect(
 /// unavailable environment effect, preparation mutations are rolled back and
 /// only the exact denial notice is retained.
 pub fn update_with_workspace_authority(app: &mut App, action: crate::Action) -> Option<Effect> {
-    // These actions can only emit bounded, read-only client-local file requests.
-    // Avoid cloning a complete comparison and the recipe inventory per arrow key.
-    if matches!(action, crate::Action::Workbench(_) | crate::Action::FileDiff(_) | crate::Action::ScrollHelp { .. }) {
+    // Local actions require no rollback snapshot. Workbench delegates its
+    // environment requests back through this boundary. In particular, don't
+    // clone the build history and recipe inventory on each document scroll.
+    if matches!(
+        action,
+        crate::Action::Workbench(_)
+            | crate::Action::FileDiff(_)
+            | crate::Action::Hardware(_)
+            | crate::Action::ScrollHelp { .. }
+    ) {
         return crate::update(app, action);
     }
     let before = app.clone();
