@@ -279,3 +279,57 @@ fn hardware_pdf_toolbar_buttons_are_mouse_clickable() {
         );
     }
 }
+
+#[test]
+fn hardware_pdf_toggle_hitbox_follows_the_visible_label() {
+    use yoctui_model::{HardwarePreview, HardwareRaster, HardwareRgb};
+    let mut app = hardware_app();
+    update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
+    let viewer = app.hardware.viewer.as_mut().unwrap();
+    viewer.loading = false;
+    viewer.preview = Some(HardwarePreview::Raster(
+        HardwareRaster {
+            width: 1,
+            height: 1,
+            pixels: vec![HardwareRgb {
+                red: 0,
+                green: 0,
+                blue: 0,
+            }],
+        }
+        .into(),
+    ));
+    let click = |app: &App, column| {
+        mouse_action_for_app(
+            MouseInput {
+                kind: MouseKind::Down,
+                column,
+                row: 46,
+            },
+            app,
+            160,
+            50,
+        )
+    };
+    let toggle = Action::Hardware(HardwareAction::TogglePresentation);
+    assert_ne!(click(&app, 22), Some(toggle.clone()));
+    app.hardware
+        .viewer
+        .as_mut()
+        .unwrap()
+        .searchable_text
+        .push("readable text".into());
+    for label in ["[v Read text]", "[v Original PDF]"] {
+        assert_eq!(
+            crate::hardware_pdf_toggle(app.hardware.viewer.as_ref().unwrap()),
+            Some(label)
+        );
+        let end = 22 + label.len() as u16;
+        assert_eq!(click(&app, 22), Some(toggle.clone()));
+        assert_eq!(click(&app, end - 1), Some(toggle.clone()));
+        assert_ne!(click(&app, end), Some(toggle.clone()));
+        update(&mut app, toggle.clone());
+    }
+    update(&mut app, Action::Hardware(HardwareAction::BeginSearch));
+    assert_ne!(click(&app, 22), Some(toggle));
+}

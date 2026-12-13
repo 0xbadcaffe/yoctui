@@ -254,12 +254,8 @@ impl HardwareViewerState {
         self.loading = true;
         self.error = None;
         self.preview = None;
-        // An explicit text choice follows the reader across pages. A pan or
-        // zoom only protects the current page from a delayed OCR result.
+        // Keep the user's view choice while loading a new page of this PDF.
         self.pdf.ocr = HardwareOcr::Idle;
-        if self.pdf.requested != Some(HardwarePresentation::Text) {
-            self.pdf.requested = None;
-        }
         self.searchable_text.clear();
         self.matches.clear();
         self.match_selection = 0;

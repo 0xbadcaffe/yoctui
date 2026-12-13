@@ -8,6 +8,23 @@ mod projects;
 pub const HARDWARE_VIEWER_TOOLBAR: &str =
     "[-] [+] [0 Fit page] [w Fit width] [o Desktop PDF] [PgUp Prev] [PgDn Next]";
 
+pub fn hardware_pdf_toggle(viewer: &yoctui_model::HardwareViewerState) -> Option<&'static str> {
+    if viewer.document.kind != yoctui_model::HardwareDocumentKind::Pdf
+        || viewer.searching
+        || viewer.searchable_text.is_empty()
+        || !matches!(
+            viewer.preview,
+            Some(yoctui_model::HardwarePreview::Raster(_))
+        )
+    {
+        return None;
+    }
+    Some(match viewer.presentation {
+        yoctui_model::HardwarePresentation::Page => "[v Read text]",
+        yoctui_model::HardwarePresentation::Text => "[v Original PDF]",
+    })
+}
+
 pub(crate) fn hardware_viewer_toolbar_action(column: u16) -> Option<Action> {
     let keys = [
         Input::Char('-'),

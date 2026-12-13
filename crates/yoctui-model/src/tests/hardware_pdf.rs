@@ -53,37 +53,65 @@ fn recognized(generation: u64) -> Action {
 }
 
 #[test]
-fn hardware_pdf_prose_uses_terminal_glyphs_and_keeps_original_page_available() {
+fn hardware_pdf_prose_keeps_its_original_layout_until_text_is_requested() {
     for graphics in [
         HardwareGraphicsCapability::Octants,
         HardwareGraphicsCapability::Unavailable,
+        HardwareGraphicsCapability::Sixel,
     ] {
         let mut app = open(graphics);
         assert!(preview(&mut app, prose()).is_none());
-        assert_eq!(
-            app.hardware.viewer.as_ref().unwrap().presentation,
-            HardwarePresentation::Text
-        );
+        let viewer = app.hardware.viewer.as_ref().unwrap();
+        assert_eq!(viewer.presentation, HardwarePresentation::Page);
+        assert!(matches!(viewer.preview, Some(HardwarePreview::Raster(_))));
+        assert_eq!(viewer.searchable_text, prose());
         update(
             &mut app,
             Action::Hardware(HardwareAction::TogglePresentation),
         );
-        let viewer = app.hardware.viewer.as_ref().unwrap();
-        assert_eq!(viewer.presentation, HardwarePresentation::Page);
-        assert!(matches!(viewer.preview, Some(HardwarePreview::Raster(_))));
-        update(&mut app, Action::Hardware(HardwareAction::LastPage));
-        assert!(preview(&mut app, vec!["Board connector pin diagram".into()]).is_none());
+        assert_eq!(
+            app.hardware.viewer.as_ref().unwrap().presentation,
+            HardwarePresentation::Text
+        );
+        update(&mut app, Action::Hardware(HardwareAction::CloseViewer));
+        update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
+        preview(&mut app, prose());
         assert_eq!(
             app.hardware.viewer.as_ref().unwrap().presentation,
             HardwarePresentation::Page
         );
+        update(&mut app, Action::Hardware(HardwareAction::LastPage));
+        preview(&mut app, Vec::new());
+        update(&mut app, recognized(3));
+        let viewer = app.hardware.viewer.as_ref().unwrap();
+        assert_eq!(viewer.pdf.ocr, HardwareOcr::Recognized);
+        assert_eq!(viewer.presentation, HardwarePresentation::Page);
+        assert_eq!(viewer.searchable_text, prose());
     }
-    let mut app = open(HardwareGraphicsCapability::Sixel);
-    assert!(preview(&mut app, prose()).is_none());
-    assert_eq!(
-        app.hardware.viewer.as_ref().unwrap().presentation,
-        HardwarePresentation::Page
-    );
+}
+
+#[test]
+fn hardware_pdf_toggle_during_ocr_can_be_requested_and_cancelled() {
+    for count in [1, 2] {
+        let mut app = open(HardwareGraphicsCapability::Octants);
+        preview(&mut app, Vec::new());
+        for _ in 0..count {
+            update(
+                &mut app,
+                Action::Hardware(HardwareAction::TogglePresentation),
+            );
+        }
+        update(&mut app, recognized(1));
+        let view = app.hardware.viewer.as_ref().unwrap().presentation;
+        assert_eq!(
+            view,
+            if count == 1 {
+                HardwarePresentation::Text
+            } else {
+                HardwarePresentation::Page
+            }
+        );
+    }
 }
 
 #[test]

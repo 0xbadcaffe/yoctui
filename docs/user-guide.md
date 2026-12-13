@@ -427,16 +427,18 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 
 Select a PDF and press Enter to read it inline with plain `yoctui attach`.
 Poppler's `pdftoppm` draws the pages. Yoctui uses native SIXEL where supported.
-On terminals without native graphics, pages with paragraphs open in the
-terminal font. Yoctui reads embedded text with `pdftotext`. For scanned
-pages it can use Tesseract locally in the background. On Ubuntu or Debian,
+The viewer opens the original page, including its images and layout.
+Yoctui reads embedded text with `pdftotext`. For scanned pages it can use
+Tesseract locally in the background without changing the view. On Ubuntu or Debian,
 install `poppler-utils tesseract-ocr tesseract-ocr-eng` for English documents.
 The **OCR** label identifies recognized text. Check part numbers and values
 against the original, as recognition can make mistakes.
 
-Press `v` to switch between text and the original page, `/` to find text,
-`n` for the next match, and Ctrl+C to copy the page text. PgUp/PgDn change
-pages. Esc returns to the library.
+Click **Read text** or press `v` for a readable terminal font. Click
+**Original PDF** or press `v` again to return to the page. Press `/` to
+search in text view, `n` for the next match, and Ctrl+C to copy page text.
+PgUp/PgDn change pages. Esc returns to the library. Reopening the PDF
+restores the original page view.
 
 For diagrams, `+` and `-` zoom the image, `0` fits the whole page, and `w`
 fits the width. Pan with the arrows, mouse drag, or wheel in width or zoom

@@ -286,7 +286,8 @@ fn render_viewer(
             HardwareOcr::Missing => "Install tesseract-ocr for scanned text · o desktop PDF · Esc library".into(),
             HardwareOcr::Failed => "OCR failed · r retry · o desktop PDF · Esc library".into(),
             HardwareOcr::NoText => "No additional text recognized · +/- zoom · o desktop PDF · Esc library".into(),
-            _ if is_pdf_reader(viewer) => "v original page · / find · Ctrl+C copy · ↑↓ scroll · Esc library · Tab Navigator".into(),
+            _ if is_pdf_reader(viewer) => "/ find · Ctrl+C copy · ↑↓ scroll · Esc library · Tab Navigator".into(),
+            _ if viewer.document.kind == HardwareDocumentKind::Pdf => "/ find · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan · Esc library".into(),
             _ => "Esc library · Tab Navigator · / find · v page/text · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan".into(),
         }
     } else {
@@ -300,11 +301,17 @@ fn render_viewer(
             viewer.matches.len()
         )
     };
+    let mut hints = Line::default();
+    if let Some(button) = yoctui_app::hardware_pdf_toggle(viewer) {
+        hints.push_span(Span::styled(
+            button,
+            palette.role(palette.heading, Modifier::BOLD),
+        ));
+        hints.push_span(" ");
+    }
+    hints.push_span(Span::styled(search, Style::default().fg(palette.accent)));
     frame.render_widget(
-        Paragraph::new(vec![
-            Line::from(yoctui_app::HARDWARE_VIEWER_TOOLBAR),
-            Line::styled(search, Style::default().fg(palette.accent)),
-        ]),
+        Paragraph::new(vec![Line::from(yoctui_app::HARDWARE_VIEWER_TOOLBAR), hints]),
         rows[2],
     );
 }

@@ -252,9 +252,19 @@ fn hardware_pdf_reader_displays_searchable_glyphs_and_labels_recognized_text() {
     );
     for (width, height) in [(80, 24), (100, 30), (155, 44)] {
         let rendered = rendered_text(&app, width, height);
+        assert!(rendered.contains("Terminal page"), "{rendered}");
+        assert!(!rendered.contains("Customer Service"));
+        assert!(rendered.contains("[v Read text]"));
+    }
+    update(
+        &mut app,
+        Action::Hardware(HardwareAction::TogglePresentation),
+    );
+    for (width, height) in [(80, 24), (100, 30), (155, 44)] {
+        let rendered = rendered_text(&app, width, height);
         assert!(rendered.contains("page 1/71 · Text · OCR"), "{rendered}");
         assert!(rendered.contains("Customer Service"));
         assert!(rendered.contains("Check the board revision"));
-        assert!(rendered.contains("v original page"));
+        assert!(rendered.contains("[v Original PDF]"));
     }
 }

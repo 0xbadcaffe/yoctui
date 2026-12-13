@@ -170,10 +170,17 @@ pub fn mouse_action_for_app(
             return workspace_collection_action(app, key);
         }
         if matches!(mouse.kind, MouseKind::Down) {
-            if app.screen == Screen::Hardware && app.hardware.viewer.is_some()
-                && mouse.row == region.area.bottom().saturating_sub(2)
+            if app.screen == Screen::Hardware && let Some(viewer) = &app.hardware.viewer
             {
-                return crate::hardware_input::hardware_viewer_toolbar_action(mouse.column.saturating_sub(region.area.x));
+                let column = mouse.column.saturating_sub(region.area.x);
+                if mouse.row == region.area.bottom().saturating_sub(2) {
+                    return crate::hardware_input::hardware_viewer_toolbar_action(column);
+                }
+                if mouse.row == region.area.bottom().saturating_sub(1)
+                    && crate::hardware_pdf_toggle(viewer).is_some_and(|label| usize::from(column) < label.len())
+                {
+                    return Some(Action::Hardware(yoctui_model::HardwareAction::TogglePresentation));
+                }
             }
             if let Some(action) = workspace_tab_click(app, region.area, mouse) {
                 return Some(action);

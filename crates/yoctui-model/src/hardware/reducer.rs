@@ -282,7 +282,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             }
             viewer.loading = false;
             viewer.error = None;
-            let recognize = viewer.prepare_pdf(state.graphics_capability);
+            let recognize = viewer.prepare_pdf();
             viewer.rebuild_matches();
             state.missing_paths.remove(&viewer.document.path);
             if recognize {
@@ -296,7 +296,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         HardwareAction::PdfOcrFinished { generation, result } => {
             let viewer = state.viewer.as_mut()?;
             if viewer.generation == generation && viewer.pdf.ocr == HardwareOcr::Reading {
-                viewer.finish_ocr(state.graphics_capability, result);
+                viewer.finish_ocr(result);
             }
         }
         HardwareAction::PreviewFailed {
@@ -353,8 +353,11 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::TogglePresentation => {
             let viewer = state.viewer.as_mut()?;
-            if viewer.pdf.ocr == HardwareOcr::Reading && viewer.searchable_text.is_empty() {
-                viewer.pdf.requested = Some(HardwarePresentation::Text);
+            if viewer.document.kind == HardwareDocumentKind::Pdf
+                && (viewer.loading || viewer.pdf.ocr == HardwareOcr::Reading)
+                && viewer.searchable_text.is_empty()
+            {
+                viewer.pdf.text_requested = !viewer.pdf.text_requested;
                 return None;
             }
             if matches!(
@@ -370,7 +373,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                     HardwarePresentation::Page => HardwarePresentation::Page,
                     HardwarePresentation::Text => HardwarePresentation::Page,
                 };
-                viewer.pdf.requested = Some(viewer.presentation);
+                viewer.pdf.text_requested = viewer.presentation == HardwarePresentation::Text;
                 viewer.pan_x = 0;
                 viewer.pan_y = 0;
             }
@@ -381,7 +384,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         } => {
             let viewer = state.viewer.as_mut()?;
             if viewer.pdf.ocr == HardwareOcr::Reading {
-                viewer.pdf.requested = Some(viewer.presentation);
+                viewer.pdf.text_requested = viewer.presentation == HardwarePresentation::Text;
             }
             viewer.pan_x = viewer.pan_x.saturating_add_signed(horizontal);
             viewer.pan_y = viewer.pan_y.saturating_add_signed(vertical);
@@ -405,7 +408,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::BeginSearch => {
             if let Some(viewer) = &mut state.viewer {
-                viewer.pdf.requested = Some(HardwarePresentation::Text);
+                viewer.pdf.text_requested = true;
                 if matches!(viewer.preview, Some(HardwarePreview::Raster(_)))
                     && !viewer.searchable_text.is_empty()
                     && viewer.presentation == HardwarePresentation::Page
@@ -450,7 +453,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                 };
                 if matches!(viewer.preview, Some(HardwarePreview::Raster(_))) {
                     viewer.presentation = HardwarePresentation::Text;
-                    viewer.pdf.requested = Some(HardwarePresentation::Text);
+                    viewer.pdf.text_requested = true;
                 }
                 viewer.pan_x = 0;
                 viewer.pan_y = viewer.matches[viewer.match_selection];
