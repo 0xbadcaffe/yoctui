@@ -38,23 +38,26 @@ them, edit sources, and debug bring-up without losing your build context.
 A persistent daemon keeps builds and development terminals available when you
 close the UI and reconnect later.
 
+**Follow a Poky build.** Watch `core-image-minimal` progress from Dashboard to
+Tasks, then inspect files in the image. This 17-second replay uses recorded
+BitBake task timings and files from the built image in a sample workspace.
+
 <p align="center">
-  <a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-screen-tour.mp4"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/07-idle-dashboard.png" width="1000" alt="Yoctui Dashboard with recent builds and CPU, RAM and network meters. Opens the screen tour video."></a>
+  <a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-screen-tour.gif"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-screen-tour.gif" width="1000" alt="Yoctui replay of 4,357 Poky tasks followed by the root filesystem tree, permissions and file preview."></a>
 </p>
 
-[Watch the 17-second screen tour (MP4)](https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-screen-tour.mp4) ·
-[Watch a real Poky build (GIF)](https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-poky-workflow.gif) ·
+**See what takes up space.** In **Images → 2 Packages**, select a slice or
+table row and press `Enter` to see the packages in that category, largest
+first. Press `Esc` to return to the overview.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-rootfs.gif"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-rootfs.gif" width="1000" alt="The rootfs pie chart highlights a category, then zooms into its packages with matching size and percentage rows."></a>
+</p>
+
+[Screen tour (MP4)](https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-screen-tour.mp4) ·
+[Original live Poky recording (GIF)](https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/yoctui-poky-workflow.gif) ·
+[Static dashboard](https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/07-idle-dashboard.png) ·
 [Screenshot gallery](https://github.com/0xbadcaffe/yoctui/blob/master/docs/screenshots.md)
-
-The tour shows the Dashboard, task history, Layers, Recipes, and the Performance
-report in a running Yoctui session.
-
-<table>
-  <tr>
-    <td width="50%"><a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/01-active-build-tasks.png"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/01-active-build-tasks.png" alt="Active BitBake tasks, progress bars and correlated logs"></a><br><strong>Tasks</strong> · Follow progress and inspect task logs.</td>
-    <td width="50%"><a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/06-rootfs-composition.png"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/06-rootfs-composition.png" alt="Root filesystem composition with a package-size pie chart and table"></a><br><strong>Rootfs composition</strong> · Select a category to explore package sizes in its own pie chart.</td>
-  </tr>
-</table>
 
 ## Features
 
