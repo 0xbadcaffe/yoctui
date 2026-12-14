@@ -142,7 +142,7 @@ fn action_list_widths(items: &[ActionListItem], width: u16) -> (usize, bool) {
     (maximum_label.min(available_label), expanded)
 }
 
-fn clipped_label(label: &str, width: usize) -> String {
+pub(super) fn clipped_label(label: &str, width: usize) -> String {
     let count = label.chars().count();
     if count <= width {
         return label.to_owned();

@@ -75,6 +75,9 @@ pub fn mouse_action_for_app(
         return Some(Action::OpenContextMenu);
     }
     if let Some(zoomed) = app.zoomed_pane
+        && !(zoomed == FocusTarget::Workspace
+            && app.screen == Screen::Images
+            && app.images_view == yoctui_model::ImagesView::RootfsPackages)
         && app.screen != Screen::DiffTool
         && app.screen != Screen::Workbench
         && !file_browser_is_visible(app)

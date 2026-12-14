@@ -41,7 +41,7 @@ navigation/resize/zoom; inspector defaults off. See [shortcuts](keyboard-shortcu
 | [tui-logger](https://crates.io/crates/tui-logger) | MIT | Adopt bounded viewport only. |
 | [tui-menu](https://crates.io/crates/tui-menu) | MIT OR Apache-2.0 | Reject: typed catalog projection. |
 | [tui-nodes](https://crates.io/crates/tui-nodes) | MIT | Reject: model graph/tree authority. |
-| [tui-piechart](https://crates.io/crates/tui-piechart) | MIT | Adopt wide rootfs with exact text. |
+| [tui-piechart](https://crates.io/crates/tui-piechart) | MIT | Used for cache outcomes. The rootfs pie shares geometry with mouse input. |
 | [tui-scrollview](https://crates.io/crates/tui-scrollview) | MIT OR Apache-2.0 | Reject: model-owned scroll. |
 | [tui-term](https://crates.io/crates/tui-term) | MIT | Adopt typed cells; parser/controller disabled. |
 | [tui-tree-widget](https://crates.io/crates/tui-tree-widget) | MIT | Reject: stable-ID model trees. |

@@ -88,9 +88,7 @@ pub(crate) fn render_rootfs_package_table(
     total: u64,
     area: Rect,
 ) {
-    let group_height = (area.height.saturating_sub(4) / 2)
-        .min(groups.len().saturating_add(1) as u16)
-        .max(2);
+    let group_height = yoctui_app::rootfs_compact_group_height(area.height, groups.len());
     let sections = Layout::vertical([
         Constraint::Length(2),
         Constraint::Length(group_height),
@@ -207,7 +205,7 @@ pub(crate) fn render_rootfs_package_table(
                     selected.map_or(0, |index| index + 1),
                     group.members.len()
                 ))
-                .title_bottom("h/l group · j/k package · Tab files"),
+                .title_bottom("↑/↓ group · Enter then j/k package · Tab files"),
         ),
         sections[2],
     );

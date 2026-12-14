@@ -28,7 +28,7 @@ fn ux_rootfs_packages_pair_wide_pie_with_exact_table_and_accessible_fallbacks() 
             .filter(|glyph| ('\u{2801}'..='\u{28ff}').contains(glyph))
             .count()
             > 8,
-        "the wide production chart must contain tui-piechart Braille cells: {wide}"
+        "the wide production chart must contain Braille cells: {wide}"
     );
 
     let braille_rows: Vec<Vec<usize>> = wide
@@ -450,6 +450,19 @@ fn rootfs_inner_pie_grows_then_remains_selectable_in_text_mode() {
             .filter(|glyph| ('\u{2801}'..='\u{28ff}').contains(glyph)).count()
     };
     assert!(pie_dots(&settled) > pie_dots(&frame));
+    assert!(settled.contains("Packages 1–7/90"), "{settled}");
+    assert!(settled.contains("‹ Back"), "{settled}");
+    assert!(settled.contains("▸A base-system-000"), "{settled}");
+    app.reduced_motion = true;
+    update(&mut app, Action::SelectRootfsPackage { delta: 7 });
+    let remaining = rendered_text_at(&app, 160, 50, literal_now());
+    assert!(remaining.contains("Packages 8–14/90"), "{remaining}");
+    assert!(remaining.contains("remaining"), "{remaining}");
+    assert!(remaining.contains("1.20%"), "{remaining}");
+    assert!(remaining.contains("1.11% of category"), "{remaining}");
+    assert!(remaining.contains("▸A base-system-007"), "{remaining}");
+    update(&mut app, Action::SelectRootfsPackage { delta: -7 });
+    assert_eq!(rendered_text_at(&app, 160, 50, literal_now()), settled);
     app.color_enabled = false;
     let text = rendered_text_at(&app, 80, 24, literal_now());
     assert!(text.contains("base-system-000"));

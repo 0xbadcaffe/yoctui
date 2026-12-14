@@ -91,7 +91,10 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 app.rootfs_package_selection =
                     packages.get(next).map(|package| package.identity.clone());
                 if next != current {
-                    app.rootfs_pie_frames = 3;
+                    let page_size = ROOTFS_PIE_SLICES - 1;
+                    let new_page = packages.len() > ROOTFS_PIE_SLICES
+                        && next / page_size != current / page_size;
+                    app.rootfs_pie_frames = if new_page { 6 } else { 3 };
                 }
                 return None;
             }

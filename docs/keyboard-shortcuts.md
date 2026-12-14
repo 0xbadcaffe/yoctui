@@ -45,7 +45,9 @@ Choose Embedded to run the full GitUI interface inside Yoctui.
 In Images (F8), `i` opens the image picker. On the Artifacts tab (`1`), `b`
 reviews the selected image build; Enter confirms it and Esc cancels the review.
 Outside that review, Enter (or `o`/`e`) views the selected artifact; DTB opens a
-decompilation review. `p` inspects rootfs packages and `3` opens Files.
+decompilation review. `p` or `2` opens rootfs packages and `3` opens Files.
+On the [package chart](rootfs-inspection.md), use ↑/↓ to select a category
+and Enter or → to see its packages. PgUp/PgDn changes pages. Esc or ← goes back.
 Use Tab to focus the workspace. These keys do not override editors or terminals.
 
 ## Focus and collection movement

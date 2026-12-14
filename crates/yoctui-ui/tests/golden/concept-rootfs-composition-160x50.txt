@@ -1,32 +1,32 @@
 ╭ Dashboard   Tasks   Logs   Errors   History   Recipes   Layers   All screens  CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
-│ yoctui v0.1.389  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.390  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ──────────────╮╭ Images · Rootfs composition ────────────────────────────────────────────────────────╮╭ Inspector: Artifact ───────────────────────╮
 │▾ OVERVIEW               ││ 1 Artifacts  │  2 Packages  │  3 Files  │  4 systemd  │  5 D-Bus  │  6 udev         ││▾ PRIMARY FACTS                             │
-│  ▱ Dashboard            ││╭Rootfs packages · installed bytes────────────╮╭Exact composition table · 126400000 ╮││Rootfs composition                          │
-│    Tasks                │││                  ⣀⣀⣀⣀⣄⣀⣀⣀⡀                  ││Category   Pkgs  Exact bytes %      │││View: Rootfs packages                       │
-│  ▱ Insights             │││             ⢀⣤⣴⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣶⣤⣄              ││● base sys 90    46800000    37.02% │││State: partial · 1 limitation(s)            │
-│▾ CONTENT                │││          ⢀⣠⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⣀           ││● librarie 110   34100000    26.97% │││Image: core-image-minimal                   │
-│    Layers               │││         ⣰⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡀         ││● kernel a 50    18900000    14.95% │││Path:                                       │
-│    Recipes              │││       ⢀⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣆        ││● locales  70    11400000    9.01%  │││/workspace/yocto/build/tmp/deploy/images/qem│
-│    Packages             │││      ⢀⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣇       ││● utilitie 70    8800000     6.96%  │││ux86-64/core-image-minimal-qemux86-64.rootfs│
-│▌   Images               │││      ⣾⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡆      ││● Other    22    6400000     5.06%  │││.ext4                                       │
-│  ▱ Hardware             │││     ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿      ││                                    │││Installed packages: available               │
-│    Kernel               │││     ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿      ││                                    │││Filesystem tree: partial · 1 limitation(s)  │
-│    U-Boot / BIOS        │││     ⢹⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠁     ││                                    │││Offline system map: available               │
-│    SDK                  │││     ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿      ││                                    │││                                            │
-│▾ BUILD                  │││     ⠈⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡏      ││                                    │││Exact totals                                │
-│  ▱ Workbench            │││      ⠘⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟       ││                                    │││Package bytes: 126400000                    │
-│  ▱ Performance          │││       ⠙⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡟⠁       ││                                    │││Package files: 4735                         │
-│  ▱ Logs             LIVE│││        ⠈⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠋         ││                                    │││Filesystem bytes: 1198305                   │
-│  ▱ Errors               │││          ⠙⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠛⠁          ││                                    │││Entries: 9 (files 2 · dirs 5 · symlinks 1 · │
-│    Configuration        │││            ⠈⠙⠿⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⠿⠟⠉             ││                                    │││special 1)                                  │
-│    Dependencies         │││                ⠈⠉⠛⠛⠛⠛⠟⠛⠛⠛⠋⠉                 ││                                    │││Overflow: false                             │
-│  ▱ Build directory      │││                                             ││                                    │││                                            │
-│▾ VALIDATE               ││╰─────────────────────────────────────────────╯╰────────────────────────────────────╯││Selected group: base system                 │
-│    Testing              ││╭Accessible package selection · Enter zooms · ← back────────────────────────────────╮││Selected package: base-system-000           │
+│  ▱ Dashboard            ││╭Rootfs packages · installed bytes────╮╭Exact composition table · 120.5 MiB─────────╮││Rootfs composition                          │
+│    Tasks                │││                   ⣶⣶⣦⣤⣄⣀            ││Category            Pkgs Exact bytes %      │││View: Rootfs packages                       │
+│  ▱ Insights             │││           ⢀⣠⠠⣶⣶⣶⣿ ⣿⣿⣿⣿⣿⣿⣿⣷⣦⣀        ││▸A base system      90   46800000    37.02% │││State: partial · 1 limitation(s)            │
+│▾ CONTENT                │││        ⣀⣴⣾⣿⣿⣇⢻⣿⣿⣿ ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⣦⡀     ││ B libraries        110  34100000    26.97% │││Image: core-image-minimal                   │
+│    Layers               │││      ⣠⠘⢿⣿⣿⣿⣿⣿⡄ F  ⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦    ││ C kernel and modu… 50   18900000    14.95% │││Path:                                       │
+│    Recipes              │││    ⢀⣾⣿⣿⣦⠹⣿ E ⣷⢹⣿⣿⡇⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷⡀  ││ D locales          70   11400000    9.01%  │││/workspace/yocto/build/tmp/deploy/images/qem│
+│    Packages             │││   ⢠⣿⣿⣿⣿⣿⣿⣦⠻⣿⣿⣿⣇⢿⣿⡇⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡄ ││ E utilities        70   8800000     6.96%  │││ux86-64/core-image-minimal-qemux86-64.rootfs│
+│▌   Images               │││  ⢠⣿⣿⣿ D ⣿⣿⣿⣦⠻⠟⠋    ⠈⠙⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷ ││ F Other            22   6400000     5.06%  │││.ext4                                       │
+│  ▱ Hardware             │││  ⣀⠛⠛⠿⠿⣿⣿⣿⣿⣿⡟⠁         ⠈⢻⣿⣿⣿⣿ A ⣿⣿⣿⣿⡇││                                            │││Installed packages: available               │
+│    Kernel               │││ ⢀⣿⣿⣿⣿⣷⣶⣦⣤⣤⠛   37.02%    ⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││                                            │││Filesystem tree: partial · 1 limitation(s)  │
+│    U-Boot / BIOS        │││ ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇             ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││                                            │││Offline system map: available               │
+│    SDK                  │││ ⠈⣿⣿⣿ C ⣿⣿⣿⣧    Enter    ⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││                                            │││                                            │
+│▾ BUILD                  │││  ⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡧⡀          ⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇││                                            │││Exact totals                                │
+│  ▱ Workbench            │││  ⠘⣿⣿⣿⣿⣿⣿⣿⠟⣠⣾⣿⣦⣄⡀   ⢀⣠⣴⣿⣦⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿ ││                                            │││Package bytes: 126400000                    │
+│  ▱ Performance          │││   ⠘⣿⣿⣿⡿⠋⣴⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⠻⣿⣿⣿⣿⣿⣿⣿⠃ ││                                            │││Package files: 4735                         │
+│  ▱ Logs             LIVE│││    ⠈⠟⣠⣶⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣦⠙⢿⣿⣿⡿⠁  ││                                            │││Filesystem bytes: 1198305                   │
+│  ▱ Errors               │││      ⠙⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿ B ⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠂⠙⠟    ││                                            │││Entries: 9 (files 2 · dirs 5 · symlinks 1 · │
+│    Configuration        │││        ⠉⠻⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿⠟⠉        ││A  base system                              │││special 1)                                  │
+│    Dependencies         │││           ⠈⠙⠛⠿⠿⠿⣿⣿⣿⠿⠿⠿⠛⠋⠁           ││44.6 MiB · 37.02% of installed bytes        │││Overflow: false                             │
+│  ▱ Build directory      │││                                     ││Enter/→ or click again for packages         │││                                            │
+│▾ VALIDATE               ││╰─────────────────────────────────────╯╰────────────────────────────────────────────╯││Selected group: base system                 │
+│    Testing              ││╭Accessible package selection · ↑/↓ category · Enter/→ packages─────────────────────╮││Selected package: base-system-000           │
 │    Security             │││  ⊟ base system group · 90 packages (indeterminate)                                │││Recipe: base-system                         │
 │    QA                   │││> ☑ base-system-000 · 520000 B · 3 files (checked)                                 │││Category: base system                       │
 │▾ TOOLS                  │││  ☐ base-system-001 · 520000 B · 4 files (unchecked)                               │││Installed bytes: 520000                     │

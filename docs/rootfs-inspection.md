@@ -17,12 +17,21 @@ filesystem/service scan. The inspector labels details still loading; those views
 fill in when the same image/daemon generation finishes. Refresh reacquires data;
 stale or cancelled replies cannot replace the current image.
 
-Select a category with the arrows or click its slice or table row. Enter, Right,
-or a second click on the selected category zooms into a pie of its packages.
-In that view, Page Up and Page Down scroll the packages. Click **Other packages**
-to bring the next page into the pie. Left or Esc returns to the categories.
-Reduced motion skips the zoom animation. The tables offer the same selections
-when the chart is unavailable.
+In **Images → 2 Packages**, each letter matches a slice to its table row.
+The raised edge marks the selected slice. Its share of installed package bytes
+appears in the center. Use ↑/↓ or click a slice or row to select a category.
+Press Enter or →, click the selected category again, or click the center
+to see its packages ordered by installed size. **Other** works the same way.
+
+For large categories, click **Other packages** to expand the remaining bytes.
+Each new pie shows only the packages in that slice. Its percentages use the
+remaining total shown above the table. The selection summary also gives the
+package’s share of the whole category. Use PgUp/PgDn to change pages and
+←, Esc or the center of the pie to return to the categories.
+
+Small slices and zero-byte entries are selectable in the table. Compact,
+monochrome and ASCII layouts keep the table controls. Reduced motion turns
+off the zoom and highlight animation.
 
 ## Logical filesystem
 

@@ -46,292 +46,302 @@ pub(crate) fn rootfs_packages_workspace(frame: &mut Frame, app: &App, area: Rect
         return;
     };
     let groups = inventory.grouped(yoctui_model::ROOTFS_PIE_SLICES);
-    let total = composition.totals().0.installed_package_bytes;
-    let drilled = groups.iter().find(|group| {
-        app.rootfs_package_drilled && Some(&group.identity) == app.rootfs_group_selection.as_ref()
-    });
-    let Some(layout) = yoctui_app::rootfs_chart_layout(app, body.width, body.height)
-        .filter(|_| total > 0 && !groups.is_empty())
-    else {
-        if let Some(group) = drilled {
-            let packages = inventory.packages_in_group(group);
-            let selected = rootfs_selected_package(app, &packages);
-            let visible = yoctui_model::centered_viewport_range(
-                Some(selected),
-                packages.len(),
-                usize::from(body.height.saturating_sub(3)),
-            );
-            render_rootfs_exact_package_table(frame, app, group, &packages[visible], None, body);
+    let layout = yoctui_app::rootfs_chart_layout(app, body.width, body.height)
+        .filter(|_| groups.iter().any(|group| group.installed_size_bytes > 0));
+    let pie = yoctui_app::RootfsPie::new(
+        app,
+        inventory,
+        &groups,
+        layout.is_none().then_some(body.height),
+    );
+    let Some(layout) = layout else {
+        if pie.group.is_some() {
+            render_rootfs_legend(frame, app, &pie, body, false);
         } else {
-            render_rootfs_package_table(frame, app, inventory, &groups, total, body);
+            render_rootfs_package_table(frame, app, inventory, &groups, pie.total, body);
         }
         return;
     };
-    let (chart_area, table_area, selection_area, filesystem_area) =
-        if layout.chart_width == body.width {
-            let sections = Layout::vertical([
-                Constraint::Length(layout.chart_height),
-                Constraint::Length(layout.table_height),
-                Constraint::Length(layout.selection_height),
-                Constraint::Min(0),
-            ])
-            .split(body);
-            (sections[0], sections[1], sections[2], sections[3])
-        } else {
-            let sections = Layout::vertical([
-                Constraint::Length(layout.chart_height),
-                Constraint::Length(layout.selection_height),
-                Constraint::Min(0),
-            ])
-            .split(body);
-            let columns =
-                Layout::horizontal([Constraint::Length(layout.chart_width), Constraint::Min(0)])
-                    .split(sections[0]);
-            (columns[0], columns[1], sections[1], sections[2])
-        };
-    if let Some(group) = drilled {
-        let packages = inventory.packages_in_group(group);
-        let selected = rootfs_selected_package(app, &packages);
-        let page = yoctui_app::rootfs_package_pie_page(selected, packages.len());
-        let shown = &packages[page];
-        let other = (shown.len() < packages.len()).then(|| {
-            let bytes = shown.iter().fold(0u64, |sum, package| {
-                sum.saturating_add(package.installed_size_bytes)
-            });
-            (
-                packages.len() - shown.len(),
-                group.installed_size_bytes.saturating_sub(bytes),
-            )
-        });
-        let palette = ThemePalette::for_app(app);
-        let mut slices = shown
-            .iter()
-            .enumerate()
-            .map(|(index, package)| {
-                PieSlice::new(
-                    package.identity.name.as_str(),
-                    package.installed_size_bytes as f64,
-                    rootfs_slice_color(
-                        app,
-                        rootfs_pie_color(&palette, index),
-                        Some(&package.identity) == app.rootfs_package_selection.as_ref(),
-                    ),
-                )
-            })
-            .collect::<Vec<_>>();
-        if let Some((_, bytes)) = other {
-            slices.push(PieSlice::new("Other packages", bytes as f64, palette.muted));
-        }
-        let title = format!("{} · Package pie", rootfs_group_label(&group.identity));
-        render_rootfs_pie(frame, app, chart_area, &title, slices);
-        render_rootfs_exact_package_table(frame, app, group, shown, other, table_area);
+    let stacked = layout.chart_width == body.width;
+    let chart = Rect::new(body.x, body.y, layout.chart_width, layout.chart_height);
+    let table = if stacked {
+        Rect::new(body.x, chart.bottom(), body.width, layout.table_height)
     } else {
-        let chart_title = if chart_area.width >= 36 {
-            "Rootfs packages · installed bytes"
-        } else {
-            "Package pie · bytes"
-        };
-        let labels = groups
-            .iter()
-            .map(|group| rootfs_group_label(&group.identity))
-            .collect::<Vec<_>>();
-        let slices = groups
-            .iter()
-            .zip(&labels)
-            .enumerate()
-            .map(|(index, (group, label))| {
-                PieSlice::new(
-                    label,
-                    group.installed_size_bytes as f64,
-                    rootfs_slice_color(
-                        app,
-                        rootfs_group_color(app, group, index),
-                        Some(&group.identity) == app.rootfs_group_selection.as_ref(),
-                    ),
-                )
-            })
-            .collect();
-        render_rootfs_pie(frame, app, chart_area, chart_title, slices);
-        render_rootfs_exact_group_table(frame, app, &groups, total, table_area);
+        Rect::new(
+            chart.right(),
+            body.y,
+            body.width - chart.width,
+            layout.table_height,
+        )
+    };
+    let selection = Rect::new(body.x, table.bottom(), body.width, layout.selection_height);
+    let filesystem = Rect::new(
+        body.x,
+        selection.bottom(),
+        body.width,
+        body.bottom() - selection.bottom(),
+    );
+    render_rootfs_pie(frame, app, &pie, chart);
+    render_rootfs_legend(frame, app, &pie, table, true);
+    render_rootfs_accessible_selection(frame, app, inventory, &groups, selection);
+    render_rootfs_filesystem_preview(frame, app, composition, filesystem);
+}
+
+fn rootfs_badge(index: usize) -> char {
+    (b'A' + index as u8) as char
+}
+
+fn rootfs_percent(bytes: u64, total: u64) -> String {
+    if total == 0 {
+        return "-".to_owned();
     }
-    render_rootfs_accessible_selection(frame, app, inventory, &groups, selection_area);
-    render_rootfs_filesystem_preview(frame, app, composition, filesystem_area);
+    let points = u128::from(bytes) * 10_000 / u128::from(total);
+    if bytes > 0 && points == 0 {
+        return "<0.01%".to_owned();
+    }
+    format!("{}.{:02}%", points / 100, points % 100)
 }
 
-fn rootfs_selected_package(app: &App, packages: &[&yoctui_model::RootfsInstalledPackage]) -> usize {
-    packages
-        .iter()
-        .position(|package| Some(&package.identity) == app.rootfs_package_selection.as_ref())
-        .unwrap_or(0)
+fn rootfs_slice_color(app: &App, index: usize, selected: bool) -> Color {
+    // Distinct shades for each slice. Letter badges and a raised rim keep
+    // selection readable even when the terminal maps colors together.
+    let light = matches!(
+        app.theme,
+        Theme::WhiteClassic | Theme::SoftLight | Theme::VscodeLight
+    );
+    let colors = if light {
+        [
+            0x00735f, 0x2456b3, 0xab5700, 0x9337a6, 0x007793, 0xb82051, 0x506810, 0x615782,
+        ]
+    } else {
+        [
+            0x51d6ac, 0x659dfc, 0xffb657, 0xcf8fff, 0x5cdfea, 0xff788b, 0xb4d965, 0xa0a9c4,
+        ]
+    };
+    let rgb: u32 = colors[index];
+    let channel = |value: u8| {
+        if app.reduced_motion || !selected {
+            return value;
+        }
+        let target = if light { 0 } else { 255 };
+        let weight = u16::from(app.rootfs_pie_frames.min(4));
+        ((u16::from(value) * (12 - weight) + target * weight) / 12) as u8
+    };
+    Color::Rgb(
+        channel((rgb >> 16) as u8),
+        channel((rgb >> 8) as u8),
+        channel(rgb as u8),
+    )
 }
 
-fn render_rootfs_pie(
-    frame: &mut Frame,
-    app: &App,
-    area: Rect,
-    title: &str,
-    slices: Vec<PieSlice<'_>>,
-) {
+fn render_rootfs_pie(frame: &mut Frame, app: &App, pie: &yoctui_app::RootfsPie<'_>, area: Rect) {
+    let title = if let Some(group) = pie.group {
+        format!("{} · Package pie", rootfs_group_label(&group.identity))
+    } else if area.width >= 36 {
+        "Rootfs packages · installed bytes".into()
+    } else {
+        "Package pie · bytes".into()
+    };
     let block = pane_frame(app, false).title(title);
     let inner = block.inner(area);
     frame.render_widget(block, area);
+    if pie.total == 0 {
+        frame.render_widget(Paragraph::new("No installed bytes").centered(), inner);
+        return;
+    }
     let inset = yoctui_app::rootfs_chart_inset(app, area.height);
-    frame.render_widget(
-        PieChart::new(slices)
-            .resolution(Resolution::Braille)
-            .show_percentages(false)
-            .show_legend(false),
-        inner.inner(ratatui::layout::Margin {
-            horizontal: inset * 2,
-            vertical: inset,
-        }),
-    );
-}
-
-fn rootfs_slice_color(app: &App, color: Color, selected: bool) -> Color {
-    let amount = if app.reduced_motion || !selected {
-        0
-    } else {
-        app.rootfs_pie_frames.min(4)
-    };
-    match color {
-        Color::Rgb(r, g, b) if amount > 0 => {
-            let lighten = |value| value + ((u16::from(255 - value) * u16::from(amount)) / 8) as u8;
-            Color::Rgb(lighten(r), lighten(g), lighten(b))
+    let plot = inner.inner(ratatui::layout::Margin {
+        horizontal: inset * 2,
+        vertical: inset,
+    });
+    let geometry = yoctui_app::RootfsPieGeometry::new(pie, plot.width, plot.height);
+    let colors: Vec<_> = (0..pie.slices.len())
+        .map(|i| rootfs_slice_color(app, i, i == pie.selected))
+        .collect();
+    let buffer = frame.buffer_mut();
+    for y in 0..plot.height {
+        for x in 0..plot.width {
+            if let Some((i, mask)) = geometry.cell(x, y) {
+                buffer[(plot.x + x, plot.y + y)]
+                    .set_char(char::from_u32(0x2800 + u32::from(mask)).unwrap())
+                    .set_fg(colors[i]);
+            }
         }
-        _ => color,
     }
-}
-
-fn render_rootfs_exact_package_table(
-    frame: &mut Frame,
-    app: &App,
-    group: &yoctui_model::RootfsGroupRow,
-    packages: &[&yoctui_model::RootfsInstalledPackage],
-    other: Option<(usize, u64)>,
-    area: Rect,
-) {
     let palette = ThemePalette::for_app(app);
-    let amounts = |name: Cell<'static>, bytes: u64| {
-        let percent = if group.installed_size_bytes == 0 {
-            0
-        } else {
-            u128::from(bytes) * 10_000 / u128::from(group.installed_size_bytes)
-        };
-        Row::new([
-            name,
-            Cell::from(bytes.to_string()),
-            Cell::from(format!("{}.{:02}%", percent / 100, percent % 100)),
-        ])
+    for (i, &color) in colors.iter().enumerate() {
+        if let Some((x, y)) = geometry.badge(i) {
+            let mut style = Style::default().fg(color).add_modifier(Modifier::BOLD);
+            if pie.selected == i {
+                style = style.add_modifier(Modifier::REVERSED);
+            }
+            // Clear a little space for the letter only where the whole
+            // badge is a click target for this slice.
+            if x > 0
+                && x + 1 < plot.width
+                && [x - 1, x + 1]
+                    .iter()
+                    .all(|&col| geometry.cell(col, y).is_some_and(|(owner, _)| owner == i))
+            {
+                for col in [x - 1, x + 1] {
+                    buffer[(plot.x + col, plot.y + y)]
+                        .set_char(' ')
+                        .set_style(style);
+                }
+            }
+            buffer[(plot.x + x, plot.y + y)]
+                .set_char(rootfs_badge(i))
+                .set_style(style);
+        }
+    }
+    // Only write inside the hole. Compact charts still have the exact legend.
+    let percent = rootfs_percent(pie.slices[pie.selected].bytes, pie.total);
+    let action = if pie.group.is_some() {
+        "‹ Back"
+    } else {
+        "Enter"
     };
-    let rows =
-        packages
-            .iter()
-            .enumerate()
-            .map(|(index, package)| {
-                amounts(
-                    Cell::from(Line::from(vec![
-                        Span::styled("● ", Style::default().fg(rootfs_pie_color(&palette, index))),
-                        Span::raw(package.identity.name.clone()),
-                    ])),
-                    package.installed_size_bytes,
-                )
-                .style(selected_style(
-                    app,
-                    Some(&package.identity) == app.rootfs_package_selection.as_ref(),
-                ))
-            })
-            .chain(other.map(|(count, bytes)| {
-                amounts(Cell::from(format!("Other packages ({count})")), bytes)
-            }));
-    frame.render_widget(
-        Table::new(
-            rows,
-            [
-                Constraint::Min(10),
-                Constraint::Length(11),
-                Constraint::Length(7),
-            ],
-        )
-        .header(
-            Row::new(["Package", "Exact bytes", "%"])
-                .style(palette.title_strip().add_modifier(Modifier::BOLD)),
-        )
-        .block(pane_frame(app, false).title(format!(
-            "{} · {} B",
-            rootfs_group_label(&group.identity),
-            group.installed_size_bytes
-        ))),
-        area,
-    );
-}
-
-fn rootfs_group_color(app: &App, group: &yoctui_model::RootfsGroupRow, index: usize) -> Color {
-    let palette = ThemePalette::for_app(app);
-    if group.identity == RootfsGroupIdentity::Other {
-        return palette.muted;
+    let center = plot.height / 2;
+    for (text, y, color) in [
+        (
+            percent.as_str(),
+            center.saturating_sub(1),
+            colors[pie.selected],
+        ),
+        (action, center + 1, palette.informational),
+    ] {
+        let len = text.chars().count() as u16;
+        let left = plot.width.saturating_sub(len) / 2;
+        if (left..left + len)
+            .all(|x| geometry.center_contains(x, y) && geometry.cell(x, y).is_none())
+        {
+            buffer.set_string(
+                plot.x + left,
+                plot.y + y,
+                text,
+                Style::default().fg(color).add_modifier(Modifier::BOLD),
+            );
+        }
     }
-    rootfs_pie_color(&palette, index)
 }
 
-fn rootfs_pie_color(palette: &ThemePalette, index: usize) -> Color {
-    let colors = [
-        palette.progress,
-        palette.informational,
-        palette.warning,
-        Color::Magenta,
-        Color::Blue,
-        palette.muted,
-        Color::LightCyan,
-        Color::Gray,
-    ];
-    colors[index % colors.len()]
-}
-
-pub(crate) fn render_rootfs_exact_group_table(
+fn render_rootfs_legend(
     frame: &mut Frame,
     app: &App,
-    groups: &[yoctui_model::RootfsGroupRow],
-    total: u64,
+    pie: &yoctui_app::RootfsPie<'_>,
     area: Rect,
+    chart: bool,
 ) {
-    let rows = groups.iter().enumerate().map(|(index, group)| {
-        let selected = app.rootfs_group_selection.as_ref() == Some(&group.identity);
-        Row::new([
-            Cell::from(Line::from(vec![
-                Span::styled(
-                    "● ",
-                    Style::default().fg(rootfs_group_color(app, group, index)),
-                ),
-                Span::raw(rootfs_group_label(&group.identity)),
-            ])),
-            Cell::from(group.package_count.to_string()),
-            Cell::from(group.installed_size_bytes.to_string()),
-            Cell::from(format!(
-                "{}.{:02}%",
-                group.percent_basis_points / 100,
-                group.percent_basis_points % 100
-            )),
-        ])
-        .style(selected_style(app, selected))
+    let drilled = pie.group.is_some();
+    let title = if let Some(group) = pie.group {
+        if chart {
+            let scope = if pie.page.start > 0 {
+                "remaining"
+            } else {
+                "category"
+            };
+            format!(
+                "Packages {}–{}/{} · {} {}",
+                pie.page.start + 1,
+                pie.page.end,
+                pie.count,
+                format_bytes(pie.total),
+                scope
+            )
+        } else {
+            format!(
+                "{} · {} B",
+                rootfs_group_label(&group.identity),
+                group.installed_size_bytes
+            )
+        }
+    } else {
+        format!("Exact composition table · {}", format_bytes(pie.total))
+    };
+    let mut header = vec![if drilled { "Package" } else { "Category" }];
+    let mut widths = vec![Constraint::Min(9)];
+    if !drilled {
+        header.push("Pkgs");
+        widths.push(Constraint::Length(4));
+    }
+    header.extend(["Exact bytes", "%"]);
+    widths.extend([Constraint::Length(11), Constraint::Length(7)]);
+    let block = pane_frame(app, false).title(title);
+    let inner = block.inner(area);
+    // Leave one space between each column and three cells for the marker.
+    let name_width = inner
+        .width
+        .saturating_sub(20 + if drilled { 0 } else { 5 } + if chart { 3 } else { 0 });
+    let rows = pie.slices.iter().enumerate().map(|(i, slice)| {
+        let selected = i == pie.selected;
+        let mut name = Vec::new();
+        if chart {
+            let color = rootfs_slice_color(app, i, selected);
+            let pointer = if selected { "▸" } else { " " };
+            name.push(Span::styled(
+                format!("{pointer}{} ", rootfs_badge(i)),
+                Style::default().fg(color).add_modifier(Modifier::BOLD),
+            ));
+        }
+        name.push(Span::raw(crate::primitives::clipped_label(
+            slice.name,
+            usize::from(name_width),
+        )));
+        if drilled && chart && i == pie.page.len() {
+            let count = format!(" ({})", slice.packages);
+            if slice.name.len() + count.len() <= usize::from(name_width) {
+                name.push(Span::raw(count));
+            }
+        }
+        let mut cells = vec![Cell::from(Line::from(name))];
+        if !drilled {
+            cells.push(Cell::from(slice.packages.to_string()));
+        }
+        cells.extend([
+            Cell::from(slice.bytes.to_string()),
+            Cell::from(rootfs_percent(slice.bytes, pie.total)),
+        ]);
+        Row::new(cells).style(selected_style(app, selected))
     });
     frame.render_widget(
-        Table::new(
-            rows,
-            [
-                Constraint::Min(10),
-                Constraint::Length(5),
-                Constraint::Length(11),
-                Constraint::Length(7),
-            ],
-        )
-        .header(
-            Row::new(["Category", "Pkgs", "Exact bytes", "%"])
-                .style(Style::default().add_modifier(Modifier::BOLD)),
-        )
-        .block(pane_frame(app, false).title(format!("Exact composition table · {total} B"))),
+        Table::new(rows, widths)
+            .header(Row::new(header).style(Style::default().add_modifier(Modifier::BOLD)))
+            .block(block),
         area,
     );
+    if chart && usize::from(inner.height) >= pie.slices.len() + 5 {
+        let slice = &pie.slices[pie.selected];
+        let (scope, total, hint) = if let Some(group) = pie.group {
+            (
+                "category",
+                group.installed_size_bytes,
+                "PgUp/PgDn page · ←/Esc categories",
+            )
+        } else {
+            (
+                "installed bytes",
+                pie.total,
+                "Enter/→ or click again for packages",
+            )
+        };
+        let color = rootfs_slice_color(app, pie.selected, true);
+        let lines = vec![
+            Line::styled(
+                format!("{}  {}", rootfs_badge(pie.selected), slice.name),
+                Style::default().fg(color).add_modifier(Modifier::BOLD),
+            ),
+            Line::from(format!(
+                "{} · {} of {scope}",
+                format_bytes(slice.bytes),
+                rootfs_percent(slice.bytes, total)
+            )),
+            Line::from(hint),
+        ];
+        frame.render_widget(
+            Paragraph::new(lines),
+            Rect::new(inner.x, inner.bottom() - 3, inner.width, 3),
+        );
+    }
 }
 
 pub(crate) fn render_rootfs_accessible_selection(
@@ -403,9 +413,11 @@ pub(crate) fn render_rootfs_accessible_selection(
         "Other membership remains inspectable · exact bytes stay authoritative",
     ));
     frame.render_widget(
-        Paragraph::new(lines).block(
-            pane_frame(app, false).title("Accessible package selection · Enter zooms · ← back"),
-        ),
+        Paragraph::new(lines).block(pane_frame(app, false).title(if app.rootfs_package_drilled {
+            "Accessible package selection · PgUp/PgDn page · ←/Esc categories"
+        } else {
+            "Accessible package selection · ↑/↓ category · Enter/→ packages"
+        })),
         area,
     );
 }

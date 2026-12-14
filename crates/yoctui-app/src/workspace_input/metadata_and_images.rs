@@ -139,7 +139,15 @@ pub fn images_workspace_action(searching: bool, key: Input) -> Option<Action> {
 
 pub fn images_view_action(app: &App, key: Input) -> Option<Action> {
     if app.images_view == yoctui_model::ImagesView::RootfsPackages && app.rootfs_package_drilled {
-        if let Some(delta) = collection_scroll_delta(key) {
+        let page = (yoctui_model::ROOTFS_PIE_SLICES - 1) as isize;
+        let delta = match key {
+            Input::PageDown => Some(page),
+            Input::PageUp => Some(-page),
+            Input::Char('h') => Some(-1),
+            Input::Char('l') => Some(1),
+            _ => collection_scroll_delta(key),
+        };
+        if let Some(delta) = delta {
             return Some(Action::SelectRootfsPackage { delta });
         }
         if matches!(key, Input::Left | Input::Esc) {

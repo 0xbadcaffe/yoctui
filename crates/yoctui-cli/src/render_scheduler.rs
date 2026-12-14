@@ -33,12 +33,28 @@ pub(crate) fn has_visible_live_terminal(app: &App) -> bool {
         })
 }
 
+fn rootfs_transition_visible(app: &App) -> bool {
+    app.rootfs_pie_frames > 0
+        && app.screen == Screen::Images
+        && app.images_view == yoctui_model::ImagesView::RootfsPackages
+        && !app.reduced_motion
+        && app.color_enabled
+        && app.theme != yoctui_model::Theme::Monochrome
+        && app.preferences.symbols == yoctui_model::SymbolPreference::Unicode
+        && app.preferences.charts == yoctui_model::ChartPreference::Automatic
+        && app.active_dialog().is_none()
+        && !app.menu.is_open()
+        && !app.command_palette_open
+        && !app.operation_display.list_open
+        && !app.onboarding.open
+}
+
 /// Interactive terminal echoes must not use the build-dashboard refresh budget.
 pub(crate) fn foreground_frame_interval(app: &App) -> std::time::Duration {
     if has_visible_live_terminal(app) {
         TERMINAL_FRAME_INTERVAL
     } else {
-        ordinary_frame_interval(app)
+        animation_interval(app)
     }
 }
 
@@ -48,6 +64,8 @@ pub(crate) fn terminal_event_wait(
 ) -> std::time::Duration {
     if has_visible_live_terminal(app) {
         configured.min(TERMINAL_INPUT_WAIT)
+    } else if rootfs_transition_visible(app) {
+        configured.min(animation_interval(app))
     } else {
         configured
     }
@@ -91,12 +109,7 @@ pub(crate) fn has_visible_indeterminate_activity(app: &App) -> bool {
         return true;
     }
 
-    if app.rootfs_pie_frames > 0
-        && app.screen == Screen::Images
-        && app.images_view == yoctui_model::ImagesView::RootfsPackages
-        && app.color_enabled
-        && app.preferences.charts == yoctui_model::ChartPreference::Automatic
-    {
+    if rootfs_transition_visible(app) {
         return true;
     }
 
@@ -155,7 +168,14 @@ pub(crate) fn ordinary_frame_interval(app: &App) -> std::time::Duration {
 }
 
 pub(crate) fn animation_interval(app: &App) -> std::time::Duration {
-    ordinary_frame_interval(app)
+    let ordinary = ordinary_frame_interval(app);
+    if ordinary == SATURATED_FRAME_INTERVAL || !rootfs_transition_visible(app) {
+        return ordinary;
+    }
+    std::time::Duration::from_millis(match app.animation_speed {
+        yoctui_model::AnimationSpeed::Fast => 45,
+        yoctui_model::AnimationSpeed::Slow => 85,
+    })
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

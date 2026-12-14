@@ -62,7 +62,10 @@ pub use build_performance_input::build_performance_action;
 mod rootfs_chart;
 mod rootfs_mapping;
 pub use file_diff_input::{file_diff_action, help_workspace_action};
-pub use rootfs_chart::{rootfs_chart_inset, rootfs_chart_layout, rootfs_package_pie_page};
+pub use rootfs_chart::{
+    RootfsPie, RootfsPieGeometry, rootfs_chart_inset, rootfs_chart_layout,
+    rootfs_compact_group_height, rootfs_package_pie_page,
+};
 pub use rootfs_mapping::backend_event_from_rootfs_data;
 
 mod capability_actions;

@@ -3,8 +3,12 @@ use crate::mouse::MouseRect;
 use crate::{MouseInput, MouseKind};
 use std::ops::Range;
 use yoctui_model::{
-    Action, App, ChartPreference, ImagesView, ROOTFS_PIE_SLICES, Screen, SymbolPreference, Theme,
+    Action, App, ChartPreference, ImagesView, ROOTFS_PIE_SLICES, RootfsGroupIdentity,
+    RootfsGroupRow, RootfsPackageInventory, Screen, SymbolPreference, Theme,
 };
+
+mod geometry;
+pub use geometry::RootfsPieGeometry;
 
 #[derive(Clone, Copy)]
 pub struct RootfsChartLayout {
@@ -40,7 +44,7 @@ pub fn rootfs_chart_layout(app: &App, width: u16, height: u16) -> Option<RootfsC
         .clamp(12, 24)
         .min(height - selection_height - filesystem_height);
     Some(RootfsChartLayout {
-        chart_width: ((u32::from(width) * 55 + 50) / 100) as u16,
+        chart_width: (width / 2).min(width.saturating_sub(46).max(30)),
         chart_height,
         table_height: chart_height,
         selection_height,
@@ -61,6 +65,124 @@ pub fn rootfs_package_pie_page(selected: usize, count: usize) -> Range<usize> {
     let per_page = ROOTFS_PIE_SLICES - 1;
     let start = selected.min(count - 1) / per_page * per_page;
     start..(start + per_page).min(count)
+}
+
+/// One page of the installed-byte breakdown. Both the legend and hit testing
+/// use the same ordering, including the drillable tail of a large category.
+pub struct RootfsPie<'a> {
+    pub slices: Vec<RootfsSlice<'a>>,
+    pub selected: usize,
+    pub page: Range<usize>,
+    pub count: usize,
+    pub total: u64,
+    pub group: Option<&'a RootfsGroupRow>,
+}
+
+pub struct RootfsSlice<'a> {
+    pub name: &'a str,
+    pub bytes: u64,
+    pub packages: u64,
+}
+
+impl<'a> RootfsPie<'a> {
+    pub fn new(
+        app: &App,
+        inventory: &'a RootfsPackageInventory,
+        groups: &'a [RootfsGroupRow],
+        compact_height: Option<u16>,
+    ) -> Self {
+        let selected = groups
+            .iter()
+            .position(|group| Some(&group.identity) == app.rootfs_group_selection.as_ref())
+            .unwrap_or(0);
+        let Some(group) = groups.get(selected).filter(|_| app.rootfs_package_drilled) else {
+            return Self {
+                slices: groups
+                    .iter()
+                    .map(|group| RootfsSlice {
+                        name: match &group.identity {
+                            RootfsGroupIdentity::Category(name) => name,
+                            RootfsGroupIdentity::Other => "Other",
+                        },
+                        bytes: group.installed_size_bytes,
+                        packages: group.package_count,
+                    })
+                    .collect(),
+                selected,
+                page: 0..groups.len(),
+                count: groups.len(),
+                total: groups
+                    .iter()
+                    .fold(0u64, |n, g| n.saturating_add(g.installed_size_bytes)),
+                group: None,
+            };
+        };
+        let packages = inventory.packages_in_group(group);
+        let current = packages
+            .iter()
+            .position(|p| Some(&p.identity) == app.rootfs_package_selection.as_ref())
+            .unwrap_or(0);
+        let count = packages.len();
+        let page = match compact_height {
+            Some(height) => yoctui_model::centered_viewport_range(
+                Some(current),
+                count,
+                usize::from(height.saturating_sub(3)),
+            ),
+            None => rootfs_package_pie_page(current, count),
+        };
+        let mut slices: Vec<_> = packages[page.clone()]
+            .iter()
+            .map(|p| RootfsSlice {
+                name: &p.identity.name,
+                bytes: p.installed_size_bytes,
+                packages: 1,
+            })
+            .collect();
+        if compact_height.is_none() && page.end < count {
+            let tail = &packages[page.end..];
+            slices.push(RootfsSlice {
+                name: "Other packages",
+                bytes: tail
+                    .iter()
+                    .fold(0u64, |n, p| n.saturating_add(p.installed_size_bytes)),
+                packages: tail.len() as u64,
+            });
+        }
+        // A deeper pie expands only the previous Other slice. A scrolling
+        // text table always reports percentages against the entire category.
+        let total = if compact_height.is_some() {
+            group.installed_size_bytes
+        } else {
+            slices.iter().fold(0u64, |n, s| n.saturating_add(s.bytes))
+        };
+        Self {
+            slices,
+            selected: current.saturating_sub(page.start),
+            page,
+            count,
+            total,
+            group: Some(group),
+        }
+    }
+
+    fn select(&self, index: usize) -> Option<Action> {
+        self.slices.get(index)?;
+        let delta = index as isize - self.selected as isize;
+        Some(if self.group.is_some() {
+            Action::SelectRootfsPackage { delta }
+        } else if delta == 0 {
+            Action::ZoomRootfsGroup
+        } else {
+            Action::SelectRootfsGroup { delta }
+        })
+    }
+}
+
+pub fn rootfs_compact_group_height(height: u16, count: usize) -> u16 {
+    (height.saturating_sub(4) / 2)
+        .min(count.saturating_add(1) as u16)
+        .max(2)
 }
 
 pub(crate) fn rootfs_chart_click(
@@ -84,43 +206,35 @@ pub(crate) fn rootfs_chart_click(
         width: area.width.saturating_sub(2),
         height: area.height.saturating_sub(3),
     };
-    let layout = rootfs_chart_layout(app, body.width, body.height)?;
-    let composition = app.rootfs_composition.composition()?;
-    let inventory = composition.package_inventory()?;
-    let groups = inventory.grouped(ROOTFS_PIE_SLICES);
-    if groups.iter().all(|group| group.installed_size_bytes == 0) {
+    if !body.contains(mouse) {
         return None;
     }
-    let selected_group = groups
-        .iter()
-        .position(|group| Some(&group.identity) == app.rootfs_group_selection.as_ref());
-    let mut weights = Vec::with_capacity(ROOTFS_PIE_SLICES);
-    let mut current = selected_group.unwrap_or(0);
-    let mut page = 0..groups.len();
-    let mut count = groups.len();
-    if app.rootfs_package_drilled {
-        let group = groups.get(selected_group?)?;
-        let packages = inventory.packages_in_group(group);
-        current = packages
-            .iter()
-            .position(|package| Some(&package.identity) == app.rootfs_package_selection.as_ref())
-            .unwrap_or(0);
-        count = packages.len();
-        page = rootfs_package_pie_page(current, count);
-        weights.extend(
-            packages[page.clone()]
-                .iter()
-                .map(|package| package.installed_size_bytes),
-        );
-        if count > page.len() {
-            let shown = weights
-                .iter()
-                .fold(0u64, |sum, weight| sum.saturating_add(*weight));
-            weights.push(group.installed_size_bytes.saturating_sub(shown));
+    let inventory = app.rootfs_composition.composition()?.package_inventory()?;
+    let groups = inventory.grouped(ROOTFS_PIE_SLICES);
+    let layout = rootfs_chart_layout(app, body.width, body.height)
+        .filter(|_| groups.iter().any(|group| group.installed_size_bytes > 0));
+    let data = RootfsPie::new(
+        app,
+        inventory,
+        &groups,
+        layout.is_none().then_some(body.height),
+    );
+    let Some(layout) = layout else {
+        if data.group.is_some() {
+            return data.select(usize::from(mouse.row.checked_sub(body.y + 2)?));
         }
-    } else {
-        weights.extend(groups.iter().map(|group| group.installed_size_bytes));
-    }
+        let height = rootfs_compact_group_height(body.height, groups.len());
+        let visible = yoctui_model::centered_viewport_range(
+            Some(data.selected),
+            groups.len(),
+            usize::from(height - 1),
+        );
+        return data.select(
+            visible
+                .into_iter()
+                .nth(usize::from(mouse.row.checked_sub(body.y + 3)?))?,
+        );
+    };
     let inset = rootfs_chart_inset(app, layout.chart_height);
     let pie = MouseRect {
         x: body.x + 1 + inset * 2,
@@ -142,72 +256,29 @@ pub(crate) fn rootfs_chart_click(
             ..body
         }
     };
-    let index = if table.contains(mouse) {
+    if table.contains(mouse) {
         if mouse.row == table.bottom() - 1
             || mouse.column == table.x
             || mouse.column == table.right() - 1
         {
             return None;
         }
-        usize::from(mouse.row.checked_sub(table.y + 2)?)
-    } else {
-        pie_slice_at(pie, mouse, &weights)?
-    };
-    if index >= weights.len() {
+        return data.select(usize::from(mouse.row.checked_sub(table.y + 2)?));
+    }
+    if data.total == 0 || !pie.contains(mouse) {
         return None;
     }
-    if app.rootfs_package_drilled {
-        let next = if index < page.len() {
-            page.start + index
+    let geometry = RootfsPieGeometry::new(&data, pie.width, pie.height);
+    let (x, y) = (mouse.column - pie.x, mouse.row - pie.y);
+    if let Some((index, _)) = geometry.cell(x, y) {
+        return data.select(index);
+    }
+    if geometry.center_contains(x, y) {
+        return Some(if data.group.is_some() {
+            Action::CloseRootfsGroup
         } else {
-            page.end % count
-        };
-        Some(Action::SelectRootfsPackage {
-            delta: next as isize - current as isize,
-        })
-    } else if selected_group == Some(index) {
-        Some(Action::ZoomRootfsGroup)
-    } else {
-        Some(Action::SelectRootfsGroup {
-            delta: index as isize - current as isize,
-        })
+            Action::ZoomRootfsGroup
+        });
     }
-}
-
-fn pie_slice_at(pie: MouseRect, mouse: MouseInput, weights: &[u64]) -> Option<usize> {
-    if !pie.contains(mouse) {
-        return None;
-    }
-    let center_x = i32::from(pie.width / 2) * 2;
-    let center_y = i32::from(pie.height / 2) * 4;
-    let radius = (center_x.min(center_y) - 2).max(0);
-    let total = weights.iter().map(|value| *value as f64).sum::<f64>();
-    if total == 0.0 {
-        return None;
-    }
-    let mut dots = [0; ROOTFS_PIE_SLICES];
-    for column in 0..2 {
-        for row in 0..4 {
-            let x = i32::from(mouse.column - pie.x) * 2 + column - center_x;
-            let y = i32::from(mouse.row - pie.y) * 4 + row - center_y;
-            if f64::from(x).hypot(f64::from(y)) > f64::from(radius) {
-                continue;
-            }
-            let offset = (f64::from(y).atan2(f64::from(x)) + std::f64::consts::FRAC_PI_2)
-                .rem_euclid(std::f64::consts::TAU)
-                / std::f64::consts::TAU
-                * total;
-            let mut end = 0.0;
-            if let Some(index) = weights.iter().position(|value| {
-                end += *value as f64;
-                offset < end
-            }) {
-                dots[index] += 1;
-            }
-        }
-    }
-    dots.into_iter()
-        .enumerate()
-        .max_by_key(|(_, count)| *count)
-        .and_then(|(index, count)| (count > 0).then_some(index))
+    None
 }

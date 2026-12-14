@@ -4,9 +4,9 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/0xbadcaffe/yoctui/actions/workflows/ci.yml"><img src="https://github.com/0xbadcaffe/yoctui/actions/workflows/ci.yml/badge.svg?branch=master&amp;event=push&amp;refresh=0.1.389" alt="CI workflow status for master pushes"></a>
+  <a href="https://github.com/0xbadcaffe/yoctui/actions/workflows/ci.yml"><img src="https://github.com/0xbadcaffe/yoctui/actions/workflows/ci.yml/badge.svg?branch=master&amp;event=push&amp;refresh=0.1.390" alt="CI workflow status for master pushes"></a>
   <a href="https://github.com/0xbadcaffe/yoctui/blob/master/docs/testing.md#completion-gate"><img src="https://img.shields.io/badge/coverage-gates-orange?style=flat-square" alt="Coverage verification gates"></a>
-  <a href="https://crates.io/crates/yoctui"><img src="https://img.shields.io/crates/v/yoctui?style=flat-square&amp;cacheSeconds=300&amp;release=0.1.389" alt="Latest published crates.io version"></a>
+  <a href="https://crates.io/crates/yoctui"><img src="https://img.shields.io/crates/v/yoctui?style=flat-square&amp;cacheSeconds=300&amp;release=0.1.390" alt="Latest published crates.io version"></a>
   <a href="#install"><img src="https://img.shields.io/badge/rust-stable-orange?style=flat-square&amp;logo=rust" alt="Rust stable toolchain"></a>
   <br>
   <a href="#license"><img src="https://img.shields.io/badge/license-MIT-blue?style=flat-square" alt="MIT license"></a>
@@ -52,7 +52,7 @@ report in a running Yoctui session.
 <table>
   <tr>
     <td width="50%"><a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/01-active-build-tasks.png"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/01-active-build-tasks.png" alt="Active BitBake tasks, progress bars and correlated logs"></a><br><strong>Tasks</strong> · Follow progress and inspect task logs.</td>
-    <td width="50%"><a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/06-rootfs-composition.png"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/06-rootfs-composition.png" alt="Root filesystem composition with a package-size pie chart and table"></a><br><strong>Rootfs composition</strong> · See which packages occupy space in the image.</td>
+    <td width="50%"><a href="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/06-rootfs-composition.png"><img src="https://raw.githubusercontent.com/0xbadcaffe/yoctui/master/docs/media/screenshots/06-rootfs-composition.png" alt="Root filesystem composition with a package-size pie chart and table"></a><br><strong>Rootfs composition</strong> · Select a category to explore package sizes in its own pie chart.</td>
   </tr>
 </table>
 
@@ -66,8 +66,8 @@ report in a running Yoctui session.
 - **Develop:** browse layers and recipes, use devtool and devshell, edit text
   with syntax highlighting, compare files in a built-in two-pane diff tool,
   and open GitUI in persistent terminal sessions.
-- **Inspect images:** artifacts, rootfs package composition with a pie chart
-  and list, navigable files with permissions and ownership, systemd services,
+- **Inspect images:** artifacts, an interactive rootfs pie chart and package
+  list, navigable files with permissions and ownership, systemd services,
   D-Bus, and udev rules.
 - **Bring up hardware:** organize project documents and requirements, and
   record progress through bootloader, kernel, device tree, drivers, and rootfs.
