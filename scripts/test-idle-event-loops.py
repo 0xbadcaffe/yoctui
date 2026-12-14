@@ -37,17 +37,25 @@ def main() -> int:
     if args.sample_seconds < 2.0:
         raise SystemExit("sample window must be at least two seconds")
 
-    root = Path(tempfile.mkdtemp(prefix="yoctui-idle-event-loop-"))
+    # The daemon fsyncs its checkpoint on exit. Keep this event-loop benchmark
+    # independent of writeback from the preceding build on shared CI disks.
+    shm = Path("/dev/shm")
+    scratch = shm if shm.is_dir() and os.access(shm, os.W_OK | os.X_OK) else None
+    root = Path(tempfile.mkdtemp(prefix="yoctui-idle-event-loop-", dir=scratch))
     runtime = root / "runtime"
     state = root / "state"
     runtime.mkdir(mode=0o700)
     state.mkdir(mode=0o700)
     environment = os.environ.copy()
-    environment.pop("BUILDDIR", None)
+    for key in ("BUILDDIR", "YOCTUI_BUILD_DIR", "YOCTUI_SOURCE_DIR"):
+        environment.pop(key, None)
     environment["XDG_RUNTIME_DIR"] = str(runtime)
     environment["XDG_STATE_HOME"] = str(state)
+    environment["XDG_CONFIG_HOME"] = str(root / "config")
+    environment["XDG_DATA_HOME"] = str(root / "data")
     process = subprocess.Popen(
         [str(binary), "daemon", "foreground"],
+        cwd=root,
         env=environment,
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
@@ -55,18 +63,29 @@ def main() -> int:
         text=True,
     )
     try:
+        # The socket is bound before startup and the initial checkpoint.
+        # The daemon publishes its runtime record atomically once ready.
         socket = runtime / "yoctui" / "daemon.sock"
+        record = socket.with_name("daemon.json")
         deadline = time.monotonic() + 5.0
-        while not socket.exists() and process.poll() is None and time.monotonic() < deadline:
+        while (
+            not record.exists()
+            and process.poll() is None
+            and time.monotonic() < deadline
+        ):
             time.sleep(0.01)
         if process.poll() is not None:
             stderr = process.stderr.read() if process.stderr else ""
             raise SystemExit(f"daemon exited during startup: {stderr.strip()}")
-        if not socket.exists():
-            raise SystemExit("daemon socket was not ready within five seconds")
+        if not record.exists() or not socket.is_socket():
+            raise SystemExit("daemon was not ready within five seconds")
 
         before_cpu, before_switches, before_ns = process_sample(process.pid)
         time.sleep(args.sample_seconds)
+        if process.poll() is not None:
+            raise SystemExit(
+                f"daemon exited during sampling: {process.communicate()[1].strip()}"
+            )
         after_cpu, after_switches, after_ns = process_sample(process.pid)
         elapsed = (after_ns - before_ns) / 1_000_000_000
         clock_ticks = os.sysconf("SC_CLK_TCK")
@@ -77,8 +96,19 @@ def main() -> int:
         process.send_signal(signal.SIGTERM)
         # Keep subprocess cleanup scheduling margin distinct from the strict
         # measured 500 ms acceptance bound checked below.
-        process.wait(timeout=1.0)
+        try:
+            _, stderr = process.communicate(timeout=1.0)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            _, stderr = process.communicate(timeout=1.0)
+            raise SystemExit(
+                f"daemon did not stop within 1 s after SIGTERM: {stderr.strip()}"
+            ) from None
         shutdown_ms = (time.monotonic() - shutdown_started) * 1000.0
+        if process.returncode != 0 or socket.exists() or record.exists():
+            raise SystemExit(
+                f"unclean daemon shutdown (exit {process.returncode}): {stderr.strip()}"
+            )
         result = {
             "schema": "yoctui.performance.idle-event-loop.v1",
             "sample_seconds": round(elapsed, 3),
@@ -95,7 +125,9 @@ def main() -> int:
         }
         print(json.dumps(result, sort_keys=True))
         if cpu_percent > 0.5:
-            raise SystemExit(f"idle daemon used {cpu_percent:.3f}% CPU; expected <=0.5%")
+            raise SystemExit(
+                f"idle daemon used {cpu_percent:.3f}% CPU; expected <=0.5%"
+            )
         if voluntary_per_second > 35.0:
             raise SystemExit(
                 "idle daemon woke too often: "
