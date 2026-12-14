@@ -20,7 +20,6 @@ enum HardwareWork {
 pub(crate) struct HardwareIo {
     worker: Option<JoinHandle<Action>>,
     queued: std::collections::VecDeque<HardwareWork>,
-    recognition: Option<ocr::Recognition>,
 }
 
 impl HardwareIo {
@@ -49,7 +48,10 @@ impl HardwareIo {
         };
         // Rapid paging supersedes earlier page loads, never an unrelated
         // operation. The model serializes project writes until completion.
-        if !matches!(work, HardwareWork::Project(_)) {
+        if matches!(
+            work,
+            HardwareWork::Load { .. } | HardwareWork::Browse { .. }
+        ) {
             self.queued
                 .retain(|item| std::mem::discriminant(item) != std::mem::discriminant(&work));
         }
@@ -65,8 +67,10 @@ impl HardwareIo {
             tokio::spawn(async move {
                 match work {
                     HardwareWork::OpenDesktop { document, root } => {
+                        let path = document.path.clone();
                         let result = super::desktop::open(document, root).await;
                         Action::Hardware(HardwareAction::DesktopOpened {
+                            path,
                             result: result.map_err(|error| format!("{error:#}")),
                         })
                     }
@@ -112,13 +116,12 @@ impl HardwareIo {
     }
 
     pub(crate) async fn poll(&mut self, app: &mut App) -> bool {
-        let ocr_changed = ocr::Recognition::poll(&mut self.recognition, app).await;
         if !self
             .worker
             .as_ref()
             .is_some_and(|worker| worker.is_finished())
         {
-            return ocr_changed;
+            return false;
         }
         let action = self
             .worker
@@ -136,10 +139,10 @@ impl HardwareIo {
                     message: format!("Hardware worker failed: {error}"),
                 })
             });
-        if let Some(Effect::Hardware(HardwareEffect::RecognizePdf { root, request })) =
+        if let Some(effect @ Effect::Hardware(HardwareEffect::OpenDesktop { .. })) =
             yoctui_model::update(app, action)
         {
-            self.recognition = Some(ocr::Recognition::start(root, request));
+            self.submit(effect);
         }
         self.start();
         true
@@ -163,12 +166,7 @@ async fn load_preview(root: Option<PathBuf>, request: HardwareLoadRequest) -> Ac
         Ok(()) => load_document(request).await,
     };
     Action::Hardware(match preview {
-        Ok((page_count, preview, searchable_text)) => HardwareAction::PreviewLoaded {
-            generation,
-            page_count,
-            preview,
-            searchable_text,
-        },
+        Ok(action) => action,
         Err(error) => HardwareAction::PreviewFailed {
             generation,
             message: format!("{error:#}"),

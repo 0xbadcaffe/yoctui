@@ -68,9 +68,9 @@ fn hardware_app() -> App {
     let mut app = App::new(100, 100_000);
     app.screen = Screen::Hardware;
     app.hardware.documents.push(HardwareDocument {
-        path: PathBuf::from("/tmp/board.pdf"),
+        path: PathBuf::from("/tmp/board.kicad_sch"),
         category: HardwareCategory::Board,
-        kind: HardwareDocumentKind::Pdf,
+        kind: HardwareDocumentKind::Kicad,
     });
     app
 }
@@ -149,7 +149,7 @@ fn hardware_remove_confirmation_traps_unrelated_input() {
 }
 
 #[test]
-fn hardware_pdf_mouse_wheel_selects_pages_instead_of_panning() {
+fn hardware_schematic_mouse_wheel_selects_pages_instead_of_panning() {
     let mut app = hardware_app();
     app.focus = FocusTarget::Workspace;
     let _ = update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
@@ -197,7 +197,7 @@ fn hardware_pdf_mouse_wheel_selects_pages_instead_of_panning() {
 }
 
 #[test]
-fn hardware_zoomed_pdf_wheel_pans_without_changing_page_and_fit_reset_is_explicit() {
+fn hardware_zoomed_schematic_wheel_pans_without_changing_page_and_fit_reset_is_explicit() {
     let mut app = hardware_app();
     app.focus = FocusTarget::Workspace;
     let _ = update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
@@ -205,10 +205,7 @@ fn hardware_zoomed_pdf_wheel_pans_without_changing_page_and_fit_reset_is_explici
         hardware_workspace_action(&app, Input::Char('w')),
         Some(Action::Hardware(HardwareAction::FitWidth))
     );
-    assert_eq!(
-        hardware_workspace_action(&app, Input::Char('o')),
-        Some(Action::Hardware(HardwareAction::OpenDesktop))
-    );
+    assert_eq!(hardware_workspace_action(&app, Input::Char('o')), None);
     let _ = update(&mut app, Action::Hardware(HardwareAction::FitWidth));
     let wheel = mouse_action_for_app(
         MouseInput {
@@ -249,7 +246,7 @@ fn hardware_zoomed_pdf_wheel_pans_without_changing_page_and_fit_reset_is_explici
 }
 
 #[test]
-fn hardware_pdf_toolbar_buttons_are_mouse_clickable() {
+fn hardware_schematic_toolbar_buttons_are_mouse_clickable() {
     let mut app = hardware_app();
     app.focus = FocusTarget::Workspace;
     let _ = update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
@@ -258,7 +255,6 @@ fn hardware_pdf_toolbar_buttons_are_mouse_clickable() {
         ("[+]", HardwareAction::Zoom { delta: 25 }),
         ("[0 Fit page]", HardwareAction::ResetZoom),
         ("[w Fit width]", HardwareAction::FitWidth),
-        ("[o Desktop PDF]", HardwareAction::OpenDesktop),
         ("[PgUp Prev]", HardwareAction::ChangePage { delta: -1 }),
         ("[PgDn Next]", HardwareAction::ChangePage { delta: 1 }),
     ] {
@@ -278,58 +274,4 @@ fn hardware_pdf_toolbar_buttons_are_mouse_clickable() {
             "{label}"
         );
     }
-}
-
-#[test]
-fn hardware_pdf_toggle_hitbox_follows_the_visible_label() {
-    use yoctui_model::{HardwarePreview, HardwareRaster, HardwareRgb};
-    let mut app = hardware_app();
-    update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
-    let viewer = app.hardware.viewer.as_mut().unwrap();
-    viewer.loading = false;
-    viewer.preview = Some(HardwarePreview::Raster(
-        HardwareRaster {
-            width: 1,
-            height: 1,
-            pixels: vec![HardwareRgb {
-                red: 0,
-                green: 0,
-                blue: 0,
-            }],
-        }
-        .into(),
-    ));
-    let click = |app: &App, column| {
-        mouse_action_for_app(
-            MouseInput {
-                kind: MouseKind::Down,
-                column,
-                row: 46,
-            },
-            app,
-            160,
-            50,
-        )
-    };
-    let toggle = Action::Hardware(HardwareAction::TogglePresentation);
-    assert_ne!(click(&app, 22), Some(toggle.clone()));
-    app.hardware
-        .viewer
-        .as_mut()
-        .unwrap()
-        .searchable_text
-        .push("readable text".into());
-    for label in ["[v Read text]", "[v Original PDF]"] {
-        assert_eq!(
-            crate::hardware_pdf_toggle(app.hardware.viewer.as_ref().unwrap()),
-            Some(label)
-        );
-        let end = 22 + label.len() as u16;
-        assert_eq!(click(&app, 22), Some(toggle.clone()));
-        assert_eq!(click(&app, end - 1), Some(toggle.clone()));
-        assert_ne!(click(&app, end), Some(toggle.clone()));
-        update(&mut app, toggle.clone());
-    }
-    update(&mut app, Action::Hardware(HardwareAction::BeginSearch));
-    assert_ne!(click(&app, 22), Some(toggle));
 }

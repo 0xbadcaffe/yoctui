@@ -154,15 +154,15 @@ pub fn mouse_action_for_app(
             return file_diff_mouse_action(mouse, app, region.area);
         }
         if matches!(mouse.kind, MouseKind::ScrollUp | MouseKind::ScrollDown) {
-            let pages_pdf = app.screen == Screen::Hardware
+            let turn_sheet = app.screen == Screen::Hardware
                 && app.hardware.viewer.as_ref().is_some_and(|viewer| {
-                    matches!(viewer.document.kind, yoctui_model::HardwareDocumentKind::Pdf | yoctui_model::HardwareDocumentKind::Altium | yoctui_model::HardwareDocumentKind::Expedition)
+                    viewer.page_count > 1
                         && viewer.presentation == yoctui_model::HardwarePresentation::Page
                         && viewer.zoom_percent <= 100 && !viewer.fit_width
                 });
             let key = if matches!(mouse.kind, MouseKind::ScrollUp) {
-                if pages_pdf { Input::PageUp } else { Input::Up }
-            } else if pages_pdf {
+                if turn_sheet { Input::PageUp } else { Input::Up }
+            } else if turn_sheet {
                 Input::PageDown
             } else {
                 Input::Down
@@ -170,17 +170,11 @@ pub fn mouse_action_for_app(
             return workspace_collection_action(app, key);
         }
         if matches!(mouse.kind, MouseKind::Down) {
-            if app.screen == Screen::Hardware && let Some(viewer) = &app.hardware.viewer
+            if app.screen == Screen::Hardware && app.hardware.viewer.is_some()
+                && mouse.row == region.area.bottom().saturating_sub(2)
             {
                 let column = mouse.column.saturating_sub(region.area.x);
-                if mouse.row == region.area.bottom().saturating_sub(2) {
-                    return crate::hardware_input::hardware_viewer_toolbar_action(column);
-                }
-                if mouse.row == region.area.bottom().saturating_sub(1)
-                    && crate::hardware_pdf_toggle(viewer).is_some_and(|label| usize::from(column) < label.len())
-                {
-                    return Some(Action::Hardware(yoctui_model::HardwareAction::TogglePresentation));
-                }
+                return crate::hardware_input::hardware_viewer_toolbar_action(column);
             }
             if let Some(action) = workspace_tab_click(app, region.area, mouse) {
                 return Some(action);

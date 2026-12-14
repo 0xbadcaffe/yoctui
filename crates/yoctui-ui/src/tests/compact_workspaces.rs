@@ -78,7 +78,7 @@ fn hiding_inspector_expands_workspace_on_every_wide_screen() {
 }
 
 #[test]
-fn opening_pdf_reveals_native_viewport_and_zoom_matches_small_screen_layout() {
+fn opening_schematic_reveals_native_viewport_and_zoom_matches_small_screen_layout() {
     use yoctui_model::{
         HardwareAction, HardwareCategory, HardwareDocument, HardwareDocumentKind, HardwarePreview,
         HardwareRaster, HardwareRgb,
@@ -86,9 +86,9 @@ fn opening_pdf_reveals_native_viewport_and_zoom_matches_small_screen_layout() {
     let mut app = App::new(100, 100_000);
     app.screen = Screen::Hardware;
     app.hardware.documents.push(HardwareDocument {
-        path: "/tmp/board.pdf".into(),
+        path: "/tmp/board.kicad_sch".into(),
         category: HardwareCategory::Board,
-        kind: HardwareDocumentKind::Pdf,
+        kind: HardwareDocumentKind::Kicad,
     });
     app.hardware.graphics_capability = yoctui_model::HardwareGraphicsCapability::Sixel;
     let _ = update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
@@ -137,8 +137,8 @@ fn opening_pdf_reveals_native_viewport_and_zoom_matches_small_screen_layout() {
             app.zoomed_pane = zoomed.then_some(FocusTarget::Workspace);
             let output = rendered_text(&app, width, height);
             assert!(
-                output.contains("board.pdf"),
-                "PDF hidden at {width}x{height}: {output}"
+                output.contains("board.kicad_sch"),
+                "Schematic hidden at {width}x{height}: {output}"
             );
             let projection = crate::hardware_native_raster_projection(&app, width, height).unwrap();
             assert_eq!(

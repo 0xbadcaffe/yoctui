@@ -62,8 +62,9 @@ Revalidate the requested workflow/release rather than extending fixture coverage
 
 Linux plus the chosen Yocto release's host prerequisites; ordinary UI needs 80x24.
 CI pins Rust 1.97.0/Python 3.12 and raster Cairo/PyCairo/DejaVu; exact screenshot
-checks need those fonts. PDFs need graphics/document tools. Fuzz/sanitizer/resource
-checks establish only their tested boundary.
+checks need those fonts. Opening PDFs requires a graphical session, `gio` and a
+desktop PDF reader on the client. Fuzz/sanitizer/resource checks establish only
+their tested boundary.
 
 ## Adding a supported live combination
 

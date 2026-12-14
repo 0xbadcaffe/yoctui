@@ -73,8 +73,9 @@ retain exact review.
 
 Writers receive ordinary keys; Ctrl+B introduces Yoctui controls. Focus does not
 grant ownership. Closing/detaching keeps processes; multiline paste and termination
-require confirmation. Native render/mouse/resize geometry agrees. PDFs need graphics
-and explain missing tools; XTerm handoff adapts to the parent terminal.
+require confirmation. Native render/mouse/resize geometry agrees. PDFs open in
+the desktop reader. If the reader cannot start, Yoctui shows the error and
+keeps the selected document visible.
 
 ## Preferences and freshness
 

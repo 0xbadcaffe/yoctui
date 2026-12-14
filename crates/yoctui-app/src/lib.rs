@@ -4,8 +4,7 @@ mod hardware_input;
 mod keyboard_prefix;
 pub use environment_setup::*;
 pub use hardware_input::{
-    HARDWARE_VIEWER_TOOLBAR, hardware_pdf_toggle, hardware_project_owns_input,
-    hardware_workspace_action,
+    HARDWARE_VIEWER_TOOLBAR, hardware_project_owns_input, hardware_workspace_action,
 };
 mod kernel_debug;
 mod text_paste;

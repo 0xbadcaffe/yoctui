@@ -14,14 +14,12 @@ pub(super) async fn open(
     let path =
         tokio::task::spawn_blocking(move || validated_pdf(&document, root.as_deref())).await??;
     if !session_available() {
-        bail!(
-            "A graphical desktop session is required; use the embedded page/text viewer over SSH."
-        );
+        bail!("Open Yoctui in a graphical desktop session to view PDFs.");
     }
     // gio returns after handing the local file to the registered application.
     // Never execute the document or interpret its path as shell text/a URL.
     if !program_exists("gio") {
-        bail!("Install GLib gio and a desktop PDF reader (for example Evince or Okular).");
+        bail!("Install GLib gio and a desktop PDF reader such as Papers, Evince or Okular.");
     }
     launch_reader("gio", &path).await?;
     Ok(())
@@ -58,6 +56,9 @@ pub(super) fn validated_pdf(
     if document.kind != HardwareDocumentKind::Pdf {
         bail!("Only PDF documents can be opened in the desktop PDF reader.");
     }
+    if let Some(root) = root {
+        projects::validate_preview(root, &document.path)?;
+    }
     validate_source(&document.path, HardwareDocumentKind::Pdf)?;
     let mut header = Vec::new();
     projects::regular_file(&document.path)?
@@ -65,9 +66,6 @@ pub(super) fn validated_pdf(
         .read_to_end(&mut header)?;
     if !header.windows(5).any(|bytes| bytes == b"%PDF-") {
         bail!("This file has no PDF header; refusing to open it in a desktop application.");
-    }
-    if let Some(root) = root {
-        projects::validate_preview(root, &document.path)?;
     }
     fs::canonicalize(&document.path).context("Could not resolve the PDF path")
 }

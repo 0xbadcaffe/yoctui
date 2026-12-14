@@ -151,7 +151,7 @@ fn native_page(
         .saturating_mul(usize::from(cell_height))
         .min(target_height.saturating_sub(visible_height));
     // Resize only the source rectangle visible through the zoomed viewport;
-    // even 400% zoom never allocates a full enlarged PDF page.
+    // even 400% zoom never allocates a full enlarged image.
     let source_x = crop_x * raster.width / target_width;
     let source_y = crop_y * raster.height / target_height;
     let source_right = ((crop_x + visible_width) * raster.width)

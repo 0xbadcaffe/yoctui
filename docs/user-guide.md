@@ -425,26 +425,15 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 
 ## View Hardware PDFs
 
-Select a PDF and press Enter to read it inline with plain `yoctui attach`.
-Poppler's `pdftoppm` draws the pages. Yoctui uses native SIXEL where supported.
-The viewer opens the original page, including its images and layout.
-Yoctui reads embedded text with `pdftotext`. For scanned pages it can use
-Tesseract locally in the background without changing the view. On Ubuntu or Debian,
-install `poppler-utils tesseract-ocr tesseract-ocr-eng` for English documents.
-The **OCR** label identifies recognized text. Check part numbers and values
-against the original, as recognition can make mistakes.
+In **Hardware** or **Hardware → Projects**, select a PDF and press Enter.
+Yoctui opens it in your desktop's default PDF reader and keeps your place
+in the list. Use the reader to zoom, search, copy text or print. You can
+switch back to Yoctui while the document stays open.
 
-Click **Read text** or press `v` for a readable terminal font. Click
-**Original PDF** or press `v` again to return to the page. Press `/` to
-search in text view, `n` for the next match, and Ctrl+C to copy page text.
-PgUp/PgDn change pages. Esc returns to the library. Reopening the PDF
-restores the original page view.
-
-For diagrams, `+` and `-` zoom the image, `0` fits the whole page, and `w`
-fits the width. Pan with the arrows, mouse drag, or wheel in width or zoom
-mode. Ctrl+wheel zooms the image. GNOME Terminal with VTE 0.84 or newer
-draws images with 2×4 samples per cell. Other text terminals use half-block
-cells. Press `o` for full-resolution viewing or printing in a desktop reader.
+The computer running the Yoctui client needs a graphical desktop session,
+GLib's `gio` command and a registered PDF reader. Run `gio mime application/pdf`
+to check the default application. If the reader cannot start, Yoctui shows
+an error and leaves the list open.
 
 ## Application menu
 

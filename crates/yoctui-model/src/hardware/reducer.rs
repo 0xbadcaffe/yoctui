@@ -42,22 +42,27 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
     }
     let state = &mut app.hardware;
     match action {
-        HardwareAction::OpenDesktop => {
+        HardwareAction::SchematicExport { generation, path } => {
             let viewer = state.viewer.as_ref()?;
-            if viewer.document.kind != HardwareDocumentKind::Pdf {
-                app.notification =
-                    Some("Desktop PDF reader is available for PDF documents.".into());
+            if viewer.generation != generation {
                 return None;
             }
-            return Some(Effect::Hardware(HardwareEffect::OpenDesktop {
-                document: viewer.document.clone(),
-                root: state.project_view_root.clone(),
-            }));
+            let document = HardwareDocument {
+                path,
+                category: viewer.document.category,
+                kind: HardwareDocumentKind::Pdf,
+            };
+            state.viewer = None;
+            let root = state.project_view_root.take();
+            return viewer::open(app, document, root);
         }
-        HardwareAction::DesktopOpened { result } => {
+        HardwareAction::DesktopOpened { path, result } => {
             app.notification = Some(match result {
-                Ok(()) => "PDF opened in your desktop reader; Yoctui remains attached.".into(),
-                Err(message) => format!("Could not open desktop PDF reader: {message}"),
+                Ok(()) => {
+                    state.missing_paths.remove(&path);
+                    "PDF opened in your desktop reader.".into()
+                }
+                Err(message) => format!("Opening PDF failed: {message}"),
             });
         }
         HardwareAction::Project(_) => unreachable!("project actions are routed above"),
@@ -282,22 +287,9 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             }
             viewer.loading = false;
             viewer.error = None;
-            let recognize = viewer.prepare_pdf();
             viewer.rebuild_matches();
             state.missing_paths.remove(&viewer.document.path);
-            if recognize {
-                return Some(Effect::Hardware(HardwareEffect::RecognizePdf {
-                    root: state.project_view_root.clone(),
-                    request: viewer.request(),
-                }));
-            }
             viewer::edit_loaded_source(app);
-        }
-        HardwareAction::PdfOcrFinished { generation, result } => {
-            let viewer = state.viewer.as_mut()?;
-            if viewer.generation == generation && viewer.pdf.ocr == HardwareOcr::Reading {
-                viewer.finish_ocr(result);
-            }
         }
         HardwareAction::PreviewFailed {
             generation,
@@ -329,7 +321,6 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::Zoom { delta } => {
             let viewer = state.viewer.as_mut()?;
-            viewer.show_pdf_page();
             viewer.zoom_percent = viewer
                 .zoom_percent
                 .saturating_add_signed(delta)
@@ -337,7 +328,6 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::ResetZoom => {
             let viewer = state.viewer.as_mut()?;
-            viewer.show_pdf_page();
             viewer.zoom_percent = 100;
             viewer.fit_width = false;
             viewer.pan_x = 0;
@@ -345,7 +335,6 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::FitWidth => {
             let viewer = state.viewer.as_mut()?;
-            viewer.show_pdf_page();
             viewer.fit_width = true;
             viewer.zoom_percent = 100;
             viewer.pan_x = 0;
@@ -353,19 +342,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::TogglePresentation => {
             let viewer = state.viewer.as_mut()?;
-            if viewer.document.kind == HardwareDocumentKind::Pdf
-                && (viewer.loading || viewer.pdf.ocr == HardwareOcr::Reading)
-                && viewer.searchable_text.is_empty()
-            {
-                viewer.pdf.text_requested = !viewer.pdf.text_requested;
-                return None;
-            }
-            if matches!(
-                viewer.document.kind,
-                HardwareDocumentKind::Pdf
-                    | HardwareDocumentKind::Altium
-                    | HardwareDocumentKind::Expedition
-            ) {
+            if matches!(viewer.preview, Some(HardwarePreview::Raster(_))) {
                 viewer.presentation = match viewer.presentation {
                     HardwarePresentation::Page if !viewer.searchable_text.is_empty() => {
                         HardwarePresentation::Text
@@ -373,7 +350,6 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                     HardwarePresentation::Page => HardwarePresentation::Page,
                     HardwarePresentation::Text => HardwarePresentation::Page,
                 };
-                viewer.pdf.text_requested = viewer.presentation == HardwarePresentation::Text;
                 viewer.pan_x = 0;
                 viewer.pan_y = 0;
             }
@@ -383,9 +359,6 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             vertical,
         } => {
             let viewer = state.viewer.as_mut()?;
-            if viewer.pdf.ocr == HardwareOcr::Reading {
-                viewer.pdf.text_requested = viewer.presentation == HardwarePresentation::Text;
-            }
             viewer.pan_x = viewer.pan_x.saturating_add_signed(horizontal);
             viewer.pan_y = viewer.pan_y.saturating_add_signed(vertical);
             if viewer.presentation == HardwarePresentation::Text
@@ -408,7 +381,6 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         }
         HardwareAction::BeginSearch => {
             if let Some(viewer) = &mut state.viewer {
-                viewer.pdf.text_requested = true;
                 if matches!(viewer.preview, Some(HardwarePreview::Raster(_)))
                     && !viewer.searchable_text.is_empty()
                     && viewer.presentation == HardwarePresentation::Page
@@ -453,13 +425,15 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
                 };
                 if matches!(viewer.preview, Some(HardwarePreview::Raster(_))) {
                     viewer.presentation = HardwarePresentation::Text;
-                    viewer.pdf.text_requested = true;
                 }
                 viewer.pan_x = 0;
                 viewer.pan_y = viewer.matches[viewer.match_selection];
             }
         }
-        HardwareAction::CloseViewer => state.viewer = None,
+        HardwareAction::CloseViewer => {
+            state.viewer = None;
+            state.project_view_root = None;
+        }
         HardwareAction::BeginRemove => state.removal_pending = state.selected_document().cloned(),
         HardwareAction::ConfirmRemove => {
             let document = state.removal_pending.take()?;

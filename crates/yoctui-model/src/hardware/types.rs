@@ -235,7 +235,6 @@ pub struct HardwareViewerState {
     pub zoom_percent: u16,
     pub fit_width: bool,
     pub presentation: HardwarePresentation,
-    pub pdf: HardwarePdfState,
     pub pan_x: usize,
     pub pan_y: usize,
     pub loading: bool,
@@ -254,8 +253,6 @@ impl HardwareViewerState {
         self.loading = true;
         self.error = None;
         self.preview = None;
-        // Keep the user's view choice while loading a new page of this PDF.
-        self.pdf.ocr = HardwareOcr::Idle;
         self.searchable_text.clear();
         self.matches.clear();
         self.match_selection = 0;
@@ -381,9 +378,9 @@ pub enum HardwareAction {
         generation: u64,
         message: String,
     },
-    PdfOcrFinished {
+    SchematicExport {
         generation: u64,
-        result: Result<Vec<String>, HardwareOcr>,
+        path: PathBuf,
     },
     ChangePage {
         delta: isize,
@@ -395,8 +392,8 @@ pub enum HardwareAction {
     },
     ResetZoom,
     FitWidth,
-    OpenDesktop,
     DesktopOpened {
+        path: PathBuf,
         result: Result<(), String>,
     },
     TogglePresentation,
@@ -419,10 +416,6 @@ pub enum HardwareAction {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HardwareEffect {
-    RecognizePdf {
-        root: Option<PathBuf>,
-        request: HardwareLoadRequest,
-    },
     OpenDesktop {
         document: HardwareDocument,
         root: Option<PathBuf>,

@@ -1,7 +1,7 @@
 use super::*;
 
 #[test]
-fn hardware_native_pdf_zoom_and_pan_survive_pixel_cap() {
+fn hardware_native_image_zoom_and_pan_survive_pixel_cap() {
     use yoctui_model::*;
     let raster = HardwareRaster {
         width: 512,
@@ -16,9 +16,9 @@ fn hardware_native_pdf_zoom_and_pan_survive_pixel_cap() {
     };
     let mut viewer = HardwareViewerState {
         document: HardwareDocument {
-            path: "/tmp/board.pdf".into(),
+            path: "/tmp/board.png".into(),
             category: HardwareCategory::Board,
-            kind: HardwareDocumentKind::Pdf,
+            kind: HardwareDocumentKind::Raster,
         },
         generation: 1,
         page: 1,
@@ -26,7 +26,6 @@ fn hardware_native_pdf_zoom_and_pan_survive_pixel_cap() {
         zoom_percent: 100,
         fit_width: false,
         presentation: HardwarePresentation::Page,
-        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: false,
@@ -47,7 +46,7 @@ fn hardware_native_pdf_zoom_and_pan_survive_pixel_cap() {
         viewer.zoom_percent = zoom;
         let enlarged = render(&viewer);
         assert!((enlarged.width() as usize * enlarged.height() as usize) <= MAX_NATIVE_PIXELS);
-        assert_ne!(enlarged, fitted, "zoom {zoom} must change PDF content");
+        assert_ne!(enlarged, fitted, "zoom {zoom} must change image content");
         assert!(
             enlarged.get_pixel(enlarged.width() - 1, 0)[0]
                 < fitted.get_pixel(fitted.width() - 1, 0)[0]
@@ -98,13 +97,13 @@ fn hardware_large_native_page_is_tiled_without_losing_edges() {
     assert!(output.len() < MAX_SIXEL_BYTES);
 }
 
-fn pdf_viewer_fixture() -> yoctui_model::HardwareViewerState {
+fn image_viewer_fixture() -> yoctui_model::HardwareViewerState {
     use yoctui_model::*;
     let mut app = App::new(16, 1024);
     app.hardware.documents.push(HardwareDocument {
-        path: "/tmp/board.pdf".into(),
+        path: "/tmp/board.png".into(),
         category: HardwareCategory::Board,
-        kind: HardwareDocumentKind::Pdf,
+        kind: HardwareDocumentKind::Raster,
     });
     let _ = update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
     app.hardware.viewer.take().unwrap()
@@ -118,7 +117,7 @@ fn hardware_native_zoom_keeps_center_and_pan_has_no_hidden_overscroll() {
         pixels: Vec::new(),
     };
     let area = Rect::new(22, 7, 120, 30);
-    let mut viewer = pdf_viewer_fixture();
+    let mut viewer = image_viewer_fixture();
     let previous = NativeImageKey {
         generation: viewer.generation,
         page: viewer.page,
@@ -178,7 +177,7 @@ fn hardware_native_mouse_zoom_drag_respects_overlay_and_viewport_ownership() {
     let mut app = App::new(16, 1024);
     app.screen = Screen::Hardware;
     app.hardware.graphics_capability = HardwareGraphicsCapability::Sixel;
-    let mut viewer = pdf_viewer_fixture();
+    let mut viewer = image_viewer_fixture();
     viewer.loading = false;
     viewer.preview = Some(HardwarePreview::Raster(
         HardwareRaster {

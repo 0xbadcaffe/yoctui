@@ -2,9 +2,9 @@ use super::*;
 
 fn document(name: &str, category: HardwareCategory) -> HardwareDocument {
     HardwareDocument {
-        path: PathBuf::from(format!("/tmp/{name}.pdf")),
+        path: PathBuf::from(format!("/tmp/{name}.kicad_sch")),
         category,
-        kind: HardwareDocumentKind::Pdf,
+        kind: HardwareDocumentKind::Kicad,
     }
 }
 
@@ -141,7 +141,7 @@ fn hardware_search_zoom_page_and_pan_transitions_are_pure() {
 }
 
 #[test]
-fn hardware_pdf_presentation_uses_capability_and_close_preserves_selection() {
+fn hardware_schematic_presentation_uses_capability_and_close_preserves_selection() {
     let mut app = App::new(100, 100_000);
     update(
         &mut app,
@@ -178,143 +178,6 @@ fn hardware_pdf_presentation_uses_capability_and_close_preserves_selection() {
         app.hardware.viewer.as_ref().unwrap().presentation,
         HardwarePresentation::Page
     );
-}
-
-#[test]
-fn hardware_pdf_opens_as_page_and_enables_text_only_after_readable_text_loads() {
-    let mut app = App::new(100, 100_000);
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::Install(vec![document(
-            "board",
-            HardwareCategory::Board,
-        )])),
-    );
-    update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::PreviewLoaded {
-            generation: 1,
-            page_count: 71,
-            preview: HardwarePreview::Raster(
-                HardwareRaster {
-                    width: 1,
-                    height: 1,
-                    pixels: vec![HardwareRgb {
-                        red: 255,
-                        green: 255,
-                        blue: 255,
-                    }],
-                }
-                .into(),
-            ),
-            searchable_text: Vec::new(),
-        }),
-    );
-    let viewer = app.hardware.viewer.as_ref().unwrap();
-    assert_eq!(viewer.presentation, HardwarePresentation::Page);
-    assert_eq!(viewer.page_count, 71);
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::TogglePresentation),
-    );
-    assert_eq!(
-        app.hardware.viewer.as_ref().unwrap().presentation,
-        HardwarePresentation::Page
-    );
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::PreviewLoaded {
-            generation: 1,
-            page_count: 71,
-            preview: HardwarePreview::Text {
-                lines: vec!["Board guide".into()],
-                limitation: None,
-            },
-            searchable_text: vec!["Board guide".into()],
-        }),
-    );
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::TogglePresentation),
-    );
-    assert_eq!(
-        app.hardware.viewer.as_ref().unwrap().presentation,
-        HardwarePresentation::Text
-    );
-}
-
-#[test]
-fn hardware_pdf_opens_inline_without_sixel_and_can_find_text() {
-    let mut app = App::new(16, 8_192);
-    let pdf = document("board", HardwareCategory::Board);
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::Install(vec![pdf])),
-    );
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::GraphicsCapabilityDetected(
-            HardwareGraphicsCapability::Unavailable,
-        )),
-    );
-
-    let open = update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
-    assert!(matches!(
-        open,
-        Some(Effect::Hardware(HardwareEffect::Load(
-            HardwareLoadRequest { page: 1, .. }
-        )))
-    ));
-    assert_eq!(
-        app.hardware.viewer.as_ref().unwrap().presentation,
-        HardwarePresentation::Page
-    );
-    assert!(app.hardware.viewer.as_ref().unwrap().fit_width);
-
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::PreviewLoaded {
-            generation: 1,
-            page_count: 2,
-            preview: HardwarePreview::Raster(
-                HardwareRaster {
-                    width: 1,
-                    height: 1,
-                    pixels: vec![HardwareRgb {
-                        red: 255,
-                        green: 255,
-                        blue: 255,
-                    }],
-                }
-                .into(),
-            ),
-            searchable_text: vec!["Board guide".into()],
-        }),
-    );
-    update(&mut app, Action::Hardware(HardwareAction::BeginSearch));
-    assert_eq!(
-        app.hardware.viewer.as_ref().unwrap().presentation,
-        HardwarePresentation::Text
-    );
-    update(&mut app, Action::Hardware(HardwareAction::FinishSearch));
-    update(
-        &mut app,
-        Action::Hardware(HardwareAction::TogglePresentation),
-    );
-    assert_eq!(
-        app.hardware.viewer.as_ref().unwrap().presentation,
-        HardwarePresentation::Page
-    );
-    assert!(matches!(
-        update(
-            &mut app,
-            Action::Hardware(HardwareAction::ChangePage { delta: 1 })
-        ),
-        Some(Effect::Hardware(HardwareEffect::Load(
-            HardwareLoadRequest { page: 2, .. }
-        )))
-    ));
 }
 
 #[test]
@@ -377,7 +240,7 @@ fn hardware_library_selects_added_document_after_category_sort() {
 }
 
 #[test]
-fn hardware_pdf_paging_from_text_to_scan_clears_old_content_and_restores_graphics() {
+fn hardware_schematic_paging_from_text_to_sheet_clears_old_content_and_restores_graphics() {
     let mut app = App::new(16, 8192);
     app.hardware
         .documents
@@ -419,7 +282,7 @@ fn hardware_pdf_paging_from_text_to_scan_clears_old_content_and_restores_graphic
 }
 
 #[test]
-fn hardware_pdf_text_navigation_stays_in_bounds_and_resumes_on_next_match() {
+fn hardware_schematic_text_navigation_stays_in_bounds_and_resumes_on_next_match() {
     use crate::update_with_workspace_authority;
     let mut app = App::new(16, 8192);
     app.hardware

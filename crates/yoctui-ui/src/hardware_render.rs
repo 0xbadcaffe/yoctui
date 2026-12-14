@@ -1,8 +1,7 @@
 //! Persistent hardware-document library, browser, and embedded viewer.
 
 use super::*;
-use ratatui::layout::Margin;
-use yoctui_model::{HardwareDocumentKind, HardwareOcr, HardwarePresentation, HardwarePreview};
+use yoctui_model::HardwareDocumentKind;
 
 pub(super) fn hardware_workspace(frame: &mut Frame, app: &App, area: Rect) {
     if let Some(viewer) = app.hardware.viewer.as_ref() {
@@ -107,16 +106,19 @@ fn render_library(frame: &mut Frame, app: &App, area: Rect) {
         ),
         rows[1],
     );
-    let detail = app.hardware.selected_document().map_or_else(
+    let selected = app.hardware.selected_document();
+    let controls = if selected.is_some_and(|doc| doc.kind == HardwareDocumentKind::Pdf) {
+        "Enter open PDF in desktop reader  ←/→ category  ↑/↓ select  a add  d remove  p Projects"
+    } else {
+        "←/→ category  ↑/↓ select  Enter view  e edit text  a add  d remove  r reload  p Projects  F12 menu"
+    };
+    let detail = selected.map_or_else(
         || "Supported: PDF, KiCad .kicad_sch/.sch, SVG, PNG, JPEG, GIF, BMP, TIFF, WebP".into(),
         |document| document.path.display().to_string(),
     );
     frame.render_widget(
-        Paragraph::new(vec![
-            Line::from(detail),
-            Line::from("←/→ category  ↑/↓ select  Enter view  e edit text  a add  d remove  r reload  p Projects  F12 menu"),
-        ])
-        .style(Style::default().fg(palette.secondary_foreground)),
+        Paragraph::new(vec![Line::from(detail), Line::from(controls)])
+            .style(Style::default().fg(palette.secondary_foreground)),
         rows[2],
     );
 }
@@ -224,7 +226,7 @@ fn render_viewer(
     ])
     .split(area);
     frame.render_widget(
-        Paragraph::new(viewer_title(app, viewer, rows[0].width))
+        Paragraph::new(viewer_title(app, viewer))
             .block(
                 Block::default()
                     .borders(Borders::BOTTOM)
@@ -281,15 +283,7 @@ fn render_viewer(
     let search = if viewer.searching {
         format!("Tab Navigator · Search: {}_", viewer.query)
     } else if viewer.query.is_empty() {
-        match viewer.pdf.ocr {
-            HardwareOcr::Reading => "Reading text locally… · PgUp/PgDn pages · Esc library".into(),
-            HardwareOcr::Missing => "Install tesseract-ocr for scanned text · o desktop PDF · Esc library".into(),
-            HardwareOcr::Failed => "OCR failed · r retry · o desktop PDF · Esc library".into(),
-            HardwareOcr::NoText => "No additional text recognized · +/- zoom · o desktop PDF · Esc library".into(),
-            _ if is_pdf_reader(viewer) => "/ find · Ctrl+C copy · ↑↓ scroll · Esc library · Tab Navigator".into(),
-            _ if viewer.document.kind == HardwareDocumentKind::Pdf => "/ find · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan · Esc library".into(),
-            _ => "Esc library · Tab Navigator · / find · v page/text · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan".into(),
-        }
+        "Esc library · Tab Navigator · / find · v page/text · Ctrl+C copy text · Ctrl+wheel zoom · drag/arrows pan".into()
     } else {
         format!(
             "Tab Navigator · Search: {} · {}/{}",
@@ -301,61 +295,24 @@ fn render_viewer(
             viewer.matches.len()
         )
     };
-    let mut hints = Line::default();
-    if let Some(button) = yoctui_app::hardware_pdf_toggle(viewer) {
-        hints.push_span(Span::styled(
-            button,
-            palette.role(palette.heading, Modifier::BOLD),
-        ));
-        hints.push_span(" ");
-    }
-    hints.push_span(Span::styled(search, Style::default().fg(palette.accent)));
+    let hints = Line::styled(search, Style::default().fg(palette.accent));
     frame.render_widget(
         Paragraph::new(vec![Line::from(yoctui_app::HARDWARE_VIEWER_TOOLBAR), hints]),
         rows[2],
     );
 }
 
-fn is_pdf_reader(viewer: &yoctui_model::HardwareViewerState) -> bool {
-    viewer.document.kind == HardwareDocumentKind::Pdf
-        && viewer.presentation == HardwarePresentation::Text
-        && matches!(viewer.preview, Some(HardwarePreview::Raster(_)))
-}
-
-fn viewer_title(app: &App, viewer: &yoctui_model::HardwareViewerState, width: u16) -> String {
-    let mut mode = presentation_label(app, viewer).to_owned();
-    if !is_pdf_reader(viewer) {
-        let fit = if viewer.fit_width { "width" } else { "zoom" };
-        mode = format!("{fit} {}% · {mode}", viewer.zoom_percent);
-    }
-    if viewer.pdf.ocr == HardwareOcr::Recognized {
-        mode.push_str(" · OCR");
-    }
-    let export = if matches!(
-        viewer.document.kind,
-        HardwareDocumentKind::Altium | HardwareDocumentKind::Expedition
-    ) && matches!(viewer.preview, Some(HardwarePreview::Raster(_)))
-    {
-        " · PDF export"
-    } else {
-        ""
-    };
-    let info = format!(
-        "{}{} · page {}/{} · {mode}",
+fn viewer_title(app: &App, viewer: &yoctui_model::HardwareViewerState) -> String {
+    let fit = if viewer.fit_width { "width" } else { "zoom" };
+    format!(
+        "{} · {} · page {}/{} · {fit} {}% · {}",
+        viewer.document.name(),
         viewer.document.kind.label(),
-        export,
         viewer.page,
-        viewer.page_count
-    );
-    let name = viewer.document.name();
-    let title = format!("{name} · {info}");
-    if viewer.document.kind == HardwareDocumentKind::Pdf
-        && Line::from(title.as_str()).width() > usize::from(width)
-    {
-        format!("{info} · {name}")
-    } else {
-        title
-    }
+        viewer.page_count,
+        viewer.zoom_percent,
+        presentation_label(app, viewer)
+    )
 }
 
 fn presentation_label(app: &App, viewer: &yoctui_model::HardwareViewerState) -> &'static str {
@@ -400,15 +357,6 @@ fn render_text_preview(
     limitation: Option<&str>,
 ) {
     let palette = ThemePalette::for_app(app);
-    let reader = is_pdf_reader(viewer);
-    let area = if reader {
-        area.inner(Margin {
-            horizontal: (area.width.saturating_sub(116) / 2).max(1),
-            vertical: u16::from(area.height >= 20),
-        })
-    } else {
-        area
-    };
     let capacity = usize::from(area.height).saturating_sub(usize::from(limitation.is_some()));
     let mut visible = lines
         .iter()
@@ -419,18 +367,10 @@ fn render_text_preview(
             let text = line.chars().skip(viewer.pan_x).collect::<String>();
             let index = viewer.pan_y + offset;
             let matched = viewer.matches.binary_search(&index).is_ok();
-            let heading = reader
-                && !text.is_empty()
-                && text.len() <= 48
-                && lines
-                    .get(index + 1)
-                    .is_some_and(|next| next.trim().is_empty());
             Line::styled(
                 text,
                 if matched {
                     palette.role(palette.warning, Modifier::BOLD)
-                } else if heading {
-                    palette.role(palette.accent, Modifier::BOLD)
                 } else {
                     Style::default().fg(palette.primary_foreground)
                 },

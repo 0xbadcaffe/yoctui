@@ -46,7 +46,12 @@ async fn hardware_desktop_launcher_does_not_wait_for_gui_owned_pipe_eof() {
     fs::write(
         &program,
         format!(
-            "#!/bin/sh\nsleep 10 &\necho $! > '{}'\nexit 0\n",
+            r#"#!/bin/sh
+[ "$#" -eq 2 ] && [ "$1" = open ] && [ "$2" = '/tmp/board with spaces.pdf' ] || exit 17
+sleep 10 &
+echo $! > '{}'
+exit 0
+"#,
             gui_pid.display()
         ),
     )

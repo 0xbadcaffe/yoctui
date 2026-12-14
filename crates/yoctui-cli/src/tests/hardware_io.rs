@@ -27,16 +27,6 @@ fn hardware_browser_returns_only_supported_regular_non_symlink_entries() {
     let _ = fs::remove_dir_all(root);
 }
 
-#[test]
-fn pdf_text_rejects_private_use_glyphs_and_keeps_readable_content() {
-    assert!(readable_pdf_lines("\u{f084}\u{f020}\n\u{c}").is_empty());
-    assert!(readable_pdf_lines("──── ◇ ────").is_empty());
-    assert_eq!(
-        readable_pdf_lines("Board \u{f084} user guide\nPage 1"),
-        vec!["Board  user guide", "Page 1"]
-    );
-}
-
 #[tokio::test]
 async fn hardware_loader_decodes_bounded_raster_and_rejects_symlink() {
     let root = fixture_root("raster");
@@ -53,7 +43,11 @@ async fn hardware_loader_decodes_bounded_raster_and_rejects_symlink() {
         },
         page: 1,
     };
-    let (_, preview, _) = load_document(request.clone()).await.unwrap();
+    let HardwareAction::PreviewLoaded { preview, .. } =
+        load_document(request.clone()).await.unwrap()
+    else {
+        panic!("expected image preview")
+    };
     assert!(matches!(
         preview,
         HardwarePreview::Raster(raster) if (raster.width, raster.height) == (4, 3)
@@ -92,7 +86,10 @@ async fn hardware_loader_retains_detail_up_to_the_bounded_raster_edge() {
         },
         page: 1,
     };
-    let (_, preview, _) = load_document(request).await.unwrap();
+    let HardwareAction::PreviewLoaded { preview, .. } = load_document(request).await.unwrap()
+    else {
+        panic!("expected image preview")
+    };
     assert!(matches!(
         preview,
         HardwarePreview::Raster(raster) if (raster.width, raster.height) == (1200, 675)

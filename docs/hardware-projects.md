@@ -6,9 +6,10 @@ $XDG_DATA_HOME/yoctui/hardware-projects (default ~/.local/share/yoctui/hardware-
 
 Readable text of any extension uses the Vim-style editor; Ctrl+S saves with
 conflict/permission checks (1 MiB limit). Unknown languages remain plain text.
-PDF/schematic viewers need graphics; `e` explicitly edits readable source text.
-KiCad needs kicad-cli; Altium/Xpedition need a same-stem PDF export. Stored files
-are not executed. See [text and PDF controls](user-guide.md#view-and-edit-hardware-text-files).
+Press Enter on a PDF to open it in your [desktop reader](user-guide.md#view-hardware-pdfs).
+KiCad previews use `kicad-cli` and Poppler. For Altium or Xpedition, place a PDF
+with the same base name alongside the schematic. Enter opens that export in
+the desktop reader. Press `e` to edit [readable source text](user-guide.md#view-and-edit-hardware-text-files).
 
 `s` edits manual 0–100% Bootloader/Kernel/Device tree/Drivers/RootFS/Packages values.
 Enter saves, Esc cancels. The overall bar averages these entries, not build progress.

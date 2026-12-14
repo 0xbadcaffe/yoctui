@@ -6,24 +6,7 @@ use yoctui_model::{Action, App, HardwareAction};
 mod projects;
 
 pub const HARDWARE_VIEWER_TOOLBAR: &str =
-    "[-] [+] [0 Fit page] [w Fit width] [o Desktop PDF] [PgUp Prev] [PgDn Next]";
-
-pub fn hardware_pdf_toggle(viewer: &yoctui_model::HardwareViewerState) -> Option<&'static str> {
-    if viewer.document.kind != yoctui_model::HardwareDocumentKind::Pdf
-        || viewer.searching
-        || viewer.searchable_text.is_empty()
-        || !matches!(
-            viewer.preview,
-            Some(yoctui_model::HardwarePreview::Raster(_))
-        )
-    {
-        return None;
-    }
-    Some(match viewer.presentation {
-        yoctui_model::HardwarePresentation::Page => "[v Read text]",
-        yoctui_model::HardwarePresentation::Text => "[v Original PDF]",
-    })
-}
+    "[-] [+] [0 Fit page] [w Fit width] [PgUp Prev] [PgDn Next]";
 
 pub(crate) fn hardware_viewer_toolbar_action(column: u16) -> Option<Action> {
     let keys = [
@@ -31,7 +14,6 @@ pub(crate) fn hardware_viewer_toolbar_action(column: u16) -> Option<Action> {
         Input::Char('+'),
         Input::Char('0'),
         Input::Char('w'),
-        Input::Char('o'),
         Input::PageUp,
         Input::PageDown,
     ];
@@ -46,7 +28,6 @@ pub(crate) fn hardware_viewer_toolbar_action(column: u16) -> Option<Action> {
                 Input::Char('+') => hardware(HardwareAction::Zoom { delta: 25 }),
                 Input::Char('0') => hardware(HardwareAction::ResetZoom),
                 Input::Char('w') => hardware(HardwareAction::FitWidth),
-                Input::Char('o') => hardware(HardwareAction::OpenDesktop),
                 Input::PageUp => hardware(HardwareAction::ChangePage { delta: -1 }),
                 Input::PageDown => hardware(HardwareAction::ChangePage { delta: 1 }),
                 _ => None,
@@ -106,7 +87,6 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
             Input::Char('-') => hardware(HardwareAction::Zoom { delta: -25 }),
             Input::Char('0') => hardware(HardwareAction::ResetZoom),
             Input::Char('w') => hardware(HardwareAction::FitWidth),
-            Input::Char('o') => hardware(HardwareAction::OpenDesktop),
             Input::Char('v') => hardware(HardwareAction::TogglePresentation),
             Input::Left | Input::Char('h') => hardware(HardwareAction::Pan {
                 horizontal: -4,

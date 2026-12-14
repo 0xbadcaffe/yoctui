@@ -34,7 +34,7 @@ async fn hardware_text_browser_and_loader_support_any_suffix_and_extensionless_t
             text::file_kind(&path, false),
             Some(HardwareDocumentKind::Text)
         );
-        let (_, preview, _) = load_document(HardwareLoadRequest {
+        let HardwareAction::PreviewLoaded { preview, .. } = load_document(HardwareLoadRequest {
             generation: 1,
             document: HardwareDocument {
                 path: path.clone(),
@@ -44,7 +44,9 @@ async fn hardware_text_browser_and_loader_support_any_suffix_and_extensionless_t
             page: 1,
         })
         .await
-        .unwrap();
+        .unwrap() else {
+            panic!("expected source preview")
+        };
         assert_eq!(preview, HardwarePreview::Source(source.into()));
         assert_eq!(
             fs::read_to_string(&path).unwrap(),

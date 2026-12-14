@@ -18,11 +18,10 @@ use yoctui_model::{
     MAX_HARDWARE_TEXT_BYTES,
 };
 mod desktop;
-mod ocr;
 mod projects;
 mod schematics;
 pub(crate) mod text;
-use text::{bounded_lines, readable_pdf_lines};
+use text::bounded_lines;
 
 static NEXT_TEMPORARY: AtomicU64 = AtomicU64::new(1);
 const DOCUMENT_TOOL_TIMEOUT: Duration = Duration::from_secs(30);
@@ -68,29 +67,47 @@ pub(crate) fn browse_directory(directory: &Path) -> Result<(PathBuf, Vec<Hardwar
     Ok((directory, entries))
 }
 
-async fn load_document(
-    request: HardwareLoadRequest,
-) -> Result<(usize, HardwarePreview, Vec<String>)> {
-    validate_source(&request.document.path, request.document.kind)?;
-    match request.document.kind {
+async fn load_document(request: HardwareLoadRequest) -> Result<HardwareAction> {
+    let generation = request.generation;
+    let path = &request.document.path;
+    validate_source(path, request.document.kind)?;
+    let (page_count, preview, searchable_text) = match request.document.kind {
         HardwareDocumentKind::Text => {
             let path = request.document.path;
             let source =
                 tokio::task::spawn_blocking(move || text::source_editor_content(&path)).await??;
             let searchable = bounded_lines(&source);
-            Ok((1, HardwarePreview::Source(source), searchable))
+            (1, HardwarePreview::Source(source), searchable)
         }
         HardwareDocumentKind::Altium | HardwareDocumentKind::Expedition => {
-            schematics::load_export(&request.document.path, request.page).await
+            return schematics::load_export(path, generation);
         }
-        HardwareDocumentKind::Pdf => load_pdf(&request.document.path, request.page).await,
+        HardwareDocumentKind::Pdf => bail!("PDFs open only in the desktop reader."),
         HardwareDocumentKind::Raster => {
-            let raster = decode_raster(request.document.path.clone()).await?;
-            Ok((1, HardwarePreview::Raster(raster.into()), Vec::new()))
+            let raster = decode_raster(request.document.path).await?;
+            (1, HardwarePreview::Raster(raster.into()), Vec::new())
         }
-        HardwareDocumentKind::Kicad => load_kicad(&request.document.path, request.page).await,
-        HardwareDocumentKind::Svg => load_svg(&request.document.path).await,
-    }
+        HardwareDocumentKind::Kicad => {
+            let text = bounded_source_text(path)?;
+            if path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("sch"))
+                && !text
+                    .first()
+                    .is_some_and(|line| line.starts_with("EESchema Schematic File Version"))
+            {
+                return schematics::load_export(path, generation);
+            }
+            load_kicad(path, request.page, text).await?
+        }
+        HardwareDocumentKind::Svg => load_svg(path).await?,
+    };
+    Ok(HardwareAction::PreviewLoaded {
+        generation,
+        page_count,
+        preview,
+        searchable_text,
+    })
 }
 
 fn validate_source(path: &Path, kind: HardwareDocumentKind) -> Result<()> {
@@ -105,40 +122,8 @@ fn validate_source(path: &Path, kind: HardwareDocumentKind) -> Result<()> {
     Ok(())
 }
 
-async fn load_pdf(path: &Path, page: usize) -> Result<(usize, HardwarePreview, Vec<String>)> {
-    let page_count = pdf_page_count(path).await.unwrap_or(1).max(1);
-    let page = page.clamp(1, page_count);
-    if !program_exists("pdftoppm") {
-        let searchable = readable_pdf_lines(&pdf_text(path, page).await.unwrap_or_default());
-        return Ok((
-            page_count,
-            HardwarePreview::Text {
-                lines: searchable.clone(),
-                limitation: Some("Install Poppler pdftoppm for graphical PDF rendering.".into()),
-            },
-            searchable,
-        ));
-    }
-    let (text, raster) = tokio::join!(pdf_text(path, page), render_pdf_page(path, page));
-    let searchable = readable_pdf_lines(&text.unwrap_or_default());
-    match raster {
-        Ok(raster) => Ok((
-            page_count,
-            HardwarePreview::Raster(raster.into()),
-            searchable,
-        )),
-        Err(error) if !searchable.is_empty() => Ok((
-            page_count,
-            HardwarePreview::Text {
-                lines: searchable.clone(),
-                limitation: Some(format!("Graphical PDF rendering failed: {error}")),
-            },
-            searchable,
-        )),
-        Err(error) => Err(error),
-    }
-}
-
+// KiCad uses a temporary multipage export as its internal sheet format.
+// No user PDF is loaded by the preview renderer.
 async fn pdf_page_count(path: &Path) -> Result<usize> {
     if !program_exists("pdfinfo") {
         return Ok(1);
@@ -152,28 +137,8 @@ async fn pdf_page_count(path: &Path) -> Result<usize> {
         .context("invalid PDF page count")
 }
 
-async fn pdf_text(path: &Path, page: usize) -> Result<String> {
-    if !program_exists("pdftotext") {
-        return Ok(String::new());
-    }
-    let page = page.to_string();
-    let output = run_command(
-        "pdftotext",
-        [
-            OsString::from("-f"),
-            OsString::from(&page),
-            OsString::from("-l"),
-            OsString::from(page),
-            path.as_os_str().to_owned(),
-            OsString::from("-"),
-        ],
-    )
-    .await?;
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
-}
-
-async fn render_pdf_page(path: &Path, page: usize) -> Result<HardwareRaster> {
-    let prefix = temporary_path("pdf-page");
+async fn render_kicad_sheet(path: &Path, page: usize) -> Result<HardwareRaster> {
+    let prefix = temporary_path("kicad-sheet");
     let output_path = prefix.with_extension("ppm");
     let page = page.to_string();
     let result = run_command(
@@ -200,18 +165,12 @@ async fn render_pdf_page(path: &Path, page: usize) -> Result<HardwareRaster> {
     decoded
 }
 
-async fn load_kicad(path: &Path, page: usize) -> Result<(usize, HardwarePreview, Vec<String>)> {
-    let text = bounded_source_text(path)?;
-    if path
-        .extension()
-        .is_some_and(|ext| ext.eq_ignore_ascii_case("sch"))
-        && !text
-            .first()
-            .is_some_and(|line| line.starts_with("EESchema Schematic File Version"))
-    {
-        return schematics::load_export(path, page).await;
-    }
-    if program_exists("kicad-cli") {
+async fn load_kicad(
+    path: &Path,
+    page: usize,
+    text: Vec<String>,
+) -> Result<(usize, HardwarePreview, Vec<String>)> {
+    if program_exists("kicad-cli") && program_exists("pdftoppm") {
         let pdf = temporary_path("kicad").with_extension("pdf");
         let result = run_command(
             "kicad-cli",
@@ -226,18 +185,21 @@ async fn load_kicad(path: &Path, page: usize) -> Result<(usize, HardwarePreview,
         )
         .await;
         if result.is_ok() {
-            let rendered = load_pdf(&pdf, page).await;
+            let pages = pdf_page_count(&pdf).await.unwrap_or(1).max(1);
+            let rendered = render_kicad_sheet(&pdf, page.clamp(1, pages)).await;
             let _ = fs::remove_file(pdf);
-            if let Ok((pages, preview, _)) = rendered {
-                return Ok((pages, preview, text));
+            if let Ok(raster) = rendered {
+                return Ok((pages, HardwarePreview::Raster(raster.into()), text));
             }
+        } else {
+            let _ = fs::remove_file(pdf);
         }
     }
     Ok((
         1,
         HardwarePreview::Text {
             lines: text.clone(),
-            limitation: Some("Install kicad-cli for graphical schematic rendering.".into()),
+            limitation: Some("Graphical schematics require kicad-cli and Poppler pdftoppm.".into()),
         },
         text,
     ))

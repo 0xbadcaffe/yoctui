@@ -10,9 +10,9 @@ fn hardware_escape_reaches_open_viewer_while_navigator_owns_focus() {
     app.focus = yoctui_model::FocusTarget::Navigator;
     app.hardware.viewer = Some(HardwareViewerState {
         document: HardwareDocument {
-            path: PathBuf::from("/tmp/board.pdf"),
+            path: PathBuf::from("/tmp/board.png"),
             category: yoctui_model::HardwareCategory::Board,
-            kind: HardwareDocumentKind::Pdf,
+            kind: HardwareDocumentKind::Raster,
         },
         generation: 1,
         page: 1,
@@ -20,7 +20,6 @@ fn hardware_escape_reaches_open_viewer_while_navigator_owns_focus() {
         zoom_percent: 100,
         fit_width: false,
         presentation: HardwarePresentation::Text,
-        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: false,

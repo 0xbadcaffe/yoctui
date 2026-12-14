@@ -2,29 +2,32 @@ use super::*;
 
 pub(super) fn open(
     app: &mut App,
-    document: HardwareDocument,
+    mut document: HardwareDocument,
     root: Option<PathBuf>,
 ) -> Option<Effect> {
     if let Err(error) = document.validate() {
         app.notification = Some(error);
         return None;
     }
+    // The explicit edit shortcut also passes through here with kind Text.
+    // A PDF must never fall through to a text editor or a preview worker.
+    if HardwareDocumentKind::from_path(&document.path) == Some(HardwareDocumentKind::Pdf) {
+        document.kind = HardwareDocumentKind::Pdf;
+        return Some(Effect::Hardware(HardwareEffect::OpenDesktop {
+            document,
+            root,
+        }));
+    }
     let state = &mut app.hardware;
     let generation = next_generation(&mut state.viewer_generation);
-    let fit_width = document.kind == HardwareDocumentKind::Pdf
-        && matches!(
-            state.graphics_capability,
-            HardwareGraphicsCapability::Unavailable | HardwareGraphicsCapability::Octants
-        );
     let viewer = HardwareViewerState {
         document,
         generation,
         page: 1,
         page_count: 1,
         zoom_percent: 100,
-        fit_width,
+        fit_width: false,
         presentation: HardwarePresentation::Page,
-        pdf: Default::default(),
         pan_x: 0,
         pan_y: 0,
         loading: true,

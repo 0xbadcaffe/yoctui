@@ -1,4 +1,4 @@
-//! Pixel geometry and bounded, center-preserving zoom for native PDF pages.
+//! Pixel geometry and bounded, center-preserving zoom for native images.
 use super::*;
 
 pub(super) struct ViewportGeometry {

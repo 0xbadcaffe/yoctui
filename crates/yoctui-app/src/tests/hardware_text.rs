@@ -15,9 +15,9 @@ fn hardware_text_edit_key_keeps_viewer_and_trapped_form_routes() {
         Some(Action::Hardware(HardwareAction::OpenSelected))
     );
     app.hardware.documents.push(HardwareDocument {
-        path: "/data/board.pdf".into(),
+        path: "/data/board.svg".into(),
         category: app.hardware.category,
-        kind: HardwareDocumentKind::Pdf,
+        kind: HardwareDocumentKind::Svg,
     });
     yoctui_model::update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
     assert_eq!(hardware_workspace_action(&app, Input::Char('e')), edit);

@@ -57,7 +57,14 @@ async fn hardware_project_txt_is_searchable_and_binary_schematic_has_an_honest_l
         },
         page: 1,
     };
-    let (_, preview, searchable) = load_document(request).await.unwrap();
+    let HardwareAction::PreviewLoaded {
+        preview,
+        searchable_text: searchable,
+        ..
+    } = load_document(request).await.unwrap()
+    else {
+        panic!("expected preview")
+    };
     assert_eq!(searchable, vec!["Bootloader complete", "Kernel testing"]);
     assert!(matches!(
         preview,
@@ -74,36 +81,55 @@ async fn hardware_project_txt_is_searchable_and_binary_schematic_has_an_honest_l
         },
         page: 1,
     };
-    let (_, preview, searchable) = load_document(request).await.unwrap();
+    let HardwareAction::PreviewLoaded {
+        preview,
+        searchable_text: searchable,
+        ..
+    } = load_document(request.clone()).await.unwrap()
+    else {
+        panic!("expected preview")
+    };
     assert!(searchable.is_empty());
     assert!(
         matches!(preview, HardwarePreview::Text { limitation: Some(message), .. } if message.contains("board.pdf") && message.contains("native Altium/Xpedition rendering is unavailable"))
+    );
+    let path = root.join("board.PDF");
+    fs::write(&path, b"%PDF-1.7").unwrap();
+    assert_eq!(
+        load_document(request).await.unwrap(),
+        HardwareAction::SchematicExport {
+            generation: 2,
+            path
+        }
     );
     fs::remove_dir_all(root).unwrap();
 }
 
 #[tokio::test]
-async fn hardware_desktop_request_does_not_strand_the_latest_queued_page() {
+async fn hardware_desktop_failure_does_not_strand_the_latest_queued_preview() {
     let mut app = App::new(32, 4096);
     let mut io = HardwareIo::default();
     let path = temporary_path("missing").with_extension("pdf");
     app.hardware.documents.push(yoctui_model::HardwareDocument {
-        path,
+        path: path.clone(),
         category: yoctui_model::HardwareCategory::Board,
         kind: HardwareDocumentKind::Pdf,
     });
-    // The worker has not been polled yet, so these actions deterministically
-    // overlap. The missing file also prevents launching a real desktop reader.
-    for action in [
-        HardwareAction::OpenSelected,
-        HardwareAction::Reload,
-        HardwareAction::Reload,
-        HardwareAction::OpenDesktop,
-    ] {
+    app.hardware.documents.push(yoctui_model::HardwareDocument {
+        path: path.with_extension("png"),
+        category: yoctui_model::HardwareCategory::Board,
+        kind: HardwareDocumentKind::Raster,
+    });
+    io.submit(
+        yoctui_model::update(&mut app, Action::Hardware(HardwareAction::OpenSelected)).unwrap(),
+    );
+    assert!(app.hardware.viewer.is_none());
+    app.hardware.selection = 1;
+    for action in [HardwareAction::OpenSelected, HardwareAction::Reload] {
         io.submit(yoctui_model::update(&mut app, Action::Hardware(action)).unwrap());
     }
     tokio::time::timeout(Duration::from_secs(5), async {
-        for _ in 0..3 {
+        for _ in 0..2 {
             while !io.poll(&mut app).await {
                 tokio::task::yield_now().await;
             }
@@ -112,12 +138,32 @@ async fn hardware_desktop_request_does_not_strand_the_latest_queued_page() {
     .await
     .unwrap();
     let viewer = app.hardware.viewer.as_ref().unwrap();
+    assert_eq!(viewer.document.kind, HardwareDocumentKind::Raster);
     assert!(!viewer.loading);
     assert!(viewer.error.as_deref().unwrap().contains("missing"));
     assert!(
         app.notification
             .as_deref()
             .unwrap()
-            .contains("Could not open desktop PDF reader")
+            .contains("Opening PDF failed")
     );
+}
+
+#[tokio::test]
+async fn hardware_pdf_cannot_use_the_preview_loader() {
+    let temporary = tempfile::tempdir().unwrap();
+    let path = temporary.path().join("board.pdf");
+    fs::write(&path, b"%PDF-1.4").unwrap();
+    let error = load_document(HardwareLoadRequest {
+        generation: 1,
+        document: yoctui_model::HardwareDocument {
+            path,
+            category: yoctui_model::HardwareCategory::Board,
+            kind: HardwareDocumentKind::Pdf,
+        },
+        page: 1,
+    })
+    .await
+    .unwrap_err();
+    assert!(error.to_string().contains("desktop reader"));
 }

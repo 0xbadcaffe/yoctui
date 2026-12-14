@@ -1,16 +1,15 @@
 use super::*;
 
-pub(super) async fn load_export(
-    path: &Path,
-    page: usize,
-) -> Result<(usize, HardwarePreview, Vec<String>)> {
-    // Proprietary schematic binaries are not generic images. Use only an
-    // explicit sibling PDF export; never execute an associated desktop app.
+pub(super) fn load_export(path: &Path, generation: u64) -> Result<HardwareAction> {
+    // A sibling export is a user document. Route it through the same validated
+    // desktop handoff as a PDF selected directly in the project tree.
     for extension in ["pdf", "PDF"] {
         let pdf = path.with_extension(extension);
-        if pdf.exists() {
-            validate_source(&pdf, HardwareDocumentKind::Pdf)?;
-            return load_pdf(&pdf, page).await;
+        if pdf.try_exists()? {
+            return Ok(HardwareAction::SchematicExport {
+                generation,
+                path: pdf,
+            });
         }
     }
     let (text, source_error) = match bounded_source_text(path) {
@@ -24,12 +23,13 @@ pub(super) async fn load_export(
             .unwrap_or_default()
             .to_string_lossy()
     );
-    Ok((
-        1,
-        HardwarePreview::Text {
+    Ok(HardwareAction::PreviewLoaded {
+        generation,
+        page_count: 1,
+        preview: HardwarePreview::Text {
             lines: text.clone(),
             limitation: Some(limitation),
         },
-        text,
-    ))
+        searchable_text: text,
+    })
 }
