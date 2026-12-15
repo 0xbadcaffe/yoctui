@@ -256,7 +256,7 @@ python3 scripts/test-m22-concept-raster.py
 
 cli_help="$(cargo run -q -p yoctui -- --help)"
 for expected in \
-  'A Terminal Workbanch for Yocto/BitBake' \
+  'A Terminal Workbench for Yocto/BitBake' \
   'Usage: yoctui' \
   '--backend <BACKEND>' \
   'inspect' \

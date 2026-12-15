@@ -19,10 +19,7 @@ pub(super) fn report(
 ) -> io::Result<()> {
     // Only stdout errors are handled here. A reader such as head may stop
     // after the first line. Daemon lookup and connection errors are separate.
-    match write_status(output, record, socket) {
-        Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
-        result => result,
-    }
+    crate::cli_output::output_result(write_status(output, record, socket))
 }
 
 fn write_status(

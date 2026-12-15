@@ -65,11 +65,11 @@ pub(crate) const DAEMON_STARTUP_TIMEOUT: Duration = Duration::from_secs(180);
 pub(crate) async fn start_daemon(build_dir: Option<PathBuf>) -> Result<()> {
     let environment = daemon_launch_environment(build_dir.as_deref()).await?;
     let record = start_daemon_with_environment(environment, true).await?;
-    println!(
+    cli_println!(
         "Yoctui daemon started (pid {}, instance {})",
         record.pid,
         format_instance(record.daemon_instance_id)
-    );
+    )?;
     Ok(())
 }
 
@@ -216,6 +216,8 @@ async fn initialize_daemon_build_environment(
 mod tests;
 
 #[cfg(unix)]
+pub(crate) mod reply;
+#[cfg(unix)]
 mod status;
 
 #[cfg(unix)]
@@ -228,7 +230,7 @@ pub(crate) fn daemon_start_build(targets: Vec<String>) -> Result<()> {
     let result = daemon_build::start(&mut connection, snapshot, targets);
     // Closing this one-shot client is cleanup, not a second build outcome.
     let _ = connection.send(&yoctui_protocol::daemon::ClientMessage::Detach);
-    println!("daemon build: {:?}", result?);
+    cli_println!("daemon build: {:?}", result?)?;
     Ok(())
 }
 
@@ -291,13 +293,16 @@ pub(crate) fn daemon_connection_with_snapshot() -> Result<(
 pub(crate) fn daemon_sessions() -> Result<()> {
     let (mut connection, snapshot) = daemon_connection_with_snapshot()?;
     if snapshot.pty_sessions.is_empty() {
-        println!("no daemon terminal sessions");
+        cli_println!("no daemon terminal sessions")?;
     } else {
         for session in snapshot.pty_sessions {
-            println!(
+            cli_println!(
                 "{}\t{}\t{:?}\t{} viewer(s)",
-                session.id.0, session.name, session.lifecycle, session.viewers
-            );
+                session.id.0,
+                session.name,
+                session.lifecycle,
+                session.viewers
+            )?;
         }
     }
     connection.send(&yoctui_protocol::daemon::ClientMessage::Detach)?;
@@ -306,18 +311,33 @@ pub(crate) fn daemon_sessions() -> Result<()> {
 }
 
 #[cfg(unix)]
+fn require_running_session(
+    sessions: &[yoctui_protocol::daemon::PtySessionSummary],
+    id: u64,
+) -> Result<()> {
+    // Daemon snapshots retain completed sessions for scrollback. Only a live
+    // session can be opened or terminated from the terminal tree.
+    let session = sessions
+        .iter()
+        .find(|session| session.id.0 == id)
+        .with_context(|| format!("daemon PTY session {id} was not found"))?;
+    anyhow::ensure!(
+        session.lifecycle == yoctui_protocol::daemon::LifecycleState::Running,
+        "daemon PTY session {id} is not running ({:?})",
+        session.lifecycle
+    );
+    Ok(())
+}
+
+#[cfg(unix)]
 pub(crate) fn daemon_session_command(command: SessionCliCommand) -> Result<()> {
     match command {
         SessionCliCommand::Attach { id } => {
             let (mut connection, snapshot) = daemon_connection_with_snapshot()?;
-            anyhow::ensure!(
-                snapshot
-                    .pty_sessions
-                    .iter()
-                    .any(|session| session.id.0 == id),
-                "daemon PTY session {id} was not found"
-            );
-            println!("session {id} is available; start `yoctui attach` for the interactive client");
+            require_running_session(&snapshot.pty_sessions, id)?;
+            cli_println!(
+                "session {id} is available; start `yoctui attach` for the interactive client"
+            )?;
             connection.send(&yoctui_protocol::daemon::ClientMessage::Detach)?;
             let _ = connection.receive::<yoctui_protocol::daemon::ServerMessage>()?;
             Ok(())
@@ -325,19 +345,13 @@ pub(crate) fn daemon_session_command(command: SessionCliCommand) -> Result<()> {
         SessionCliCommand::Kill { id, force } => {
             anyhow::ensure!(force, "session kill is destructive; repeat with --force");
             let (mut connection, snapshot) = daemon_connection_with_snapshot()?;
-            anyhow::ensure!(
-                snapshot
-                    .pty_sessions
-                    .iter()
-                    .any(|session| session.id.0 == id),
-                "daemon PTY session {id} was not found"
-            );
+            require_running_session(&snapshot.pty_sessions, id)?;
             use yoctui_protocol::daemon::{
                 ClientMessage, CommandRequest, DaemonCommand, PtySessionId, RequestId,
-                ServerMessage,
             };
+            let request_id = RequestId(1);
             connection.send(&ClientMessage::Command(CommandRequest {
-                request_id: RequestId(1),
+                request_id,
                 // The confirmed ID is scoped to this daemon connection; output
                 // from another session must not invalidate an explicit kill.
                 expected_generation: None,
@@ -347,18 +361,10 @@ pub(crate) fn daemon_session_command(command: SessionCliCommand) -> Result<()> {
                     confirmation: None,
                 },
             }))?;
-            loop {
-                match connection.receive::<ServerMessage>()? {
-                    ServerMessage::CommandResult(result) => {
-                        println!("session {id}: {:?}", result.outcome);
-                        break;
-                    }
-                    ServerMessage::Event(_) => {}
-                    response => anyhow::bail!("unexpected daemon response: {response:?}"),
-                }
-            }
-            connection.send(&ClientMessage::Detach)?;
-            let _ = connection.receive::<ServerMessage>()?;
+            let response = reply::response(&mut connection, "session termination");
+            let _ = connection.send(&ClientMessage::Detach);
+            let outcome = reply::session_termination(response?, request_id)?;
+            cli_println!("session {id}: {outcome:?}")?;
             Ok(())
         }
     }
@@ -444,9 +450,9 @@ pub(crate) fn stop_daemon() -> Result<()> {
     if paths.socket.exists() {
         anyhow::bail!("Yoctui daemon did not stop within 15 seconds");
     }
-    println!(
+    cli_println!(
         "Yoctui daemon stopped (instance {})",
         format_instance(record.daemon_instance_id)
-    );
+    )?;
     Ok(())
 }

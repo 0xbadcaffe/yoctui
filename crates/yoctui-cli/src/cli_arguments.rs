@@ -2,7 +2,7 @@
 use super::*;
 
 #[derive(Parser, Debug)]
-#[command(version, about = "A Terminal Workbanch for Yocto/BitBake")]
+#[command(version, about = "A Terminal Workbench for Yocto/BitBake")]
 pub(crate) struct Cli {
     #[arg(long, value_enum)]
     pub(crate) backend: Option<Backend>,

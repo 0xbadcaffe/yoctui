@@ -4586,7 +4586,7 @@
           "name": "The rusqlite developers"
         }
       ],
-      "bom-ref": "pkg:cargo/libsqlite3-sys@0.38.2",
+      "bom-ref": "pkg:cargo/libsqlite3-sys@0.39.1",
       "externalReferences": [
         {
           "type": "vcs",
@@ -4594,13 +4594,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/libsqlite3-sys/0.38.2"
+          "url": "https://crates.io/crates/libsqlite3-sys/0.39.1"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8"
+          "content": "14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3"
         }
       ],
       "licenses": [
@@ -4615,9 +4615,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/libsqlite3-sys@0.38.2",
+      "purl": "pkg:cargo/libsqlite3-sys@0.39.1",
       "type": "library",
-      "version": "0.38.2"
+      "version": "0.39.1"
     },
     {
       "authors": [
@@ -6292,7 +6292,7 @@
       "version": "0.11.3"
     },
     {
-      "bom-ref": "pkg:cargo/pin-project-lite@0.2.17",
+      "bom-ref": "pkg:cargo/pin-project-lite@0.2.19",
       "externalReferences": [
         {
           "type": "vcs",
@@ -6300,13 +6300,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/pin-project-lite/0.2.17"
+          "url": "https://crates.io/crates/pin-project-lite/0.2.19"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
+          "content": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
         }
       ],
       "licenses": [
@@ -6321,9 +6321,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/pin-project-lite@0.2.17",
+      "purl": "pkg:cargo/pin-project-lite@0.2.19",
       "type": "library",
-      "version": "0.2.17"
+      "version": "0.2.19"
     },
     {
       "authors": [
@@ -7649,7 +7649,7 @@
           "name": "The rusqlite developers"
         }
       ],
-      "bom-ref": "pkg:cargo/rusqlite@0.40.2",
+      "bom-ref": "pkg:cargo/rusqlite@0.41.1",
       "externalReferences": [
         {
           "type": "vcs",
@@ -7657,13 +7657,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/rusqlite/0.40.2"
+          "url": "https://crates.io/crates/rusqlite/0.41.1"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3"
+          "content": "da9bba6f3506135e120a6586df05be18b48d18896600646a4bec8f993d91a594"
         }
       ],
       "licenses": [
@@ -7678,9 +7678,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/rusqlite@0.40.2",
+      "purl": "pkg:cargo/rusqlite@0.41.1",
       "type": "library",
-      "version": "0.40.2"
+      "version": "0.41.1"
     },
     {
       "bom-ref": "pkg:cargo/rustc_version@0.4.1",
@@ -7725,7 +7725,7 @@
           "name": "Jakub Konka <kubkon@jakubkonka.com>"
         }
       ],
-      "bom-ref": "pkg:cargo/rustix@1.1.4",
+      "bom-ref": "pkg:cargo/rustix@1.1.6",
       "externalReferences": [
         {
           "type": "vcs",
@@ -7733,13 +7733,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/rustix/1.1.4"
+          "url": "https://crates.io/crates/rustix/1.1.6"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190"
+          "content": "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa"
         }
       ],
       "licenses": [
@@ -7754,9 +7754,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/rustix@1.1.4",
+      "purl": "pkg:cargo/rustix@1.1.6",
       "type": "library",
-      "version": "1.1.4"
+      "version": "1.1.6"
     },
     {
       "authors": [
@@ -8001,7 +8001,7 @@
           "name": "David Tolnay <dtolnay@gmail.com>"
         }
       ],
-      "bom-ref": "pkg:cargo/serde@1.0.229",
+      "bom-ref": "pkg:cargo/serde@1.0.230",
       "externalReferences": [
         {
           "type": "vcs",
@@ -8009,13 +8009,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/serde/1.0.229"
+          "url": "https://crates.io/crates/serde/1.0.230"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+          "content": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
         }
       ],
       "licenses": [
@@ -8030,9 +8030,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/serde@1.0.229",
+      "purl": "pkg:cargo/serde@1.0.230",
       "type": "library",
-      "version": "1.0.229"
+      "version": "1.0.230"
     },
     {
       "authors": [
@@ -8043,7 +8043,7 @@
           "name": "David Tolnay <dtolnay@gmail.com>"
         }
       ],
-      "bom-ref": "pkg:cargo/serde_core@1.0.229",
+      "bom-ref": "pkg:cargo/serde_core@1.0.230",
       "externalReferences": [
         {
           "type": "vcs",
@@ -8051,13 +8051,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/serde_core/1.0.229"
+          "url": "https://crates.io/crates/serde_core/1.0.230"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+          "content": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
         }
       ],
       "licenses": [
@@ -8072,9 +8072,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/serde_core@1.0.229",
+      "purl": "pkg:cargo/serde_core@1.0.230",
       "type": "library",
-      "version": "1.0.229"
+      "version": "1.0.230"
     },
     {
       "authors": [
@@ -8085,7 +8085,7 @@
           "name": "David Tolnay <dtolnay@gmail.com>"
         }
       ],
-      "bom-ref": "pkg:cargo/serde_derive@1.0.229",
+      "bom-ref": "pkg:cargo/serde_derive@1.0.230",
       "externalReferences": [
         {
           "type": "vcs",
@@ -8093,13 +8093,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/serde_derive/1.0.229"
+          "url": "https://crates.io/crates/serde_derive/1.0.230"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+          "content": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
         }
       ],
       "licenses": [
@@ -8114,20 +8114,12 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/serde_derive@1.0.229",
+      "purl": "pkg:cargo/serde_derive@1.0.230",
       "type": "library",
-      "version": "1.0.229"
+      "version": "1.0.230"
     },
     {
-      "authors": [
-        {
-          "name": "Erick Tryzelaar <erick.tryzelaar@gmail.com>"
-        },
-        {
-          "name": "David Tolnay <dtolnay@gmail.com>"
-        }
-      ],
-      "bom-ref": "pkg:cargo/serde_json@1.0.150",
+      "bom-ref": "pkg:cargo/serde_json@1.0.157",
       "externalReferences": [
         {
           "type": "vcs",
@@ -8135,13 +8127,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/serde_json/1.0.150"
+          "url": "https://crates.io/crates/serde_json/1.0.157"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9"
+          "content": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
         }
       ],
       "licenses": [
@@ -8156,9 +8148,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/serde_json@1.0.150",
+      "purl": "pkg:cargo/serde_json@1.0.157",
       "type": "library",
-      "version": "1.0.150"
+      "version": "1.0.157"
     },
     {
       "bom-ref": "pkg:cargo/serde_spanned@1.1.1",
@@ -9490,7 +9482,7 @@
           "name": "Tokio Contributors <team@tokio.rs>"
         }
       ],
-      "bom-ref": "pkg:cargo/tokio@1.53.0",
+      "bom-ref": "pkg:cargo/tokio@1.54.2",
       "externalReferences": [
         {
           "type": "vcs",
@@ -9498,13 +9490,13 @@
         },
         {
           "type": "distribution",
-          "url": "https://crates.io/crates/tokio/1.53.0"
+          "url": "https://crates.io/crates/tokio/1.54.2"
         }
       ],
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "d988bcd52dbe076d3d46903332f58c912b87a2c49b1428419a5845154762ffee"
+          "content": "f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312"
         }
       ],
       "licenses": [
@@ -9519,9 +9511,9 @@
           "value": "registry+https://github.com/rust-lang/crates.io-index"
         }
       ],
-      "purl": "pkg:cargo/tokio@1.53.0",
+      "purl": "pkg:cargo/tokio@1.54.2",
       "type": "library",
-      "version": "1.53.0"
+      "version": "1.54.2"
     },
     {
       "authors": [
@@ -12154,7 +12146,7 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/anstyle-query@1.1.5"
     },
@@ -12162,7 +12154,7 @@
       "dependsOn": [
         "pkg:cargo/anstyle@1.0.14",
         "pkg:cargo/once_cell_polyfill@1.70.2",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/anstyle-wincon@3.0.11"
     },
@@ -12357,9 +12349,10 @@
         "pkg:cargo/crossterm_winapi@0.9.1",
         "pkg:cargo/derive_more@2.1.1",
         "pkg:cargo/document-features@0.2.12",
+        "pkg:cargo/filedescriptor@0.8.3",
         "pkg:cargo/mio@1.2.2",
         "pkg:cargo/parking_lot@0.12.5",
-        "pkg:cargo/rustix@1.1.4",
+        "pkg:cargo/rustix@1.1.6",
         "pkg:cargo/signal-hook-mio@0.2.5",
         "pkg:cargo/signal-hook@0.3.18",
         "pkg:cargo/winapi@0.3.9"
@@ -12473,7 +12466,7 @@
         "pkg:cargo/libc@0.2.186",
         "pkg:cargo/option-ext@0.2.0",
         "pkg:cargo/redox_users@0.5.2",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/dirs-sys@0.5.0"
     },
@@ -12507,7 +12500,7 @@
     {
       "dependsOn": [
         "pkg:cargo/libc@0.2.186",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/errno@0.3.14"
     },
@@ -12604,7 +12597,7 @@
       "dependsOn": [
         "pkg:cargo/futures-core@0.3.33",
         "pkg:cargo/futures-task@0.3.33",
-        "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/pin-project-lite@0.2.19",
         "pkg:cargo/slab@0.4.12"
       ],
       "ref": "pkg:cargo/futures-util@0.3.33"
@@ -12798,7 +12791,7 @@
         "pkg:cargo/log@0.4.33",
         "pkg:cargo/portable-atomic-util@0.2.7",
         "pkg:cargo/portable-atomic@1.14.0",
-        "pkg:cargo/serde_core@1.0.229",
+        "pkg:cargo/serde_core@1.0.230",
         "pkg:cargo/windows-link@0.2.1"
       ],
       "ref": "pkg:cargo/jiff@0.2.35"
@@ -12861,7 +12854,7 @@
         "pkg:cargo/pkg-config@0.3.34",
         "pkg:cargo/vcpkg@0.2.15"
       ],
-      "ref": "pkg:cargo/libsqlite3-sys@0.38.2"
+      "ref": "pkg:cargo/libsqlite3-sys@0.39.1"
     },
     {
       "dependsOn": [
@@ -12994,7 +12987,7 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/nu-ansi-term@0.50.3"
     },
@@ -13144,7 +13137,7 @@
     },
     {
       "dependsOn": [],
-      "ref": "pkg:cargo/pin-project-lite@0.2.17"
+      "ref": "pkg:cargo/pin-project-lite@0.2.19"
     },
     {
       "dependsOn": [],
@@ -13274,7 +13267,7 @@
         "pkg:cargo/kasuari@0.4.12",
         "pkg:cargo/lru@0.18.4",
         "pkg:cargo/palette@0.7.6",
-        "pkg:cargo/serde@1.0.229",
+        "pkg:cargo/serde@1.0.230",
         "pkg:cargo/strum@0.28.0",
         "pkg:cargo/thiserror@2.0.19",
         "pkg:cargo/unicode-segmentation@1.13.3",
@@ -13323,7 +13316,7 @@
         "pkg:cargo/itertools@0.14.0",
         "pkg:cargo/line-clipping@0.3.7",
         "pkg:cargo/ratatui-core@0.1.2",
-        "pkg:cargo/serde@1.0.229",
+        "pkg:cargo/serde@1.0.230",
         "pkg:cargo/strum@0.28.0",
         "pkg:cargo/time@0.3.53",
         "pkg:cargo/unicode-segmentation@1.13.3",
@@ -13340,7 +13333,7 @@
         "pkg:cargo/ratatui-termina@0.1.0",
         "pkg:cargo/ratatui-termwiz@0.1.2",
         "pkg:cargo/ratatui-widgets@0.3.2",
-        "pkg:cargo/serde@1.0.229"
+        "pkg:cargo/serde@1.0.230"
       ],
       "ref": "pkg:cargo/ratatui@0.30.2"
     },
@@ -13392,11 +13385,11 @@
         "pkg:cargo/fallible-iterator@0.3.0",
         "pkg:cargo/fallible-streaming-iterator@0.1.9",
         "pkg:cargo/hashlink@0.12.2",
-        "pkg:cargo/libsqlite3-sys@0.38.2",
+        "pkg:cargo/libsqlite3-sys@0.39.1",
         "pkg:cargo/smallvec@1.15.2",
         "pkg:cargo/sqlite-wasm-rs@0.5.5"
       ],
-      "ref": "pkg:cargo/rusqlite@0.40.2"
+      "ref": "pkg:cargo/rusqlite@0.41.1"
     },
     {
       "dependsOn": [
@@ -13410,9 +13403,9 @@
         "pkg:cargo/errno@0.3.14",
         "pkg:cargo/libc@0.2.186",
         "pkg:cargo/linux-raw-sys@0.12.1",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
-      "ref": "pkg:cargo/rustix@1.1.4"
+      "ref": "pkg:cargo/rustix@1.1.6"
     },
     {
       "dependsOn": [],
@@ -13447,16 +13440,16 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/serde_core@1.0.229",
-        "pkg:cargo/serde_derive@1.0.229"
+        "pkg:cargo/serde_core@1.0.230",
+        "pkg:cargo/serde_derive@1.0.230"
       ],
-      "ref": "pkg:cargo/serde@1.0.229"
+      "ref": "pkg:cargo/serde@1.0.230"
     },
     {
       "dependsOn": [
-        "pkg:cargo/serde_derive@1.0.229"
+        "pkg:cargo/serde_derive@1.0.230"
       ],
-      "ref": "pkg:cargo/serde_core@1.0.229"
+      "ref": "pkg:cargo/serde_core@1.0.230"
     },
     {
       "dependsOn": [
@@ -13464,21 +13457,21 @@
         "pkg:cargo/quote@1.0.47",
         "pkg:cargo/syn@3.0.0"
       ],
-      "ref": "pkg:cargo/serde_derive@1.0.229"
+      "ref": "pkg:cargo/serde_derive@1.0.230"
     },
     {
       "dependsOn": [
         "pkg:cargo/itoa@1.0.18",
         "pkg:cargo/memchr@2.8.3",
-        "pkg:cargo/serde@1.0.229",
-        "pkg:cargo/serde_core@1.0.229",
+        "pkg:cargo/serde@1.0.230",
+        "pkg:cargo/serde_core@1.0.230",
         "pkg:cargo/zmij@1.0.23"
       ],
-      "ref": "pkg:cargo/serde_json@1.0.150"
+      "ref": "pkg:cargo/serde_json@1.0.157"
     },
     {
       "dependsOn": [
-        "pkg:cargo/serde_core@1.0.229"
+        "pkg:cargo/serde_core@1.0.230"
       ],
       "ref": "pkg:cargo/serde_spanned@1.1.1"
     },
@@ -13599,8 +13592,8 @@
         "pkg:cargo/fastrand@2.5.0",
         "pkg:cargo/getrandom@0.4.3",
         "pkg:cargo/once_cell@1.21.4",
-        "pkg:cargo/rustix@1.1.4",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/rustix@1.1.6",
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/tempfile@3.27.0"
     },
@@ -13608,9 +13601,9 @@
       "dependsOn": [
         "pkg:cargo/bitflags@2.13.1",
         "pkg:cargo/parking_lot@0.12.5",
-        "pkg:cargo/rustix@1.1.4",
+        "pkg:cargo/rustix@1.1.6",
         "pkg:cargo/signal-hook@0.3.18",
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/termina@0.3.3"
     },
@@ -13730,7 +13723,7 @@
         "pkg:cargo/num-conv@0.2.2",
         "pkg:cargo/num_threads@0.1.7",
         "pkg:cargo/powerfmt@0.2.0",
-        "pkg:cargo/serde_core@1.0.229",
+        "pkg:cargo/serde_core@1.0.230",
         "pkg:cargo/time-core@0.1.9"
       ],
       "ref": "pkg:cargo/time@0.3.53"
@@ -13748,17 +13741,17 @@
         "pkg:cargo/bytes@1.12.1",
         "pkg:cargo/libc@0.2.186",
         "pkg:cargo/mio@1.2.2",
-        "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/pin-project-lite@0.2.19",
         "pkg:cargo/signal-hook-registry@1.4.8",
         "pkg:cargo/tokio-macros@2.7.1",
         "pkg:cargo/windows-sys@0.61.2"
       ],
-      "ref": "pkg:cargo/tokio@1.53.0"
+      "ref": "pkg:cargo/tokio@1.54.2"
     },
     {
       "dependsOn": [
         "pkg:cargo/indexmap@2.14.0",
-        "pkg:cargo/serde_core@1.0.229",
+        "pkg:cargo/serde_core@1.0.230",
         "pkg:cargo/serde_spanned@1.1.1",
         "pkg:cargo/toml_datetime@0.7.5+spec-1.1.0",
         "pkg:cargo/toml_parser@1.1.2+spec-1.1.0",
@@ -13769,7 +13762,7 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/serde_core@1.0.229"
+        "pkg:cargo/serde_core@1.0.230"
       ],
       "ref": "pkg:cargo/toml_datetime@0.7.5+spec-1.1.0"
     },
@@ -13823,7 +13816,7 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/pin-project-lite@0.2.17",
+        "pkg:cargo/pin-project-lite@0.2.19",
         "pkg:cargo/tracing-attributes@0.1.31",
         "pkg:cargo/tracing-core@0.1.36"
       ],
@@ -14049,7 +14042,7 @@
         "pkg:cargo/bitflags@1.3.2",
         "pkg:cargo/euclid@0.22.14",
         "pkg:cargo/lazy_static@1.5.0",
-        "pkg:cargo/serde@1.0.229",
+        "pkg:cargo/serde@1.0.230",
         "pkg:cargo/wezterm-dynamic@0.2.1"
       ],
       "ref": "pkg:cargo/wezterm-input-types@0.1.0"
@@ -14060,7 +14053,7 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/windows-sys@0.61.2"
+        "pkg:cargo/windows-sys@0.60.2"
       ],
       "ref": "pkg:cargo/winapi-util@0.1.11"
     },
@@ -14186,7 +14179,7 @@
     "properties": [
       {
         "name": "yoctui:cargo-lock-sha256",
-        "value": "68c0ce770aea6b2572f8fcba45b7189c27f83fbe6d55ed38c3130529945bda22"
+        "value": "e34ac098f402a0b80f0115b0d283432e7a7403d9c4cd053489e54d9d049c403d"
       }
     ],
     "tools": {
@@ -14199,7 +14192,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:fdd24cde-6319-53ef-8b89-985108cf58c5",
+  "serialNumber": "urn:uuid:95a7184f-5980-513e-9bad-6802678d977b",
   "specVersion": "1.5",
   "version": 1
 }

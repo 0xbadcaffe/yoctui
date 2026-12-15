@@ -2,7 +2,7 @@
 
 This file is generated from the exact `Cargo.lock` graph. It inventories every non-workspace package, records the byte-authoritative SHA-256 of every packaged root-level license, notice, copying, and copyright file, and displays a Markdown-safe normalization of its content (UTF-8 text directly; non-UTF-8 data as hexadecimal). Packages with no packaged notice file remain listed with their manifest SPDX expression and authorship metadata in the SBOM.
 
-- Cargo.lock SHA-256: `68c0ce770aea6b2572f8fcba45b7189c27f83fbe6d55ed38c3130529945bda22`
+- Cargo.lock SHA-256: `e34ac098f402a0b80f0115b0d283432e7a7403d9c4cd053489e54d9d049c403d`
 - Third-party packages: 313
 - Unique packaged notice materials: 208
 
@@ -130,7 +130,7 @@ This file is generated from the exact `Cargo.lock` graph. It inventories every n
 | `libc 0.2.186` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66` | [`123a331b5dbf`](#notice-123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
 | `libm 0.2.16` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981` | [`3823dda7cf04`](#notice-3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7) |
 | `libredox 0.1.24` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `6480ccc157a1389bb2e4891b24751b0f798ba640d22386f23143fbcc89da195a` | [`8d073a6a80d1`](#notice-8d073a6a80d1ef2d2fc2bc6c809aa221161bf1906c76d4aeef55fd2b999d9413) |
-| `libsqlite3-sys 0.38.2` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `f1d20bef17f513b9b3004532233187769cd072d790971f4e4da0e346eb6401e8` | [`c10c1f273375`](#notice-c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f) |
+| `libsqlite3-sys 0.39.1` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `14a5f01b87b92705d07b433c06f96cbc764637d81a0bffb5734ce17cf0f9a2b3` | [`c10c1f273375`](#notice-c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f) |
 | `line-clipping 0.3.7` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `3f50e8f47623268b5407192d26876c4d7f89d686ca130fdc53bced4814cd29f8` | [`520a93f9b172`](#notice-520a93f9b172b4c8d2a7ab6f0da1f5f987eba7270ab64a02972095cd87df7fc4), [`86f2767527a0`](#notice-86f2767527a034d6b9cb8bd98676925e58ed75bf805d234dc2a71a54150cbad1) |
 | `linux-raw-sys 0.12.1` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`268872b9816f`](#notice-268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5), [`3290ae0fbc9d`](#notice-3290ae0fbc9ddb77d2239121d710f0bb9d31b3b4744e6d97fe01e652b4c1870b), [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2) |
 | `litrs 1.0.0` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `11d3d7f243d5c5a8b9bb5d6dd2b1602c0cb0b9db1621bafc7ed66e35ff9fe092` | [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a), [`7dc1552e88f4`](#notice-7dc1552e88f49132cb358b1b962fc5e79fa42d70bcbb88c526d33e45b8e98036) |
@@ -173,7 +173,7 @@ This file is generated from the exact `Cargo.lock` graph. It inventories every n
 | `phf_generator 0.11.3` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `3c80231409c20246a13fddb31776fb942c38553c51e871f8cbd687a4cfb5843d` | [`0ab4d106b6fa`](#notice-0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38) |
 | `phf_macros 0.11.3` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `f84ac04429c13a7ff43785d75ad27569f2951ce0ffd30a3321230db2fc727216` | [`0ab4d106b6fa`](#notice-0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38) |
 | `phf_shared 0.11.3` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `67eabc2ef2a60eb7faa00097bd1ffdb5bd28e62bf39990626a582201b7a754e5` | [`0ab4d106b6fa`](#notice-0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38) |
-| `pin-project-lite 0.2.17` | `Apache-2.0 OR MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd` | [`0d542e0c8804`](#notice-0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594), [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3) |
+| `pin-project-lite 0.2.19` | `Apache-2.0 OR MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe` | [`0d542e0c8804`](#notice-0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594), [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3) |
 | `pkg-config 0.3.34` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548` | [`378f5840b258`](#notice-378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397), [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2) |
 | `png 0.18.1` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `60769b8b31b2a9f263dae2776c37b1b28ae246943cf719eb6946a1db05128a61` | [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2), [`eaf40297c75d`](#notice-eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652) |
 | `portable-atomic 1.14.0` | `Apache-2.0 OR MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `3d20d5497ef88037a52ff98267d066e7f11fcc5e99bbfbd58a42336193aacec3` | [`0d542e0c8804`](#notice-0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594), [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3) |
@@ -207,19 +207,19 @@ This file is generated from the exact `Cargo.lock` graph. It inventories every n
 | `regex-automata 0.4.16` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `8fcfdb36bda0c880c5931cdc7a2bcdc8ba4556847b9d912bca70bc94708711ad` | [`6485b8ed310d`](#notice-6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb), [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2) |
 | `regex-syntax 0.8.11` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4` | [`6485b8ed310d`](#notice-6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb), [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2) |
 | `rsqlite-vfs 0.1.1` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `c51c9ae4df8a7fba42103df5c621fa3c37eccf3a3c650879e90fc48b11cc192c` | none packaged |
-| `rusqlite 0.40.2` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `23f2a97da3e3873c73cb2a2e71b35c40ff95e0b1eefa8d72d8499a6928c3b5b3` | [`c10c1f273375`](#notice-c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f) |
+| `rusqlite 0.41.1` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `da9bba6f3506135e120a6586df05be18b48d18896600646a4bec8f993d91a594` | [`c10c1f273375`](#notice-c10c1f27337546471e5f7e4e97fdd398b35b9d4e126115dcd22de8d8e65abf6f) |
 | `rustc_version 0.4.1` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `cfcb3a22ef46e85b45de6ee7e79d063319ebb6594faafcf1c225ea92ab6e9b92` | [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2), [`c9a75f18b9ab`](#notice-c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5) |
-| `rustix 1.1.4` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `b6fe4565b9518b83ef4f91bb47ce29620ca828bd32cb7e408f0062e9930ba190` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`268872b9816f`](#notice-268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5), [`377c2e7c5325`](#notice-377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9), [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2) |
+| `rustix 1.1.6` | `Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`268872b9816f`](#notice-268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5), [`377c2e7c5325`](#notice-377c2e7c53250cc5905c0b0532d35973392af16ffb9596a41d99d202cf3617c9), [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2) |
 | `rustversion 1.0.23` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
 | `rusty-fork 0.3.1` | `MIT/Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `cc6bf79ff24e648f6da1f8d1f011e9cac26491b619e6b9280f2b47f1774e6ee2` | [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2), [`d8e0806926ce`](#notice-d8e0806926ce9f0a5030c382ecc0ffdf6de6fbea5c69a458435fd443fa7a5b92) |
 | `ryu 1.0.23` | `Apache-2.0 OR BSL-1.0` | `registry+https://github.com/rust-lang/crates.io-index` | `9774ba4a74de5f7b1c1451ed6cd5285a32eddb5cccb8cc655a4e50009e06477f` | [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a), [`c9bff7573892`](#notice-c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566) |
 | `same-file 1.0.6` | `Unlicense/MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502` | [`01c266bced4a`](#notice-01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f), [`cb3c929a05e6`](#notice-cb3c929a05e6cbc9de9ab06a4c57eeb60ca8c724bef6c138c87d3a577e27aa14) |
 | `scopeguard 1.2.0` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49` | [`a60eea817514`](#notice-a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2), [`fb77f0a9c53e`](#notice-fb77f0a9c53e473abe5103c8632ef9f0f2874d4fb3f17cb2d8c661aab9cee9d7) |
 | `semver 1.0.28` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `8a7852d02fc848982e0c167ef163aaff9cd91dc640ba85e263cb1ce46fae51cd` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
-| `serde 1.0.229` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
-| `serde_core 1.0.229` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
-| `serde_derive 1.0.229` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
-| `serde_json 1.0.150` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
+| `serde 1.0.230` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
+| `serde_core 1.0.230` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
+| `serde_derive 1.0.230` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
+| `serde_json 1.0.157` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc` | [`23f18e03dc49`](#notice-23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3), [`62c7a1e35f56`](#notice-62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a) |
 | `serde_spanned 1.1.1` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `6662b5879511e06e8999a8a235d848113e942c9124f211511b16466ee2995f26` | [`6efb0476a1cc`](#notice-6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6), [`c6596eb7be85`](#notice-c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08) |
 | `sha2 0.10.9` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `a7507d819769d01a365ab707794a4084392c824f54a7a6a7862f8c3d0892b283` | [`a9040321c371`](#notice-a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5), [`b4eb00df6e2a`](#notice-b4eb00df6e2a4d22518fcaa6a2b4646f249b3a3c9814509b22bd2091f1392ff1) |
 | `sharded-slab 0.1.7` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `f40ca3c46823713e0d4209592e8d6e826aa57e928f09752619fc696c499637f6` | [`eafbfa606bc0`](#notice-eafbfa606bc005ed7fd2f623d65af17ffe4ef7c017221ac14405bf4140771ea9) |
@@ -253,7 +253,7 @@ This file is generated from the exact `Cargo.lock` graph. It inventories every n
 | `tiff 0.11.3` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `b63feaf3343d35b6ca4d50483f94843803b0f51634937cc2ec519fc32232bc52` | [`20c097d0de27`](#notice-20c097d0de27e2adc179140a3d542091951a030699c7e1c78655f2a2d08d4e3e) |
 | `time 0.3.53` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `18dfaaeddcb932337b5e7866ee7d0ce9b76d2fd092997146f187ec09b4558a50` | [`0d542e0c8804`](#notice-0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594), [`2537228d9a1b`](#notice-2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc) |
 | `time-core 0.1.9` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `9e1c906769ad99c88eaa54e728060edef082f8e358ff32030cb7c7d315e81109` | [`0d542e0c8804`](#notice-0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594), [`2537228d9a1b`](#notice-2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc) |
-| `tokio 1.53.0` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `d988bcd52dbe076d3d46903332f58c912b87a2c49b1428419a5845154762ffee` | [`253cd04c6714`](#notice-253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552) |
+| `tokio 1.54.2` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `f7702d3d4e86c25d85d951165f46c3ca888d603a63ed730268bec62f60d67312` | [`253cd04c6714`](#notice-253cd04c6714889df2d32f3f64d669179a1c95c76ac43c40882c52eb06bc3552) |
 | `tokio-macros 2.7.1` | `MIT` | `registry+https://github.com/rust-lang/crates.io-index` | `6328af13490e73a9b4694030fafd93f8c8c6a9dede33e821c3fc63eddf8042ba` | [`0b83dc40cba8`](#notice-0b83dc40cba89b9922bb84b0a9c7d2768ce37c1d7e138b7424fd4549915778c9) |
 | `toml 0.9.12+spec-1.1.0` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `cf92845e79fc2e2def6a5d828f0801e29a2f8acc037becc5ab08595c7d5e9863` | [`6efb0476a1cc`](#notice-6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6), [`c6596eb7be85`](#notice-c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08) |
 | `toml_datetime 0.7.5+spec-1.1.0` | `MIT OR Apache-2.0` | `registry+https://github.com/rust-lang/crates.io-index` | `92e1cfed4a3038bc5a127e35a2d360f145e1f4b971b551a2ba5fd7aedf7e1347` | [`6efb0476a1cc`](#notice-6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6), [`c6596eb7be85`](#notice-c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08) |
@@ -1352,7 +1352,7 @@ SOFTWARE.
 
 Packaged filenames: `LICENSE-APACHE`, `LICENSE-APACHE.md`, `LICENSE-Apache`
 
-Used by: `fdeflate 0.3.7`, `image 0.25.10`, `image-webp 0.2.4`, `miniz_oxide 0.8.9`, `miniz_oxide 0.9.1`, `num-conv 0.2.2`, `pin-project-lite 0.2.17`, `portable-atomic 1.14.0`, `portable-atomic-util 0.2.7`, `time 0.3.53`, `time-core 0.1.9`
+Used by: `fdeflate 0.3.7`, `image 0.25.10`, `image-webp 0.2.4`, `miniz_oxide 0.8.9`, `miniz_oxide 0.9.1`, `num-conv 0.2.2`, `pin-project-lite 0.2.19`, `portable-atomic 1.14.0`, `portable-atomic-util 0.2.7`, `time 0.3.53`, `time-core 0.1.9`
 
 ```text
 
@@ -2783,7 +2783,7 @@ according to those terms.
 
 Packaged filenames: `LICENSE-MIT`
 
-Used by: `adler2 2.0.1`, `anyhow 1.0.104`, `async-trait 0.1.91`, `fastrand 2.5.0`, `finl_unicode 1.4.0`, `indoc 2.0.7`, `itoa 1.0.18`, `linux-raw-sys 0.12.1`, `minimal-lexical 0.2.1`, `once_cell 1.21.4`, `pest 2.8.7`, `pest_derive 2.8.7`, `pest_generator 2.8.7`, `pest_meta 2.8.7`, `pin-project-lite 0.2.17`, `portable-atomic 1.14.0`, `portable-atomic-util 0.2.7`, `proc-macro2 1.0.107`, `quote 1.0.47`, `rustix 1.1.4`, `rustversion 1.0.23`, `semver 1.0.28`, `serde 1.0.229`, `serde_core 1.0.229`, `serde_derive 1.0.229`, `serde_json 1.0.150`, `syn 1.0.109`, `syn 2.0.119`, `syn 3.0.0`, `thiserror 1.0.69`, `thiserror 2.0.19`, `thiserror-impl 1.0.69`, `thiserror-impl 2.0.19`, `unicode-ident 1.0.24`, `wasi 0.11.1+wasi-snapshot-preview1`, `wasip2 1.0.4+wasi-0.2.12`, `wit-bindgen 0.57.1`, `zmij 1.0.23`
+Used by: `adler2 2.0.1`, `anyhow 1.0.104`, `async-trait 0.1.91`, `fastrand 2.5.0`, `finl_unicode 1.4.0`, `indoc 2.0.7`, `itoa 1.0.18`, `linux-raw-sys 0.12.1`, `minimal-lexical 0.2.1`, `once_cell 1.21.4`, `pest 2.8.7`, `pest_derive 2.8.7`, `pest_generator 2.8.7`, `pest_meta 2.8.7`, `pin-project-lite 0.2.19`, `portable-atomic 1.14.0`, `portable-atomic-util 0.2.7`, `proc-macro2 1.0.107`, `quote 1.0.47`, `rustix 1.1.6`, `rustversion 1.0.23`, `semver 1.0.28`, `serde 1.0.230`, `serde_core 1.0.230`, `serde_derive 1.0.230`, `serde_json 1.0.157`, `syn 1.0.109`, `syn 2.0.119`, `syn 3.0.0`, `thiserror 1.0.69`, `thiserror 2.0.19`, `thiserror-impl 1.0.69`, `thiserror-impl 2.0.19`, `unicode-ident 1.0.24`, `wasi 0.11.1+wasi-snapshot-preview1`, `wasip2 1.0.4+wasi-0.2.12`, `wit-bindgen 0.57.1`, `zmij 1.0.23`
 
 ```text
 Permission is hereby granted, free of charge, to any
@@ -2845,7 +2845,7 @@ SOFTWARE.
 
 Packaged filenames: `LICENSE`
 
-Used by: `tokio 1.53.0`
+Used by: `tokio 1.54.2`
 
 ```text
 MIT License
@@ -2876,7 +2876,7 @@ SOFTWARE.
 
 Packaged filenames: `LICENSE-Apache-2.0_WITH_LLVM-exception`
 
-Used by: `linux-raw-sys 0.12.1`, `rustix 1.1.4`, `wasi 0.11.1+wasi-snapshot-preview1`, `wasip2 1.0.4+wasi-0.2.12`, `wit-bindgen 0.57.1`
+Used by: `linux-raw-sys 0.12.1`, `rustix 1.1.6`, `wasi 0.11.1+wasi-snapshot-preview1`, `wasip2 1.0.4+wasi-0.2.12`, `wit-bindgen 0.57.1`
 
 ```text
 
@@ -3973,7 +3973,7 @@ SOFTWARE.
 
 Packaged filenames: `COPYRIGHT`
 
-Used by: `rustix 1.1.4`
+Used by: `rustix 1.1.6`
 
 ```text
 Short version for non-lawyers:
@@ -5965,7 +5965,7 @@ DEALINGS IN THE SOFTWARE.
 
 Packaged filenames: `LICENSE-APACHE`
 
-Used by: `anyhow 1.0.104`, `async-trait 0.1.91`, `finl_unicode 1.4.0`, `indoc 2.0.7`, `itoa 1.0.18`, `libc 0.2.186`, `litrs 1.0.0`, `proc-macro2 1.0.107`, `quote 1.0.47`, `rustversion 1.0.23`, `ryu 1.0.23`, `semver 1.0.28`, `serde 1.0.229`, `serde_core 1.0.229`, `serde_derive 1.0.229`, `serde_json 1.0.150`, `syn 2.0.119`, `syn 3.0.0`, `thiserror 1.0.69`, `thiserror 2.0.19`, `thiserror-impl 1.0.69`, `thiserror-impl 2.0.19`, `unicode-ident 1.0.24`, `utf8parse 0.2.2`, `vte 0.15.0`
+Used by: `anyhow 1.0.104`, `async-trait 0.1.91`, `finl_unicode 1.4.0`, `indoc 2.0.7`, `itoa 1.0.18`, `libc 0.2.186`, `litrs 1.0.0`, `proc-macro2 1.0.107`, `quote 1.0.47`, `rustversion 1.0.23`, `ryu 1.0.23`, `semver 1.0.28`, `serde 1.0.230`, `serde_core 1.0.230`, `serde_derive 1.0.230`, `serde_json 1.0.157`, `syn 2.0.119`, `syn 3.0.0`, `thiserror 1.0.69`, `thiserror 2.0.19`, `thiserror-impl 1.0.69`, `thiserror-impl 2.0.19`, `unicode-ident 1.0.24`, `utf8parse 0.2.2`, `vte 0.15.0`
 
 ```text
                               Apache License
@@ -9259,7 +9259,7 @@ SOFTWARE.
 
 Packaged filenames: `LICENSE-APACHE`
 
-Used by: `arrayvec 0.7.8`, `atomic 0.6.1`, `autocfg 1.5.1`, `base64 0.22.1`, `bitflags 1.3.2`, `bitflags 2.13.1`, `bumpalo 3.20.3`, `by_address 1.2.1`, `cc 1.5.1`, `cfg-if 1.0.4`, `critical-section 1.2.0`, `either 1.16.0`, `equivalent 1.0.2`, `errno 0.3.14`, `euclid 0.22.14`, `fastrand 2.5.0`, `find-msvc-tools 0.1.14`, `fixedbitset 0.4.2`, `flate2 1.1.10`, `fnv 1.0.7`, `hashbrown 0.16.1`, `hashbrown 0.17.1`, `heck 0.5.0`, `indexmap 2.14.0`, `itertools 0.14.0`, `js-sys 0.3.103`, `lazy_static 1.5.0`, `linux-raw-sys 0.12.1`, `lock_api 0.4.14`, `log 0.4.33`, `memmem 0.1.1`, `num-derive 0.4.2`, `num-traits 0.2.19`, `once_cell 1.21.4`, `palette 0.7.6`, `palette_derive 0.7.6`, `parking_lot 0.12.5`, `parking_lot_core 0.9.12`, `pest 2.8.7`, `pest_derive 2.8.7`, `pest_generator 2.8.7`, `pest_meta 2.8.7`, `pkg-config 0.3.34`, `png 0.18.1`, `proptest 1.11.0`, `regex 1.13.1`, `regex-automata 0.4.16`, `regex-syntax 0.8.11`, `rustc_version 0.4.1`, `rustix 1.1.4`, `rusty-fork 0.3.1`, `scopeguard 1.2.0`, `signal-hook 0.3.18`, `signal-hook-mio 0.2.5`, `signal-hook-registry 1.4.8`, `smallvec 1.15.2`, `syn 1.0.109`, `tempfile 3.27.0`, `thread_local 1.1.10`, `ucd-trie 0.1.7`, `unicode-segmentation 1.13.3`, `unicode-truncate 2.0.1`, `unicode-width 0.2.2`, `uuid 1.24.0`, `version_check 0.9.5`, `wait-timeout 0.2.1`, `wasi 0.11.1+wasi-snapshot-preview1`, `wasip2 1.0.4+wasi-0.2.12`, `wasm-bindgen 0.2.126`, `wasm-bindgen-macro 0.2.126`, `wasm-bindgen-macro-support 0.2.126`, `wasm-bindgen-shared 0.2.126`, `wit-bindgen 0.57.1`
+Used by: `arrayvec 0.7.8`, `atomic 0.6.1`, `autocfg 1.5.1`, `base64 0.22.1`, `bitflags 1.3.2`, `bitflags 2.13.1`, `bumpalo 3.20.3`, `by_address 1.2.1`, `cc 1.5.1`, `cfg-if 1.0.4`, `critical-section 1.2.0`, `either 1.16.0`, `equivalent 1.0.2`, `errno 0.3.14`, `euclid 0.22.14`, `fastrand 2.5.0`, `find-msvc-tools 0.1.14`, `fixedbitset 0.4.2`, `flate2 1.1.10`, `fnv 1.0.7`, `hashbrown 0.16.1`, `hashbrown 0.17.1`, `heck 0.5.0`, `indexmap 2.14.0`, `itertools 0.14.0`, `js-sys 0.3.103`, `lazy_static 1.5.0`, `linux-raw-sys 0.12.1`, `lock_api 0.4.14`, `log 0.4.33`, `memmem 0.1.1`, `num-derive 0.4.2`, `num-traits 0.2.19`, `once_cell 1.21.4`, `palette 0.7.6`, `palette_derive 0.7.6`, `parking_lot 0.12.5`, `parking_lot_core 0.9.12`, `pest 2.8.7`, `pest_derive 2.8.7`, `pest_generator 2.8.7`, `pest_meta 2.8.7`, `pkg-config 0.3.34`, `png 0.18.1`, `proptest 1.11.0`, `regex 1.13.1`, `regex-automata 0.4.16`, `regex-syntax 0.8.11`, `rustc_version 0.4.1`, `rustix 1.1.6`, `rusty-fork 0.3.1`, `scopeguard 1.2.0`, `signal-hook 0.3.18`, `signal-hook-mio 0.2.5`, `signal-hook-registry 1.4.8`, `smallvec 1.15.2`, `syn 1.0.109`, `tempfile 3.27.0`, `thread_local 1.1.10`, `ucd-trie 0.1.7`, `unicode-segmentation 1.13.3`, `unicode-truncate 2.0.1`, `unicode-width 0.2.2`, `uuid 1.24.0`, `version_check 0.9.5`, `wait-timeout 0.2.1`, `wasi 0.11.1+wasi-snapshot-preview1`, `wasip2 1.0.4+wasi-0.2.12`, `wasm-bindgen 0.2.126`, `wasm-bindgen-macro 0.2.126`, `wasm-bindgen-macro-support 0.2.126`, `wasm-bindgen-shared 0.2.126`, `wit-bindgen 0.57.1`
 
 ```text
                               Apache License
@@ -11090,7 +11090,7 @@ SOFTWARE.
 
 Packaged filenames: `LICENSE`
 
-Used by: `libsqlite3-sys 0.38.2`, `rusqlite 0.40.2`
+Used by: `libsqlite3-sys 0.39.1`, `rusqlite 0.41.1`
 
 ```text
 Copyright (c) 2014 The rusqlite developers

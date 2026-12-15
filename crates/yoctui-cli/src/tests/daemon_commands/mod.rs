@@ -145,3 +145,69 @@ fn daemon_status_accepts_closed_readers_but_reports_other_write_failures() {
     let error = status::report(&mut full, &record, socket).unwrap_err();
     assert_eq!(error.kind(), io::ErrorKind::WriteZero);
 }
+
+#[test]
+fn session_kill_requires_acknowledgement_of_the_exact_request() {
+    use yoctui_protocol::daemon::{
+        CommandOutcome, CommandResult, ProtocolErrorCode, RequestId, ServerMessage,
+    };
+    let response = |outcome| {
+        ServerMessage::CommandResult(CommandResult {
+            request_id: RequestId(7),
+            outcome,
+        })
+    };
+    let declined = response(CommandOutcome::Rejected {
+        code: ProtocolErrorCode::NotFound,
+        message: "already exited".into(),
+        current_generation: 5,
+    });
+    assert!(
+        reply::session_termination(declined, RequestId(7))
+            .unwrap_err()
+            .to_string()
+            .contains("already exited")
+    );
+    assert!(reply::session_termination(response(CommandOutcome::Accepted), RequestId(8)).is_err());
+    for outcome in [CommandOutcome::Accepted, CommandOutcome::Completed] {
+        assert_eq!(
+            reply::session_termination(response(outcome.clone()), RequestId(7)).unwrap(),
+            outcome
+        );
+    }
+}
+
+#[test]
+fn retained_pty_history_is_not_a_live_session() {
+    use yoctui_protocol::daemon::{
+        LifecycleState, PtyKind, PtySessionId, PtySessionSummary, TerminalDimensions,
+    };
+    let mut session = PtySessionSummary {
+        id: PtySessionId(7),
+        name: "shell".into(),
+        kind: PtyKind::BuildShell,
+        cwd: "/build".into(),
+        lifecycle: LifecycleState::Running,
+        dimensions: TerminalDimensions {
+            rows: 24,
+            columns: 80,
+        },
+        writer: None,
+        writer_epoch: 0,
+        viewers: 0,
+        exit_code: None,
+        restartable: true,
+    };
+    assert!(require_running_session(std::slice::from_ref(&session), 7).is_ok());
+    assert!(require_running_session(std::slice::from_ref(&session), 8).is_err());
+    for state in [
+        LifecycleState::Exited,
+        LifecycleState::Lost,
+        LifecycleState::Failed,
+        LifecycleState::Stopping,
+    ] {
+        session.lifecycle = state;
+        let error = require_running_session(std::slice::from_ref(&session), 7).unwrap_err();
+        assert!(error.to_string().contains("not running"));
+    }
+}

@@ -32,7 +32,7 @@ pub(crate) fn daemon_doctor_compatibility_report() -> DoctorCompatibilityReport 
 pub(crate) async fn doctor(build_dir: &Path, json: bool) -> Result<()> {
     let compatibility = daemon_doctor_compatibility_report();
     if json {
-        println!("{}", serde_json::to_string_pretty(&compatibility)?);
+        cli_println!("{}", serde_json::to_string_pretty(&compatibility)?)?;
         return Ok(());
     }
     let initialized = std::env::var_os("BUILDDIR").is_some();
@@ -41,15 +41,15 @@ pub(crate) async fn doctor(build_dir: &Path, json: bool) -> Result<()> {
         .arg("--version")
         .output()
         .await;
-    println!(
+    cli_println!(
         "environment initialized: {}",
         if initialized {
             "yes"
         } else {
             "no — source oe-init-build-env"
         }
-    );
-    println!(
+    )?;
+    cli_println!(
         "build directory: {} ({})",
         build_dir.display(),
         if build_dir.is_dir() {
@@ -57,17 +57,18 @@ pub(crate) async fn doctor(build_dir: &Path, json: bool) -> Result<()> {
         } else {
             "missing"
         }
-    );
+    )?;
     match bitbake {
-        Ok(o) => println!(
+        Ok(o) if o.status.success() => cli_println!(
             "bitbake: {}",
             String::from_utf8_lossy(&o.stdout)
                 .lines()
                 .next()
                 .unwrap_or("available")
-        ),
+        )?,
+        Ok(o) => cli_println!("bitbake: version check failed ({})", o.status)?,
         Err(_) => {
-            println!("bitbake: unavailable — source oe-init-build-env or add bitbake to PATH")
+            cli_println!("bitbake: unavailable — source oe-init-build-env or add bitbake to PATH")?
         }
     };
     match tokio::process::Command::new(&python)
@@ -78,16 +79,16 @@ pub(crate) async fn doctor(build_dir: &Path, json: bool) -> Result<()> {
         .output()
         .await
     {
-        Ok(output) if output.status.success() => println!(
+        Ok(output) if output.status.success() => cli_println!(
             "BitBake Python module: {}",
             String::from_utf8_lossy(&output.stdout).trim()
-        ),
-        Ok(_) | Err(_) => println!(
+        )?,
+        Ok(_) | Err(_) => cli_println!(
             "BitBake Python module: unavailable — source oe-init-build-env before starting Yoctui"
-        ),
+        )?,
     }
     for f in ["conf/local.conf", "conf/bblayers.conf"] {
-        println!(
+        cli_println!(
             "{}: {}",
             f,
             if build_dir.join(f).is_file() {
@@ -95,23 +96,22 @@ pub(crate) async fn doctor(build_dir: &Path, json: bool) -> Result<()> {
             } else {
                 "not found (may be normal outside a build dir)"
             }
-        )
+        )?
     }
-    let python = env::var("PYTHON").unwrap_or_else(|_| "python3".into());
     match spawn_configured_bridge(&python, build_dir.to_path_buf(), None).await {
         Ok(mut bridge) => {
             let shutdown = bridge.shutdown().await;
             match shutdown {
-                Ok(()) => println!("bridge protocol: ok (bounded handshake and shutdown)"),
-                Err(error) => println!(
+                Ok(()) => cli_println!("bridge protocol: ok (bounded handshake and shutdown)")?,
+                Err(error) => cli_println!(
                     "bridge protocol: failed during shutdown ({error}) — check the active Python/BitBake environment"
-                ),
+                )?,
             }
         }
         Err(error) => {
-            println!("bridge startup: failed ({error}) — check YOCTUI_BRIDGE_PATH and PYTHON")
+            cli_println!("bridge startup: failed ({error}) — check YOCTUI_BRIDGE_PATH and PYTHON")?
         }
     }
-    println!("{}", render_doctor_compatibility(&compatibility));
+    cli_println!("{}", render_doctor_compatibility(&compatibility))?;
     Ok(())
 }

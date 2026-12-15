@@ -124,3 +124,51 @@ fn daemon_history_is_silent_and_running_jobs_use_reported_units() {
     assert_eq!(app.operation_display.recent.len(), 1);
     assert_eq!(app.operation_display.recent[0].label, "Current utility");
 }
+
+#[test]
+fn preparing_a_review_never_reports_a_completed_environment_load() {
+    use yoctui_model::{
+        BuildEnvironmentProfile, BuildEnvironmentState, SavedEnvironmentMode, SavedEnvironmentPlan,
+    };
+    let mut app = App::new(16, 8192);
+    let mut center = OperationCenter::default();
+    let profile = BuildEnvironmentProfile {
+        source_dir: "/src".into(),
+        build_dir: "/build".into(),
+        init_script: "/src/init".into(),
+    };
+    app.build_environment = BuildEnvironmentState::Connected(profile.clone());
+    let mut sample = |app: &mut App| {
+        center.observe_workspaces(app);
+        center.update_view(app, Instant::now());
+    };
+    app.saved_builds.environment.preparing = true;
+    app.saved_builds.environment.review_screen = Some(Screen::BuildHistory);
+    sample(&mut app);
+    assert!(
+        app.operation_display
+            .active
+            .iter()
+            .any(|p| p.screen == Screen::BuildHistory && p.label.starts_with("Check environment"))
+    );
+    app.saved_builds.environment.preparing = false;
+    app.saved_builds.environment.plan = Some(SavedEnvironmentPlan {
+        edited_profile: false,
+        profile,
+        mode: SavedEnvironmentMode::Start,
+        target: "core-image-minimal".into(),
+        machine: None,
+    });
+    sample(&mut app);
+    assert!(app.operation_display.recent.is_empty());
+    assert!(app.operation_display.notice.is_none());
+    app.saved_builds.environment.loading = true;
+    sample(&mut app);
+    app.saved_builds.environment.loading = false;
+    app.saved_builds.environment.plan = None;
+    sample(&mut app);
+    let results = &app.operation_display.recent;
+    assert_eq!(results.len(), 1);
+    assert_eq!(results[0].label, "Load build environment");
+    assert_eq!(results[0].outcome, OperationOutcome::Succeeded);
+}

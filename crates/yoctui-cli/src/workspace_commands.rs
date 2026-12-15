@@ -15,21 +15,21 @@ pub(crate) async fn load_workspace(
 
 pub(crate) async fn inspect_workspace(backend: Backend, build_dir: PathBuf) -> Result<()> {
     let workspace = load_workspace(backend, build_dir).await?;
-    println!(
+    cli_println!(
         "build directory: {}",
         workspace
             .build_dir
             .as_deref()
             .map_or_else(|| "unknown".into(), |path| path.display().to_string())
-    );
-    println!(
+    )?;
+    cli_println!(
         "BitBake version: {}",
         workspace.bitbake_version.as_deref().unwrap_or("unknown")
-    );
-    println!(
+    )?;
+    cli_println!(
         "Yocto/OpenEmbedded release: {}",
         workspace.release.as_deref().unwrap_or("unknown")
-    );
+    )?;
     let coexistence = bitbake_coexistence_diagnostic(
         &workspace,
         &HostTelemetry {
@@ -41,10 +41,10 @@ pub(crate) async fn inspect_workspace(backend: Backend, build_dir: PathBuf) -> R
         },
     );
     for line in bitbake_coexistence_lines(&coexistence) {
-        println!("{line}");
+        cli_println!("{line}")?;
     }
     for (name, value) in workspace.variables {
-        println!("{name}={value}");
+        cli_println!("{name}={value}")?;
     }
     Ok(())
 }
@@ -110,29 +110,25 @@ pub(crate) async fn inspect_project_profile(
         match profile {
             Some(profile) => {
                 let _ = update(&mut app, Action::ProjectProfileLoaded(profile));
-                print_project_profile_summary(&app);
+                for line in project_profile_summary(&app) {
+                    cli_println!("{line}")?;
+                }
             }
-            None => println!("project profile: absent (optional)"),
+            None => cli_println!("project profile: absent (optional)")?,
         }
-        println!(
+        cli_println!(
             "BitBake version: {}",
             app.workspace
                 .bitbake_version
                 .as_deref()
                 .unwrap_or("unknown")
-        );
+        )?;
         Ok::<(), anyhow::Error>(())
     }
     .await;
     let shutdown = backend.shutdown().await;
     result?;
     Ok(shutdown?)
-}
-
-pub(crate) fn print_project_profile_summary(app: &App) {
-    for line in project_profile_summary(app) {
-        println!("{line}");
-    }
 }
 
 pub(crate) fn project_profile_summary(app: &App) -> Vec<String> {
@@ -167,7 +163,7 @@ pub(crate) async fn print_recipes(backend: Backend, build_dir: PathBuf) -> Resul
     let recipes = result?;
     shutdown?;
     for recipe in recipes {
-        println!("{} {}", recipe.name, recipe.version.unwrap_or_default());
+        cli_println!("{} {}", recipe.name, recipe.version.unwrap_or_default())?;
     }
     Ok(())
 }
@@ -179,7 +175,7 @@ pub(crate) async fn print_layers(backend: Backend, build_dir: PathBuf) -> Result
     let layers = result?;
     shutdown?;
     for layer in layers {
-        println!("{} {}", layer.name, layer.path.display());
+        cli_println!("{} {}", layer.name, layer.path.display())?;
     }
     Ok(())
 }
@@ -196,6 +192,6 @@ pub(crate) async fn print_variable(backend: Backend, build_dir: PathBuf, name: &
     let implementation = command.implementation.clone();
     let output = run_bounded_config_query(command, &build_dir).await?;
     let value = config_value_from_authorized_output(name, &implementation, &output)?;
-    println!("{name}={value}");
+    cli_println!("{name}={value}")?;
     Ok(())
 }

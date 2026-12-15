@@ -53,7 +53,7 @@ pub(crate) fn run(bitbake: &Path, arguments: &[String]) -> Result<()> {
     configure_environment(&mut environment, &executable, &socket);
     let task = configuration::task_label(arguments);
     let config = configuration::create(&environment, &socket)?;
-    println!("Preparing {task} with BitBake… (other Yoctui screens remain available)");
+    cli_println!("Preparing {task} with BitBake… (other Yoctui screens remain available)")?;
     std::io::stdout().flush()?;
     let mut bitbake_child = Command::new(bitbake);
     bitbake_child

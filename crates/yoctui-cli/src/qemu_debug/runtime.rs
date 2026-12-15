@@ -57,18 +57,18 @@ pub(super) async fn run(spec: &QemuDebugSpec) -> Result<()> {
     let log = directory.join("qemu.log");
     let _staged = staging::Rootfs::prepare(spec, &socket)?;
     if let Some(port) = spec.ssh_forward_port {
-        println!("Managed QEMU → GDB: snapshot/private SSH, CPU paused until continue.");
-        println!(
+        cli_println!("Managed QEMU → GDB: snapshot/private SSH, CPU paused until continue.")?;
+        cli_println!(
             "Guest SSH: 127.0.0.1:{port} → guest port 22. Outside guest traffic is blocked; GDB remains on a private Unix socket."
-        );
-        println!(
+        )?;
+        cli_println!(
             "Continue the guest to boot and use SSH-based diagnostics. Pausing in GDB also pauses SSH. Guest SSH tooling/authentication must be configured in the image."
-        );
+        )?;
     } else {
-        println!("Managed QEMU → GDB: snapshot/nonetwork, CPU paused until continue.");
+        cli_println!("Managed QEMU → GDB: snapshot/nonetwork, CPU paused until continue.")?;
     }
-    println!("QEMU serial/startup log: {}", log.display());
-    println!("Private debug socket: {}", socket.display());
+    cli_println!("QEMU serial/startup log: {}", log.display())?;
+    cli_println!("Private debug socket: {}", socket.display())?;
     let file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
@@ -97,11 +97,11 @@ pub(super) async fn run(spec: &QemuDebugSpec) -> Result<()> {
             _ = hangup.recv() => bail!("Debug terminal closed during startup"),
             _ = interrupt.recv() => bail!("Debug startup cancelled"),
         }
-        println!("QEMU socket ready; attaching GDB. Use break/bt/continue; quit stops this guest.");
+        cli_println!("QEMU socket ready; attaching GDB. Use break/bt/continue; quit stops this guest.")?;
         if let Some(source) = super::source_map::discover(spec) {
-            println!("GDB source mapping: /usr/src/kernel → {}", source.display());
+            cli_println!("GDB source mapping: /usr/src/kernel → {}", source.display())?;
         } else {
-            println!("Kernel sources not found in the selected build; set substitute-path manually if needed.");
+            cli_println!("Kernel sources not found in the selected build; set substitute-path manually if needed.")?;
         }
         let mut debugger = Command::new(&spec.gdb).args(super::source_map::arguments(spec, &socket))
             .current_dir(&spec.build_dir).kill_on_drop(true).spawn().context("Could not start GDB")?;
@@ -132,10 +132,10 @@ pub(super) async fn run(spec: &QemuDebugSpec) -> Result<()> {
         }
     }
     let _ = fs::remove_file(&socket);
-    println!(
+    cli_println!(
         "Owned QEMU stopped. Console log retained: {}",
         log.display()
-    );
+    )?;
     result.with_context(|| format!("QEMU/GDB session failed; inspect {}", log.display()))
 }
 

@@ -10,8 +10,8 @@ pub(crate) fn daemon_service(command: DaemonServiceCommand) -> Result<()> {
             let executable = env::current_exe()?.canonicalize()?;
             write_daemon_service(&destination, &daemon_service_unit(&executable)?)?;
             run_systemctl_user(&["daemon-reload"])?;
-            println!("Installed {}", destination.display());
-            println!("Enable auto-start with: systemctl --user enable --now yoctui.service");
+            cli_println!("Installed {}", destination.display())?;
+            cli_println!("Enable auto-start with: systemctl --user enable --now yoctui.service")?;
             Ok(())
         }
         DaemonServiceCommand::Uninstall => {
@@ -30,7 +30,7 @@ pub(crate) fn daemon_service(command: DaemonServiceCommand) -> Result<()> {
                 Err(error) => return Err(error.into()),
             }
             run_systemctl_user(&["daemon-reload"])?;
-            println!("Removed {}", destination.display());
+            cli_println!("Removed {}", destination.display())?;
             Ok(())
         }
         DaemonServiceCommand::Start => run_systemctl_user(&["start", "yoctui.service"]),

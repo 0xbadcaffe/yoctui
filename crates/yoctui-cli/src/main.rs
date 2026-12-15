@@ -1,3 +1,5 @@
+#[macro_use]
+mod cli_output;
 use maintenance_cli::MaintenanceCliCoordinator;
 #[cfg(unix)]
 use yoctui_utils::unix_ms;

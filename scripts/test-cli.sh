@@ -20,6 +20,28 @@ for expected in 'bridge protocol: ok' 'compatibility report:' 'authority: Unavai
   fi
 done
 
+# Close the reader before spawning the CLI so even a one-line response
+# encounters a broken pipe. Also exercise a BitBake that starts but fails.
+printf '#!/bin/sh\nexit 23\n' > "$cli_test_root/bitbake"
+chmod +x "$cli_test_root/bitbake"
+XDG_CONFIG_HOME="$cli_config_dir" XDG_RUNTIME_DIR="$cli_runtime_dir" \
+  PATH="$cli_test_root:$PATH" python3 - "${CARGO_TARGET_DIR:-$repo_root/target}/debug/yoctui" <<'PY'
+import os
+import subprocess
+import sys
+
+doctor = [sys.argv[1], "doctor"]
+report = subprocess.check_output(doctor, text=True, timeout=30)
+assert "bitbake: version check failed" in report, report
+for args in (doctor, doctor + ["--json"]):
+    reader, writer = os.pipe()
+    os.close(reader)
+    try:
+        subprocess.run(args, stdout=writer, check=True, timeout=30)
+    finally:
+        os.close(writer)
+PY
+
 assert_daemon_authority_required() {
   local output status
   set +e

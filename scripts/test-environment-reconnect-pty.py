@@ -42,7 +42,7 @@ def set_paths(terminal, paths):
         terminal.wait_for("s save profile", absent="Enter accept value")
         terminal.wait_for(str(path))
     send(terminal, b"s")
-    terminal.wait_for("Load build environment")
+    terminal.wait_for("[y/Enter] Load environment")
 
 
 def record(environment):
@@ -149,7 +149,7 @@ def main():
             selection.write_text("core-image-refreshed")
             environment_screen(terminal)
             send(terminal, b"\x1bv")
-            terminal.wait_for("Load build environment")
+            terminal.wait_for("[y/Enter] Load environment")
             send(terminal, b"\r")
             terminal.wait_for("Loaded environment", timeout=30)
             second_identity = record(environment)
@@ -159,7 +159,7 @@ def main():
             script.write_text("echo EXPECTED_SETUP_FAILURE >&2\nreturn 23\n")
             environment_screen(terminal)
             send(terminal, b"\x1bv")
-            terminal.wait_for("Load build environment")
+            terminal.wait_for("[y/Enter] Load environment")
             send(terminal, b"\r")
             terminal.wait_for("EXPECTED_SETUP_FAILURE", absent="Load build environment", timeout=20)
             assert record(environment)["daemon_instance_id"] == second_identity["daemon_instance_id"], "Failed initialization stopped the previous daemon"

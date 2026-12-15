@@ -131,13 +131,20 @@ impl OperationCenter {
             },
         );
         let saved = &app.saved_builds.environment;
+        // Preparation only opens a review. It neither starts a load nor
+        // establishes a new connection, even if a previous daemon is live.
+        observe(
+            "Check environment paths and daemon",
+            saved.review_screen.unwrap_or(Screen::BuildEnvironment),
+            work_result(saved.preparing, saved.error.as_deref(), false),
+        );
         observe(
             "Load build environment",
             Screen::BuildEnvironment,
             work_result(
-                saved.loading || saved.preparing,
+                saved.loading,
                 saved.error.as_deref(),
-                saved.plan.is_some() || app.build_environment.connected(),
+                !saved.preparing && saved.plan.is_none() && app.build_environment.connected(),
             ),
         );
         self.observe_local_tools(app);

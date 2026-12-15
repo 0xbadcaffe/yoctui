@@ -76,7 +76,7 @@ impl PseudoMetadata {
         if !metadata.is_file() || metadata.len() > 256 * 1024 * 1024 {
             return None;
         }
-        let db = Connection::open_with_flags(
+        let mut db = Connection::open_with_flags(
             &path,
             OpenFlags::SQLITE_OPEN_READ_ONLY
                 | OpenFlags::SQLITE_OPEN_NO_MUTEX

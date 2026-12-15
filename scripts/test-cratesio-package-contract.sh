@@ -4,7 +4,7 @@ set -euo pipefail
 repo_root="$(git rev-parse --show-toplevel)"
 source "$repo_root/scripts/cratesio-package-contract.sh"
 
-fixture='A Terminal Workbanch for Yocto/BitBake
+fixture='A Terminal Workbench for Yocto/BitBake
 
 Usage: yoctui [OPTIONS] [TARGETS]... [COMMAND]
 
@@ -28,8 +28,8 @@ reject() {
 
 reject '' 'empty help'
 reject 'Ratatui frontend and control client for BitBake' 'obsolete banner only'
-reject 'A Terminal Workbanch for Yocto/BitBake' 'current banner without commands'
-reject "${fixture/'A Terminal Workbanch for Yocto/BitBake'/'Ratatui frontend and control client for BitBake'}" 'old description with current command list'
+reject 'A Terminal Workbench for Yocto/BitBake' 'current banner without commands'
+reject "${fixture/'A Terminal Workbench for Yocto/BitBake'/'Ratatui frontend and control client for BitBake'}" 'old description with current command list'
 reject "prefix$fixture" 'unrelated program prefix'
 
 for missing in \

@@ -156,9 +156,10 @@ def main() -> None:
             wait_for(str(custom_script))
             edit(source)
             send(b"s")
-            wait_for("Load build environment", "Configure build environment")
+            wait_for("[y/Enter] Load environment", "Configure build environment")
             send(b"\x1b")
             wait_for("not configured", "Load build environment")
+            assert "Checking environment paths" not in screen.text(), screen.text()
             assert not marker.exists(), "Browsing or saving executed the source script"
             assert not list((root / "xdg_runtime_dir").rglob("daemon.sock"))
             send(b"q")

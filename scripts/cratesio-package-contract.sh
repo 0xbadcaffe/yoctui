@@ -4,7 +4,7 @@
 yoctui_verify_packaged_help() {
   local package_help="${1-}"
   local marker
-  [[ "${package_help%%$'\n'*}" == 'A Terminal Workbanch for Yocto/BitBake' ]] || return 1
+  [[ "${package_help%%$'\n'*}" == 'A Terminal Workbench for Yocto/BitBake' ]] || return 1
   for marker in \
     'Usage: yoctui [OPTIONS] [TARGETS]... [COMMAND]' \
     $'\nCommands:\n' \

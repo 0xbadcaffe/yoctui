@@ -88,8 +88,9 @@ pub(crate) fn reduce_saved_environment(
             state.preparing = true;
             state.plan = None;
             state.error = None;
-            app.notification =
-                Some("Checking environment paths and daemon; review before initialization.".into());
+            // The operation center shows progress only while the check runs.
+            // A persistent notification here would outlive a cancelled review.
+            app.notification = None;
             Some(Effect::SavedEnvironment(
                 SavedEnvironmentRequest::PrepareProfile {
                     generation: state.generation,
@@ -137,17 +138,31 @@ pub(crate) fn reduce_saved_environment(
             }
             app.saved_builds.environment.preparing = false;
             match result {
-                Ok(plan) if app.active_dialog().is_none() && Some(app.screen)==app.saved_builds.environment.review_screen
-                    && plan.edited_profile==app.saved_builds.environment.requested_profile.is_some()
-                    && app.saved_builds.environment.requested_profile.as_ref().is_none_or(|p| p==&plan.profile) => {
+                Ok(plan)
+                    if app.active_dialog().is_none()
+                        && Some(app.screen) == app.saved_builds.environment.review_screen
+                        && plan.edited_profile
+                            == app.saved_builds.environment.requested_profile.is_some()
+                        && app
+                            .saved_builds
+                            .environment
+                            .requested_profile
+                            .as_ref()
+                            .is_none_or(|p| p == &plan.profile) =>
+                {
                     app.saved_builds.environment.plan = Some(plan.clone());
                     open_dialog(app, Dialog::SavedEnvironmentReview(plan));
                     synchronize_focus(app);
                 }
-                Ok(_) => saved_environment_error(
-                    app,
-                    "Environment review interrupted by navigation or another dialog; return to its screen and retry loading.".into(),
-                ),
+                Ok(_) => {
+                    // No load was confirmed. Keep the active build usable even
+                    // if the user navigated away while the check was pending.
+                    discard_environment_review(app);
+                    saved_environment_error(
+                        app,
+                        "Environment review interrupted by navigation or another dialog; return to its screen and retry loading.".into(),
+                    );
+                }
                 Err(error) => saved_environment_error(app, error),
             }
             None
@@ -173,12 +188,7 @@ pub(crate) fn reduce_saved_environment(
             }
             close_dialog(app);
             synchronize_focus(app);
-            app.saved_builds.environment.plan = None;
-            if let Some(previous) = app.saved_builds.environment.previous_environment.take() {
-                app.build_environment = previous;
-                app.refresh_image_targets();
-            }
-            app.saved_builds.environment.requested_profile = None;
+            discard_environment_review(app);
             None
         }
         SavedEnvironmentAction::Finished { generation, result } => {
@@ -210,6 +220,17 @@ pub(crate) fn reduce_saved_environment(
             }
             None
         }
+    }
+}
+
+fn discard_environment_review(app: &mut App) {
+    let state = &mut app.saved_builds.environment;
+    state.plan = None;
+    state.review_screen = None;
+    state.requested_profile = None;
+    if let Some(previous) = state.previous_environment.take() {
+        app.build_environment = previous;
+        app.refresh_image_targets();
     }
 }
 
@@ -246,6 +267,8 @@ pub fn clear_saved_environment_views(app: &mut App) {
     app.rootfs_composition = fresh.rootfs_composition;
     app.rootfs_group_selection = None;
     app.rootfs_package_selection = None;
+    app.rootfs_package_drilled = false;
+    app.rootfs_pie_frames = 0;
     app.rootfs_entry_selection = None;
     app.overview_image_size_history.clear();
     app.sdk_artifacts = fresh.sdk_artifacts;

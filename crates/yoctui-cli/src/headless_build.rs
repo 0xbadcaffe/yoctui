@@ -15,7 +15,7 @@ pub(crate) async fn headless(
         let workspace = backend.inspect_workspace().await?;
         let _ = update(&mut app, Action::WorkspaceLoaded(workspace));
         if targets.is_empty() {
-            println!("headless inspection completed");
+            cli_println!("headless inspection completed")?;
             return Ok(());
         }
         let request = BuildRequest {
@@ -37,7 +37,7 @@ pub(crate) async fn headless(
         loop {
             let event = backend.next_event().await?;
             if let BackendEvent::Log(entry) = &event {
-                println!("{}", entry.message);
+                cli_println!("{}", entry.message)?;
             }
             let completion = match &event {
                 BackendEvent::BuildCompleted { success, exit_code } => Some((*success, *exit_code)),
@@ -47,11 +47,11 @@ pub(crate) async fn headless(
                 let _ = update(&mut app, action);
             }
             if let Some((success, exit_code)) = completion {
-                println!(
+                cli_println!(
                     "build {}{}",
                     if success { "completed" } else { "failed" },
                     exit_code.map_or_else(String::new, |code| format!(" (exit code {code})"))
-                );
+                )?;
                 if success {
                     return Ok(());
                 }

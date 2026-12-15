@@ -203,6 +203,8 @@ fn saved_environment_switch_clears_path_bound_inspection_not_preferences_or_arch
         .insert("old".into(), vec!["/old/file.bb".into()]);
     app.layer_browser = Some(LayerBrowser::new("old".into(), "/old/root".into()));
     app.rootfs_request_generation = 12;
+    app.rootfs_package_drilled = true;
+    app.rootfs_pie_frames = 6;
     let records = app.saved_builds.records.clone();
     let preferences = app.preferences.clone();
     app.kernel_debug.generation = 12;
@@ -236,4 +238,39 @@ fn saved_environment_switch_clears_path_bound_inspection_not_preferences_or_arch
     assert_eq!(app.saved_builds.records, records);
     assert_eq!(app.preferences, preferences);
     assert_eq!(app.rootfs_request_generation, 12);
+    assert!(!app.rootfs_package_drilled);
+    assert_eq!(app.rootfs_pie_frames, 0);
+}
+
+#[test]
+fn leaving_before_environment_review_keeps_the_previous_build_connected() {
+    let (mut app, mut plan) = fixture();
+    app.screen = Screen::BuildEnvironment;
+    let mut old = plan.profile.clone();
+    old.build_dir = "/yocto/previous".into();
+    app.build_environment = BuildEnvironmentState::Connected(old.clone());
+    plan.edited_profile = true;
+    let Some(Effect::SavedEnvironment(SavedEnvironmentRequest::PrepareProfile {
+        generation, ..
+    })) = act(
+        &mut app,
+        SavedEnvironmentAction::BeginProfile(plan.profile.clone()),
+    )
+    else {
+        panic!("expected a review request");
+    };
+    update(&mut app, Action::Open(Screen::Tasks));
+    act(
+        &mut app,
+        SavedEnvironmentAction::Prepared {
+            generation,
+            result: Ok(plan),
+        },
+    );
+    assert_eq!(app.screen, Screen::Tasks);
+    assert!(app.active_dialog().is_none());
+    assert_eq!(app.build_environment, BuildEnvironmentState::Connected(old));
+    assert!(app.saved_builds.environment.requested_profile.is_none());
+    assert!(app.saved_builds.environment.plan.is_none());
+    assert!(act(&mut app, SavedEnvironmentAction::Confirm).is_none());
 }
