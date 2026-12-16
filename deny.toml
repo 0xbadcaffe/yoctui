@@ -13,6 +13,12 @@ allow = [
   "Zlib",
 ]
 confidence-threshold = 0.8
+# Filesystem watcher only. Review new versions before updating their notices.
+exceptions = [
+  { crate = "notify@=8.2.0", allow = ["CC0-1.0"] },
+  { crate = "inotify@=0.11.5", allow = ["ISC"] },
+  { crate = "inotify-sys@=0.1.8", allow = ["ISC"] },
+]
 
 [bans]
 multiple-versions = "warn"

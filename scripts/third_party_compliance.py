@@ -20,6 +20,7 @@ AUDIT_PATH = REPO_ROOT / "docs/compliance/widget-candidates.toml"
 CANDIDATE_SBOM_PATH = REPO_ROOT / "docs/compliance/widget-candidates.cdx.json"
 NOTICE_PATH = REPO_ROOT / "docs/compliance/THIRD_PARTY_NOTICES.md"
 SBOM_PATH = REPO_ROOT / "docs/compliance/yoctui.cdx.json"
+CLI_LICENSES = REPO_ROOT / "crates/yoctui-cli/licenses"
 EXPECTED_CANDIDATES = {
     "ratatui-image",
     "ratatui-textarea",
@@ -327,10 +328,51 @@ def write_candidate_sbom(manifest: Path) -> None:
     CANDIDATE_SBOM_PATH.write_bytes(json_bytes(sbom))
 
 
+def exception_notices(metadata: dict[str, Any]) -> dict[Path, bytes]:
+    policy = tomllib.loads((REPO_ROOT / "deny.toml").read_text(encoding="utf-8"))
+    packages = {
+        f"{package['name']}@={package['version']}": package
+        for package in third_party_packages(metadata)
+    }
+    files = {}
+    for exception in policy["licenses"].get("exceptions", []):
+        spec = exception["crate"]
+        package = packages.get(spec)
+        if package is None or exception["allow"] != [package["license"]]:
+            raise ValueError(f"license exception must match one locked crate and license: {spec}")
+        materials = notice_materials(package)
+        if not materials:
+            raise ValueError(f"missing packaged notice for {spec}")
+        for filename, content in materials:
+            files[CLI_LICENSES / f"{package['name']}-{package['version']}" / filename] = content
+    return files
+
+
+def verify_package_lock(path: Path) -> None:
+    reviewed = load_lock(REPO_ROOT / "Cargo.lock")
+    for key, package in load_lock(path).items():
+        name, version, _ = key
+        # Published workspace members point at crates.io until patched locally.
+        if (name, version, "local") in reviewed:
+            continue
+        if key not in reviewed or package.get("checksum") != reviewed[key].get("checksum"):
+            raise ValueError(f"unreviewed dependency in {path}: {name} {version}")
+
+
 def verify_shipped(write: bool) -> None:
     metadata = cargo_metadata()
     notices = build_notices(metadata, REPO_ROOT / "Cargo.lock").encode()
     sbom = json_bytes(build_sbom(metadata, REPO_ROOT / "Cargo.lock"))
+    files = exception_notices(metadata)
+    unexpected = {path for path in CLI_LICENSES.rglob("*") if path.is_file()} - files.keys()
+    if unexpected:
+        raise ValueError(f"review obsolete CLI notices: {sorted(unexpected)}")
+    for path, content in files.items():
+        if write:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+        else:
+            compare(path, content)
     if write:
         NOTICE_PATH.write_bytes(notices)
         SBOM_PATH.write_bytes(sbom)
@@ -345,6 +387,7 @@ def main() -> int:
     subparsers = parser.add_subparsers(dest="command", required=True)
     shipped = subparsers.add_parser("shipped")
     shipped.add_argument("--write", action="store_true")
+    shipped.add_argument("--package-lock", type=Path, action="append", default=[])
     candidates = subparsers.add_parser("candidates")
     candidates.add_argument("--audit", type=Path, default=AUDIT_PATH)
     candidates.add_argument("--sbom", type=Path, default=CANDIDATE_SBOM_PATH)
@@ -353,6 +396,8 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.command == "shipped":
+            for path in args.package_lock:
+                verify_package_lock(path)
             verify_shipped(args.write)
         elif args.command == "candidates":
             validate_candidate_audit(args.audit, args.sbom)

@@ -5,7 +5,7 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 source "$repo_root/scripts/cratesio-package-contract.sh"
 
-version="0.1.391"
+version="0.1.392"
 public_crates=(
   yoctui-utils
   yoctui-model
@@ -16,7 +16,8 @@ public_crates=(
   yoctui
 )
 work_dir="$(mktemp -d)"
-package_target_dir="$repo_root/target/cratesio-package"
+target_dir="$(realpath -m "${CARGO_TARGET_DIR:-$repo_root/target}")"
+package_target_dir="$target_dir/cratesio-package"
 trap 'rm -rf "$work_dir"' EXIT
 
 for private_manifest in crates/yoctui-e2e/Cargo.toml crates/yoctui-shell/Cargo.toml; do
@@ -30,10 +31,11 @@ package_args=()
 for crate_name in "${public_crates[@]}"; do
   package_args+=(--package "$crate_name")
 done
-cargo package "${package_args[@]}" --allow-dirty --no-verify
+cargo fetch --locked
+cargo package "${package_args[@]}" --locked --allow-dirty --no-verify
 
 for crate_name in "${public_crates[@]}"; do
-  archive="target/package/${crate_name}-${version}.crate"
+  archive="$target_dir/package/${crate_name}-${version}.crate"
   if [[ ! -s "$archive" ]]; then
     printf 'missing package archive: %s\n' "$archive" >&2
     exit 1
@@ -51,7 +53,9 @@ for crate_name in "${public_crates[@]}"; do
   tar -xzf "$archive" -C "$work_dir"
 done
 
-if ! tar -tzf "target/package/yoctui-bitbake-${version}.crate" \
+diff -r crates/yoctui-cli/licenses "$work_dir/yoctui-$version/licenses"
+
+if ! tar -tzf "$target_dir/package/yoctui-bitbake-${version}.crate" \
   | grep -E '/bridge/yoctui_bridge.py$' >/dev/null; then
   printf '%s\n' 'yoctui-bitbake package does not contain the bundled bridge source' >&2
   exit 1
@@ -71,14 +75,20 @@ fi
   done
 } >"$work_dir/Cargo.toml"
 
+# Drop the private workspace members while retaining the reviewed dependencies.
+cp Cargo.lock "$work_dir/Cargo.lock"
+cargo metadata --offline --format-version 1 --manifest-path "$work_dir/Cargo.toml" >/dev/null
+python3 scripts/third_party_compliance.py shipped \
+  --package-lock "$work_dir/Cargo.lock" --package-lock "$work_dir/yoctui-$version/Cargo.lock"
+
 CARGO_TARGET_DIR="$package_target_dir" \
-  cargo check --manifest-path "$work_dir/Cargo.toml" --workspace --all-features
+  cargo check --locked --manifest-path "$work_dir/Cargo.toml" --workspace --all-features
 
 config_dir="$work_dir/config"
 mkdir -p "$config_dir" "$work_dir/build" "$work_dir/runtime" "$work_dir/state"
 chmod 700 "$work_dir/runtime"
 version_output="$(
-  XDG_CONFIG_HOME="$config_dir" CARGO_TARGET_DIR="$package_target_dir" cargo run \
+  XDG_CONFIG_HOME="$config_dir" CARGO_TARGET_DIR="$package_target_dir" cargo run --locked \
     --manifest-path "$work_dir/Cargo.toml" -p yoctui --quiet -- --version
 )"
 if [[ "$version_output" != "yoctui ${version}" ]]; then
@@ -87,7 +97,7 @@ if [[ "$version_output" != "yoctui ${version}" ]]; then
 fi
 
 help_output="$(
-  XDG_CONFIG_HOME="$config_dir" CARGO_TARGET_DIR="$package_target_dir" cargo run \
+  XDG_CONFIG_HOME="$config_dir" CARGO_TARGET_DIR="$package_target_dir" cargo run --locked \
     --manifest-path "$work_dir/Cargo.toml" -p yoctui --quiet -- --help
 )"
 if ! yoctui_verify_packaged_help "$help_output"; then

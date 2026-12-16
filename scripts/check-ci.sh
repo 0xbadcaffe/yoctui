@@ -43,6 +43,8 @@ required_workflow = (
     "ruff format --check crates/yoctui-bitbake/bridge bridge/tests",
     "--cov-fail-under=75",
     "compatibility-fast:",
+    "cargo deny --locked check licenses",
+    "./scripts/verify-third-party-notices.sh",
     "./scripts/test-release-compatibility.sh",
     "compatibility-live:",
     "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'",

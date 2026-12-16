@@ -10,7 +10,7 @@ fn absolute(path: Option<PathBuf>) -> Option<PathBuf> {
 /// Resolve the user's home, falling back to the current directory for browsing.
 /// Do not use this fallback to choose a persistent configuration destination.
 pub fn home_dir() -> PathBuf {
-    absolute(dirs::home_dir())
+    absolute(std::env::home_dir())
         .or_else(|| std::env::current_dir().ok())
         .unwrap_or_else(|| PathBuf::from(std::path::MAIN_SEPARATOR_STR))
 }
@@ -37,7 +37,7 @@ fn xdg_directory(value: Option<PathBuf>, home: Option<PathBuf>, suffix: &str) ->
 pub fn config_dir() -> Option<PathBuf> {
     xdg_directory(
         std::env::var_os("XDG_CONFIG_HOME").map(PathBuf::from),
-        dirs::home_dir(),
+        std::env::home_dir(),
         ".config",
     )
 }
@@ -46,7 +46,7 @@ pub fn config_dir() -> Option<PathBuf> {
 pub fn state_dir() -> Option<PathBuf> {
     xdg_directory(
         std::env::var_os("XDG_STATE_HOME").map(PathBuf::from),
-        dirs::home_dir(),
+        std::env::home_dir(),
         ".local/state",
     )
 }

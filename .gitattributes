@@ -1,0 +1,2 @@
+# Preserve upstream license bytes, including original line endings and spaces.
+crates/yoctui-cli/licenses/*/LICENSE* -text whitespace=-blank-at-eol

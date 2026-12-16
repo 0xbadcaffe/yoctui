@@ -9,6 +9,10 @@ that have only been evaluated.
   SHA-256 hashes.
 - `yoctui.cdx.json` is the matching CycloneDX 1.5 component and dependency
   graph for the shipped lockfile.
+- `crates/yoctui-cli/licenses/` contains the original license files for the
+  exact crate versions granted exceptions in `deny.toml`. Cargo includes this
+  directory in the `yoctui` crate. Review new versions before changing an
+  exception and remove obsolete notices when updating the dependency.
 - `widget-candidates.toml` records the exact crate version, registry checksum,
   source, repository, SPDX expression, declared MSRV, selected features,
   Ratatui 0.30 compatibility, transitive closure, owner task, and explicit
@@ -45,3 +49,8 @@ Verify the committed evidence and the locked offline build:
 ./scripts/verify-widget-dependencies.sh
 cargo deny check
 ```
+
+Use `./scripts/package-release.sh` to build a native Linux archive and
+`SHA256SUMS` under `target/dist/v<version>/<host>/`. The archive includes
+Yoctui's MIT license, the original exception notices and the full third-party
+inventory under `licenses/`. The script only builds local artifacts.

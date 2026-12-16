@@ -2210,84 +2210,6 @@
     {
       "authors": [
         {
-          "name": "Simon Ochsenreither <simon@ochsenreither.de>"
-        }
-      ],
-      "bom-ref": "pkg:cargo/dirs@7.0.0",
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://codeberg.org/dirs/dirs-rs"
-        },
-        {
-          "type": "distribution",
-          "url": "https://crates.io/crates/dirs/7.0.0"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "8d57d423b3c82e89b9a24ca3091fee61f456a26edbd28d26c65906f4bc1dcd8f"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "name": "dirs",
-      "properties": [
-        {
-          "name": "cargo:source",
-          "value": "registry+https://github.com/rust-lang/crates.io-index"
-        }
-      ],
-      "purl": "pkg:cargo/dirs@7.0.0",
-      "type": "library",
-      "version": "7.0.0"
-    },
-    {
-      "authors": [
-        {
-          "name": "Simon Ochsenreither <simon@ochsenreither.de>"
-        }
-      ],
-      "bom-ref": "pkg:cargo/dirs-sys@0.5.0",
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/dirs-dev/dirs-sys-rs"
-        },
-        {
-          "type": "distribution",
-          "url": "https://crates.io/crates/dirs-sys/0.5.0"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "e01a3366d27ee9890022452ee61b2b63a67e6f13f58900b651ff5665f0bb1fab"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "name": "dirs-sys",
-      "properties": [
-        {
-          "name": "cargo:source",
-          "value": "registry+https://github.com/rust-lang/crates.io-index"
-        }
-      ],
-      "purl": "pkg:cargo/dirs-sys@0.5.0",
-      "type": "library",
-      "version": "0.5.0"
-    },
-    {
-      "authors": [
-        {
           "name": "Slint Developers <info@slint.dev>"
         }
       ],
@@ -3231,45 +3153,6 @@
       "purl": "pkg:cargo/generic-array@0.14.7",
       "type": "library",
       "version": "0.14.7"
-    },
-    {
-      "authors": [
-        {
-          "name": "The Rand Project Developers"
-        }
-      ],
-      "bom-ref": "pkg:cargo/getrandom@0.2.17",
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/rust-random/getrandom"
-        },
-        {
-          "type": "distribution",
-          "url": "https://crates.io/crates/getrandom/0.2.17"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT OR Apache-2.0"
-        }
-      ],
-      "name": "getrandom",
-      "properties": [
-        {
-          "name": "cargo:source",
-          "value": "registry+https://github.com/rust-lang/crates.io-index"
-        }
-      ],
-      "purl": "pkg:cargo/getrandom@0.2.17",
-      "type": "library",
-      "version": "0.2.17"
     },
     {
       "authors": [
@@ -4544,45 +4427,6 @@
     {
       "authors": [
         {
-          "name": "4lDO2 <4lDO2@protonmail.com>"
-        }
-      ],
-      "bom-ref": "pkg:cargo/libredox@0.1.24",
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://gitlab.redox-os.org/redox-os/libredox.git"
-        },
-        {
-          "type": "distribution",
-          "url": "https://crates.io/crates/libredox/0.1.24"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "6480ccc157a1389bb2e4891b24751b0f798ba640d22386f23143fbcc89da195a"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ],
-      "name": "libredox",
-      "properties": [
-        {
-          "name": "cargo:source",
-          "value": "registry+https://github.com/rust-lang/crates.io-index"
-        }
-      ],
-      "purl": "pkg:cargo/libredox@0.1.24",
-      "type": "library",
-      "version": "0.1.24"
-    },
-    {
-      "authors": [
-        {
           "name": "The rusqlite developers"
         }
       ],
@@ -5702,45 +5546,6 @@
       "purl": "pkg:cargo/once_cell_polyfill@1.70.2",
       "type": "library",
       "version": "1.70.2"
-    },
-    {
-      "authors": [
-        {
-          "name": "Simon Ochsenreither <simon@ochsenreither.de>"
-        }
-      ],
-      "bom-ref": "pkg:cargo/option-ext@0.2.0",
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://github.com/soc/option-ext.git"
-        },
-        {
-          "type": "distribution",
-          "url": "https://crates.io/crates/option-ext/0.2.0"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MPL-2.0"
-        }
-      ],
-      "name": "option-ext",
-      "properties": [
-        {
-          "name": "cargo:source",
-          "value": "registry+https://github.com/rust-lang/crates.io-index"
-        }
-      ],
-      "purl": "pkg:cargo/option-ext@0.2.0",
-      "type": "library",
-      "version": "0.2.0"
     },
     {
       "authors": [
@@ -7444,48 +7249,6 @@
       "purl": "pkg:cargo/redox_syscall@0.5.18",
       "type": "library",
       "version": "0.5.18"
-    },
-    {
-      "authors": [
-        {
-          "name": "Jose Narvaez <goyox86@gmail.com>"
-        },
-        {
-          "name": "Wesley Hershberger <mggmugginsmc@gmail.com>"
-        }
-      ],
-      "bom-ref": "pkg:cargo/redox_users@0.5.2",
-      "externalReferences": [
-        {
-          "type": "vcs",
-          "url": "https://gitlab.redox-os.org/redox-os/users"
-        },
-        {
-          "type": "distribution",
-          "url": "https://crates.io/crates/redox_users/0.5.2"
-        }
-      ],
-      "hashes": [
-        {
-          "alg": "SHA-256",
-          "content": "a4e608c6638b9c18977b00b475ac1f28d14e84b27d8d42f70e0bf1e3dec127ac"
-        }
-      ],
-      "licenses": [
-        {
-          "expression": "MIT"
-        }
-      ],
-      "name": "redox_users",
-      "properties": [
-        {
-          "name": "cargo:source",
-          "value": "registry+https://github.com/rust-lang/crates.io-index"
-        }
-      ],
-      "purl": "pkg:cargo/redox_users@0.5.2",
-      "type": "library",
-      "version": "0.5.2"
     },
     {
       "authors": [
@@ -12463,21 +12226,6 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/libc@0.2.186",
-        "pkg:cargo/option-ext@0.2.0",
-        "pkg:cargo/redox_users@0.5.2",
-        "pkg:cargo/windows-sys@0.60.2"
-      ],
-      "ref": "pkg:cargo/dirs-sys@0.5.0"
-    },
-    {
-      "dependsOn": [
-        "pkg:cargo/dirs-sys@0.5.0"
-      ],
-      "ref": "pkg:cargo/dirs@7.0.0"
-    },
-    {
-      "dependsOn": [
         "pkg:cargo/litrs@1.0.0"
       ],
       "ref": "pkg:cargo/document-features@0.2.12"
@@ -12608,14 +12356,6 @@
         "pkg:cargo/version_check@0.9.5"
       ],
       "ref": "pkg:cargo/generic-array@0.14.7"
-    },
-    {
-      "dependsOn": [
-        "pkg:cargo/cfg-if@1.0.4",
-        "pkg:cargo/libc@0.2.186",
-        "pkg:cargo/wasi@0.11.1+wasi-snapshot-preview1"
-      ],
-      "ref": "pkg:cargo/getrandom@0.2.17"
     },
     {
       "dependsOn": [
@@ -12844,12 +12584,6 @@
     },
     {
       "dependsOn": [
-        "pkg:cargo/libc@0.2.186"
-      ],
-      "ref": "pkg:cargo/libredox@0.1.24"
-    },
-    {
-      "dependsOn": [
         "pkg:cargo/cc@1.5.1",
         "pkg:cargo/pkg-config@0.3.34",
         "pkg:cargo/vcpkg@0.2.15"
@@ -13022,10 +12756,6 @@
     {
       "dependsOn": [],
       "ref": "pkg:cargo/once_cell_polyfill@1.70.2"
-    },
-    {
-      "dependsOn": [],
-      "ref": "pkg:cargo/option-ext@0.2.0"
     },
     {
       "dependsOn": [
@@ -13342,14 +13072,6 @@
         "pkg:cargo/bitflags@2.13.1"
       ],
       "ref": "pkg:cargo/redox_syscall@0.5.18"
-    },
-    {
-      "dependsOn": [
-        "pkg:cargo/getrandom@0.2.17",
-        "pkg:cargo/libredox@0.1.24",
-        "pkg:cargo/thiserror@2.0.19"
-      ],
-      "ref": "pkg:cargo/redox_users@0.5.2"
     },
     {
       "dependsOn": [
@@ -14179,7 +13901,7 @@
     "properties": [
       {
         "name": "yoctui:cargo-lock-sha256",
-        "value": "e34ac098f402a0b80f0115b0d283432e7a7403d9c4cd053489e54d9d049c403d"
+        "value": "098e0a52e19cf0d646ab7e5f189c984d884554e8445c8d9b0a523876693fd516"
       }
     ],
     "tools": {
@@ -14192,7 +13914,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:95a7184f-5980-513e-9bad-6802678d977b",
+  "serialNumber": "urn:uuid:78a53ffc-2ac1-5bbb-989a-cff85a9615b3",
   "specVersion": "1.5",
   "version": 1
 }

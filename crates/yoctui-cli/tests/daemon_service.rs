@@ -66,5 +66,26 @@ fn daemon_service_installs_manages_and_removes_user_unit_without_root() {
     let uninstall = invoke("uninstall", None);
     assert!(uninstall.status.success());
     assert!(!unit.exists());
+
+    // With no usable XDG override, keep using the user's existing ~/.config.
+    let home = root.join("home with spaces-λ");
+    let default_unit = home.join(".config/systemd/user/yoctui.service");
+    for xdg in [None, Some(""), Some("relative")] {
+        let mut command = Command::new(binary);
+        command
+            .current_dir(&root)
+            .args(["daemon", "service", "install"])
+            .env("PATH", &bin)
+            .env("HOME", &home)
+            .env("YOCTUI_SYSTEMCTL_LOG", &log)
+            .env_remove("XDG_CONFIG_HOME");
+        if let Some(value) = xdg {
+            command.env("XDG_CONFIG_HOME", value);
+        }
+        let result = command.output().unwrap();
+        assert!(result.status.success(), "{xdg:?}: {result:?}");
+        assert_eq!(fs::read_to_string(&default_unit).unwrap(), text);
+        fs::remove_file(&default_unit).unwrap();
+    }
     fs::remove_dir_all(root).unwrap();
 }

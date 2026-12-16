@@ -19,6 +19,16 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.97.0
       - uses: actions/setup-python@v5
         with: { python-version: '3.12' }
+      - name: Check locked licenses and packaged notices
+        run: |
+          archive=cargo-deny-0.20.2-x86_64-unknown-linux-musl
+          curl -fsSL --retry 3 "https://github.com/EmbarkStudios/cargo-deny/releases/download/0.20.2/$archive.tar.gz" -o "$RUNNER_TEMP/$archive.tar.gz"
+          echo "9f12ed4c49936e09b48bf862b595cde2fe64fcbd9d74dfacac6131ca824c8d5f  $RUNNER_TEMP/$archive.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive.tar.gz" -C "$RUNNER_TEMP" "$archive/cargo-deny"
+          cargo fetch --locked
+          PATH="$RUNNER_TEMP/$archive:$PATH" cargo deny --locked check licenses
+          ./scripts/verify-third-party-notices.sh
+          python3 -m unittest scripts/test_third_party_compliance.py
       - run: python3 -m pip install pytest
       - name: Run deterministic release compatibility gates
         run: ./scripts/test-release-compatibility.sh

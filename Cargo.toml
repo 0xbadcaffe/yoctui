@@ -14,7 +14,7 @@ exclude = ["fuzz"]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.391"
+version = "0.1.392"
 edition = "2024"
 license = "MIT"
 authors = ["Roy Cohen <roy@0xbadcaffe.dev>"]
@@ -40,7 +40,8 @@ tui-piechart = { version = "=1.0.2", default-features = false }
 tui-term = { version = "=0.3.4", default-features = false }
 tui-logger = { version = "=0.18.3", default-features = false }
 log = "0.4"
-notify = "8.2"
+# Keep the direct watcher on the version reviewed in deny.toml, even without --locked.
+notify = "=8.2.0"
 tui-tree-widget = { version = "=0.24.1", default-features = false }
 tokio = { version = "1.53.4", features = ["macros", "rt-multi-thread", "process", "io-util", "sync", "time", "signal", "fs"] }
 toml = "0.9"
