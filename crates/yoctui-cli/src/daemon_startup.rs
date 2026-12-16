@@ -6,6 +6,13 @@ pub(crate) struct StartupWorkspace {
     pub task_metadata: Vec<(yoctui_model::RecipeIdentity, Vec<String>)>,
 }
 
+// A cold parse on a two-worker Xilinx BSP can take ten minutes by itself.
+// Give the other requests their own deadlines even when parsing finishes late.
+#[cfg(unix)]
+const COLD_RECIPE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+#[cfg(unix)]
+const METADATA_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
+
 #[cfg(unix)]
 pub(crate) async fn inspect_daemon_startup_workspace(
     startup_environment: &BTreeMap<String, String>,
@@ -46,10 +53,14 @@ pub(crate) async fn inspect_daemon_startup_workspace(
     let result = tokio::select! {
         biased;
         _ = &mut cancelled => Err(anyhow::anyhow!("startup metadata scan cancelled")),
-        result = tokio::time::timeout(Duration::from_secs(600), async {
-            let mut workspace = backend.inspect_workspace().await?;
-            workspace.recipes = backend.list_recipes(None).await?;
-            workspace.layers = backend.list_layers().await?;
+        result = async {
+            use tokio::time::timeout;
+            let mut workspace = timeout(METADATA_REQUEST_TIMEOUT, backend.inspect_workspace())
+                .await.context("startup workspace inspection timed out")??;
+            workspace.recipes = timeout(COLD_RECIPE_TIMEOUT, backend.list_recipes(None))
+                .await.context("startup recipe inventory timed out")??;
+            workspace.layers = timeout(METADATA_REQUEST_TIMEOUT, backend.list_layers())
+                .await.context("startup layer inventory timed out")??;
             let mut candidates = preferred_targets;
             // The default Poky validation image is a fallback only when it
             // actually exists in this parsed inventory. No task is inferred
@@ -65,7 +76,16 @@ pub(crate) async fn inspect_daemon_startup_workspace(
                     && !workspace.recipes.iter().any(|recipe| recipe.name == candidate) {
                     continue;
                 }
-                match backend.get_recipe_metadata(candidate.clone()).await {
+                let Ok(metadata) = timeout(
+                    METADATA_REQUEST_TIMEOUT,
+                    backend.get_recipe_metadata(candidate.clone()),
+                ).await else {
+                    // The request is still outstanding. Keep the complete inventory
+                    // and avoid issuing further queries on this bridge.
+                    tracing::warn!(recipe = %candidate, "task metadata timed out; capability remains unknown");
+                    break;
+                };
+                match metadata {
                     Ok(metadata) => {
                         if let (Some(tasks), Some(sources)) = (metadata.tasks, metadata.sources)
                             && tasks.len() <= 1024
@@ -78,7 +98,7 @@ pub(crate) async fn inspect_daemon_startup_workspace(
                 }
             }
             Ok::<_, anyhow::Error>(Some(StartupWorkspace { workspace, task_metadata }))
-        }) => result.context("startup metadata scan exceeded ten minutes").and_then(|result| result),
+        } => result,
     };
     if result.is_err()
         || !matches!(

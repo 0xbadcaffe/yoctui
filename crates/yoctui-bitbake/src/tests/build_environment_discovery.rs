@@ -53,3 +53,48 @@ fn legacy_sibling_source_and_invalid_setups_remain_distinct() {
     );
     fs::remove_dir_all(root).unwrap();
 }
+
+#[tokio::test]
+async fn xilinx_manifest_sources_vendor_wrapper_with_selected_build() {
+    let root = std::env::temp_dir().join(format!("yoctui-xilinx-{}", std::process::id()));
+    let build = root.join("build");
+    let poky = root.join("sources/poky");
+    fs::create_dir_all(build.join("conf")).unwrap();
+    fs::create_dir_all(&poky).unwrap();
+    fs::write(build.join("conf/local.conf"), "").unwrap();
+    fs::write(build.join("conf/bblayers.conf"), "").unwrap();
+    let setup = root.join("setupsdk");
+    fs::write(
+        &setup,
+        r#"export TEMPLATECONF="$PWD/sources/meta-petalinux/conf/templates/default"
+source "$PWD/sources/poky/oe-init-build-env" "$@"
+"#,
+    )
+    .unwrap();
+    assert!(discover_build_environment(&build, None).is_none());
+    fs::write(poky.join("oe-init-build-env"), "export BUILDDIR=\"$1\"\n").unwrap();
+    let profile = discover_build_environment(&build, None).unwrap();
+    assert_eq!(profile.init_script, setup);
+    assert_eq!(profile.source_dir, root);
+    assert_eq!(discover_build_environment(&root, None).unwrap(), profile);
+    assert_eq!(
+        discover_build_environment(&build, Some(&root)).unwrap(),
+        profile
+    );
+    let initialized = crate::BuildEnvironmentAdapter::default()
+        .initialize(profile)
+        .await
+        .unwrap();
+    assert_eq!(Path::new(&initialized.environment["BUILDDIR"]), build);
+    assert_eq!(
+        Path::new(&initialized.environment["TEMPLATECONF"]),
+        root.join("sources/meta-petalinux/conf/templates/default")
+    );
+    assert_eq!(
+        discover_build_environment(&build, Some(&poky))
+            .unwrap()
+            .init_script,
+        poky.join("oe-init-build-env")
+    );
+    fs::remove_dir_all(root).unwrap();
+}
