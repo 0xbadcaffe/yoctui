@@ -159,6 +159,26 @@ async fn configuration_watcher_detects_atomic_local_conf_save_without_querying_o
 }
 
 #[test]
+fn configuration_watcher_ignores_init_script_directory_chmod_but_keeps_file_changes() {
+    use notify::event::{MetadataKind, ModifyKind};
+
+    let conf = tempfile::tempdir().unwrap();
+    let file = conf.path().join("local.conf");
+    fs::write(&file, "MACHINE = \"qemuarm64\"\n").unwrap();
+    let chmod = notify::Event::new(EventKind::Modify(ModifyKind::Metadata(
+        MetadataKind::Permissions,
+    )));
+    assert!(!configuration_changed(
+        &chmod.clone().add_path(conf.path().into())
+    ));
+    assert!(configuration_changed(&chmod.add_path(file)));
+    let rename = notify::Event::new(EventKind::Modify(ModifyKind::Name(
+        notify::event::RenameMode::Any,
+    )));
+    assert!(configuration_changed(&rename.add_path(conf.path().into())));
+}
+
+#[test]
 fn configuration_image_features_edit_is_validated_and_preserves_other_assignments() {
     let build = std::env::temp_dir().join(format!("yoctui-config-features-{}", std::process::id()));
     fs::create_dir_all(build.join("conf")).unwrap();

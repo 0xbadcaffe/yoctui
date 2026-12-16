@@ -71,6 +71,26 @@ async fn wait_refresh(io: &mut ImageArtifactRefresh, app: &mut App) {
 }
 
 #[tokio::test]
+async fn terminal_f8_dispatches_the_first_deploy_scan() {
+    let fixture = Fixture::new();
+    let path = fixture
+        .deploy()
+        .join("core-image-minimal-qemux86-64.rootfs.ext4");
+    fs::write(&path, b"image").unwrap();
+    let mut app = fixture.app();
+    app.screen = Screen::TerminalSessions;
+    let adapter = ImageArtifactAdapter::new(fixture.deploy());
+    let mut operation = None;
+    let action = direct_menu_shortcut_action(&app, Input::F8, false).unwrap();
+    apply_direct_menu_shortcut(&mut app, action, Some(&adapter), &mut operation);
+    assert_eq!(app.screen, Screen::Images);
+    let worker = operation.expect("terminal F8 left Images loading without a scan");
+    let event = worker.handle.await.unwrap();
+    update(&mut app, model_action_from_backend_event(event).unwrap());
+    assert_eq!(app.selected_image_artifact().unwrap().identity.path, path);
+}
+
+#[tokio::test]
 async fn artifact_auto_refresh_watches_create_modify_remove_and_preserves_selection() {
     let fixture = Fixture::new();
     let first = fixture

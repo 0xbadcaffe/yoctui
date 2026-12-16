@@ -8,8 +8,7 @@ pub(crate) struct StartupWorkspace {
 
 // A cold parse on a two-worker Xilinx BSP can take ten minutes by itself.
 // Give the other requests their own deadlines even when parsing finishes late.
-#[cfg(unix)]
-const COLD_RECIPE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
+pub(crate) const COLD_RECIPE_TIMEOUT: Duration = Duration::from_secs(30 * 60);
 #[cfg(unix)]
 const METADATA_REQUEST_TIMEOUT: Duration = Duration::from_secs(120);
 

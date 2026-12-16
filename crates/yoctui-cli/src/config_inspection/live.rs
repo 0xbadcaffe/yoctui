@@ -5,11 +5,23 @@ use std::sync::mpsc::{Receiver, sync_channel};
 
 mod query;
 
+fn configuration_changed(event: &notify::Event) -> bool {
+    match event.kind {
+        // oe-setup-builddir runs chmod on conf/ on every initialization.
+        // Treating that as a save invalidates the query that triggered it.
+        EventKind::Modify(notify::event::ModifyKind::Metadata(_)) => {
+            event.paths.is_empty() || event.paths.iter().any(|path| !path.is_dir())
+        }
+        EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_) => true,
+        _ => false,
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct ConfigurationIo {
     context: Option<(PathBuf, Option<PathBuf>)>,
     watcher: Option<RecommendedWatcher>,
-    events: Option<Receiver<notify::Result<notify::Event>>>,
+    events: Option<Receiver<()>>,
     watched: std::collections::HashSet<PathBuf>,
     worker: Option<crate::daemon_metadata::StartupMetadata<query::FreshConfiguration>>,
     requested: Option<VariableIdentity>,
@@ -55,16 +67,11 @@ impl ConfigurationIo {
     }
 
     fn start_watching(&mut self, app: &App, build_dir: &Path) {
-        let (send, events) = sync_channel(64);
+        let (send, events) = sync_channel(1);
         match notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-            if event.as_ref().map_or(true, |event| {
-                matches!(
-                    event.kind,
-                    EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
-                )
-            }) {
+            if event.as_ref().map_or(true, configuration_changed) {
                 // A full queue already contains a refresh trigger; never grow it.
-                let _ = send.try_send(event);
+                let _ = send.try_send(());
             }
         }) {
             Ok(watcher) => {
@@ -115,18 +122,11 @@ impl ConfigurationIo {
         }
         self.visible = visible;
         let mut changed = false;
-        if self.events.as_ref().is_some_and(|events| {
-            events.try_iter().take(1024).fold(false, |dirty, event| {
-                dirty
-                    | (event.is_err()
-                        || event.is_ok_and(|event| {
-                            matches!(
-                                event.kind,
-                                EventKind::Create(_) | EventKind::Modify(_) | EventKind::Remove(_)
-                            )
-                        }))
-            })
-        }) {
+        if self
+            .events
+            .as_ref()
+            .is_some_and(|events| events.try_recv().is_ok())
+        {
             self.refresh();
             self.ready_at = Some(Instant::now() + Duration::from_millis(350));
         }

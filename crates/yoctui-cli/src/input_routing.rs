@@ -56,6 +56,20 @@ pub(crate) fn direct_menu_shortcut_action(
     }
 }
 
+pub(crate) fn apply_direct_menu_shortcut(
+    app: &mut App,
+    action: Action,
+    adapter: Option<&ImageArtifactAdapter>,
+    operation: &mut Option<ImageArtifactBackgroundOperation>,
+) {
+    // F8 from a terminal bypasses normal workspace routing. Opening Images
+    // marks the inventory loading, so its first scan must be dispatched here.
+    if let Some(effect @ Effect::GetImageArtifacts(_)) = compatibility_workspace_action(app, action)
+    {
+        begin_image_artifact_operation(app, adapter, operation, effect);
+    }
+}
+
 pub(crate) fn pane_focus_route(app: &App, input: Input) -> Option<Action> {
     focus_action_for_app(app, input)
 }

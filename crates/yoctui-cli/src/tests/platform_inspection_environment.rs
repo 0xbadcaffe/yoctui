@@ -2,6 +2,17 @@ use super::*;
 use std::os::unix::fs::PermissionsExt;
 use std::sync::atomic::{AtomicU64, Ordering};
 
+#[test]
+fn platform_inspection_allows_cold_provider_parse_but_bounds_subsequent_steps() {
+    use PlatformInspectionStage::*;
+    let cold = stage_timeout(ResolveProvider);
+    assert_eq!(cold, crate::daemon_startup::COLD_RECIPE_TIMEOUT);
+    assert!(cold >= Duration::from_secs(600));
+    for stage in [Connect, ReadPaths, ScanFiles] {
+        assert_eq!(stage_timeout(stage), Duration::from_secs(120));
+    }
+}
+
 struct Fixture {
     root: PathBuf,
     source: PathBuf,

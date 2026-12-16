@@ -433,7 +433,12 @@ impl InteractiveRuntime {
         if let Some(action) =
             direct_menu_shortcut_action(&runtime.app, input, replayed_context_action)
         {
-            let _ = compatibility_workspace_action(&mut runtime.app, action);
+            apply_direct_menu_shortcut(
+                &mut runtime.app,
+                action,
+                runtime.image_artifact_adapter.as_ref(),
+                &mut runtime.image_artifact_operation,
+            );
             return Ok(true);
         }
         if let Some(outcome) = runtime.route_command_and_admin_dialogs(input).await? {

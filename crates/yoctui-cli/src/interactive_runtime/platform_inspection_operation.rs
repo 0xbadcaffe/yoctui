@@ -3,7 +3,34 @@ use yoctui_model::{
     BuildEnvironmentProfile, BuildEnvironmentState, PlatformInspectionStage, PlatformInventoryState,
 };
 
-const PLATFORM_INSPECTION_TIMEOUT: Duration = Duration::from_secs(120);
+fn stage_timeout(stage: PlatformInspectionStage) -> Duration {
+    // Multiple versions of one provider require BitBake's full recipe parse.
+    // Only that lookup needs the same cold-cache budget as daemon startup.
+    match stage {
+        PlatformInspectionStage::ResolveProvider => crate::daemon_startup::COLD_RECIPE_TIMEOUT,
+        _ => Duration::from_secs(120),
+    }
+}
+
+async fn inspection_deadline(
+    mut progress: tokio::sync::watch::Receiver<PlatformInspectionStage>,
+) -> String {
+    loop {
+        let stage = *progress.borrow_and_update();
+        let limit = stage_timeout(stage);
+        match tokio::time::timeout(limit, progress.changed()).await {
+            Ok(Ok(())) => continue,
+            Ok(Err(_)) => return "Inspection progress channel closed.".into(),
+            Err(_) => {
+                return format!(
+                    "Timed out after {} seconds. Last step: {}.",
+                    limit.as_secs(),
+                    stage.label(),
+                );
+            }
+        }
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum PlatformInspectionRequest {
@@ -137,13 +164,9 @@ impl InteractiveRuntime {
             };
             let (action, completed) = tokio::select! {
                 _ = &mut cancelled => (failed_action(request, "inspection cancelled".into()), false),
-                result = tokio::time::timeout(PLATFORM_INSPECTION_TIMEOUT, inspection) => match result {
-                    Ok(action) => (action, true),
-                    Err(_) => (failed_action(request, format!(
-                        "Timed out after {} seconds. Last step: {}.",
-                        PLATFORM_INSPECTION_TIMEOUT.as_secs(), progress_tx.borrow().label(),
-                    )), false),
-                },
+                action = inspection => (action, true),
+                error = inspection_deadline(progress_tx.subscribe()) =>
+                    (failed_action(request, error), false),
             };
             if matches!(action, Action::KernelLoaded(_) | Action::FirmwareLoaded(_)) {
                 stage(Stage::ReleaseBridge);
