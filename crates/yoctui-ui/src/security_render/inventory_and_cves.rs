@@ -86,6 +86,7 @@ pub(crate) fn security_workspace(frame: &mut Frame, app: &App, area: Rect) {
             Span::styled(" CVEs ", active(SecurityView::Cves)),
             Span::raw(" | "),
             Span::styled(" SBOM ", active(SecurityView::Sbom)),
+            Span::raw("   Tab / Shift+Tab switch"),
         ]),
         Line::from(format!(
             "Scope: {}",
@@ -115,7 +116,9 @@ pub(crate) fn security_workspace(frame: &mut Frame, app: &App, area: Rect) {
         area,
         Text::from(lines),
         pane_block(app, "Security", app.focus == FocusTarget::Workspace),
-        true,
+        // The selection viewport counts one line per item. Keep long paths and
+        // component names on one row, with full details in the Inspector.
+        search_total == 0,
     );
 }
 
@@ -127,7 +130,7 @@ pub(crate) fn security_inventory_lines(
 ) {
     match &app.security.inventory {
         SecurityInventoryState::NotLoaded => lines.push(Line::from(
-            "Reports are not loaded. Press Alt+i to import or R after capability discovery.",
+            "Reports are not loaded. Alt+i imports a report or a folder with CVEs and SBOM.",
         )),
         SecurityInventoryState::Loading { request } => lines.push(Line::styled(
             format!(

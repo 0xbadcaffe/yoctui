@@ -1,5 +1,13 @@
+fn show_pane_focus_shortcuts(app: &App) -> bool {
+    !matches!(
+        (app.screen, app.focus),
+        (_, FocusTarget::Dialog | FocusTarget::CommandPalette)
+            | (Screen::Security, FocusTarget::Workspace)
+    )
+}
+
 pub(crate) fn pane_focus_shortcuts(app: &App) -> Option<String> {
-    if matches!(app.focus, FocusTarget::Dialog | FocusTarget::CommandPalette) {
+    if !show_pane_focus_shortcuts(app) {
         return None;
     }
     let mut targets = [FocusTarget::Navigator; 3];

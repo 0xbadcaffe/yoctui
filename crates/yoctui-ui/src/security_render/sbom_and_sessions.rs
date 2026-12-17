@@ -19,12 +19,12 @@ pub(crate) fn security_sbom_lines(
             SecurityReport::Cve(_) => return,
         };
         lines.push(Line::from(format!(
-            "{kind}: {} | fingerprint {}",
-            identity.path.display(),
-            identity.fingerprint
+            "{kind}: {} | {}",
+            app.security.component_selection.as_deref().unwrap_or("—"),
+            identity.path.display()
         )));
         lines.push(Line::from(
-            "  Component identity        Name                    Version       Supplier / license",
+            "  Component                Version       License          Supplier",
         ));
         let components = app.security.visible_components();
         let selection = components.iter().position(|component| {
@@ -36,13 +36,12 @@ pub(crate) fn security_sbom_lines(
                 app.security.component_selection.as_deref() == Some(component.identity.as_str());
             lines.push(
                 Line::from(format!(
-                    "{} {:<25} {:<23} {:<13} {} / {}",
+                    "{} {:<24} {:<13} {:<16} {}",
                     if selected { "▶" } else { " " },
-                    component.identity,
-                    component.name,
+                    crate::primitives::clipped_label(&component.name, 24),
                     component.version.as_deref().unwrap_or("—"),
-                    component.supplier.as_deref().unwrap_or("—"),
                     component.license.as_deref().unwrap_or("—"),
+                    component.supplier.as_deref().unwrap_or("—"),
                 ))
                 .style(if selected {
                     palette.selected()

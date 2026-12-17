@@ -50,6 +50,11 @@ On the [package chart](rootfs-inspection.md), use ↑/↓ to select a category
 and Enter or → to see its packages. PgUp/PgDn changes pages. Esc or ← goes back.
 Use Tab to focus the workspace. These keys do not override editors or terminals.
 
+In **Security**, use Tab or Shift+Tab to switch between CVEs and SBOM.
+Alt+i imports reports while the workspace has focus. To toggle the Inspector,
+press Alt+i with the Navigator focused. Enter opens an SBOM's components.
+Esc returns to the report list, then to the Navigator.
+
 ## Focus and collection movement
 
 | Intent | Keys |

@@ -19,6 +19,9 @@ fn update_capability(state: &mut SecurityState, action: SecurityAction) -> Secur
                 SecurityView::Sbom => SecurityView::Cves,
             };
             state.drilled = false;
+            // A finding, document path and component use different search fields.
+            state.searching = false;
+            state.query.clear();
             clamp_selection(state);
             SecurityTransition::none()
         }

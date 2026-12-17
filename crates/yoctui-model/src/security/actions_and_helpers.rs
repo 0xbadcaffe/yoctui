@@ -206,6 +206,17 @@ fn operation_preview(
 }
 
 fn clamp_selection(state: &mut SecurityState) {
+    // Component queries must never filter the parent document out by filename.
+    if state.drilled && state.selected_report().is_some() {
+        let components = state.visible_components();
+        if !components.iter().any(|component| {
+            state.component_selection.as_deref() == Some(component.identity.as_str())
+        }) {
+            state.component_selection = components.first().map(|component| component.identity.clone());
+        }
+        return;
+    }
+    state.drilled = false;
     let visible = state
         .visible_reports()
         .into_iter()

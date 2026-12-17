@@ -176,8 +176,14 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
         Screen::Testing => {
             "Tab view | ↑/↓ select | Enter open | r run | i image | / search | Alt+i import | Alt+r refresh | c compare | Alt+j JUnit | o result | l log | x cancel"
         }
+        Screen::Security if app.security.drilled => {
+            "Tab CVEs | Esc reports | / search | ↑/↓ component | Alt+r refresh | Alt+i import | o report"
+        }
+        Screen::Security if app.security.view == yoctui_model::SecurityView::Sbom => {
+            "Tab CVEs | Enter components | Alt+i import | / search | Alt+r refresh | ↑/↓ select | s scope | i image | Alt+x SBOM | o report | e recipe | c cancel"
+        }
         Screen::Security => {
-            "Tab view | ↑/↓ select | s scope | i image | / search | f status | Alt+v CVE check | Alt+m map | Alt+x SBOM | Alt+i import | Alt+r refresh | Enter details | o report | e recipe | v advisory | c cancel"
+            "Tab SBOM | Alt+i import | / search | f status | Alt+r refresh | ↑/↓ select | s scope | i image | Alt+v CVE check | Alt+m map | o report | e recipe | v advisory | c cancel"
         }
         Screen::Qa => {
             "Tab view | ↑/↓ select | s scope | / search | f status | r run | Alt+i import | Alt+r refresh | Enter details | o report | e provider | l source | c cancel"

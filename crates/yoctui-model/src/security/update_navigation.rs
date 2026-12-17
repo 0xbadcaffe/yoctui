@@ -86,6 +86,7 @@ fn update_navigation(state: &mut SecurityState, action: SecurityAction) -> Secur
                 )
             ) {
                 state.drilled = true;
+                state.query.clear();
                 state.component_selection = state
                     .visible_components()
                     .first()
@@ -95,6 +96,8 @@ fn update_navigation(state: &mut SecurityState, action: SecurityAction) -> Secur
         }
         SecurityAction::LeaveDrill => {
             state.drilled = false;
+            state.query.clear();
+            clamp_selection(state);
             SecurityTransition::none()
         }
         SecurityAction::BeginSearch => {

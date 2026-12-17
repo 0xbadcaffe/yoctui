@@ -11,6 +11,7 @@ fn update_imports(state: &mut SecurityState, action: SecurityAction) -> Security
                         ),
                     ));
                     let _ = editor.select_toml_value("root");
+                    editor.editing = true;
                     editor
                 },
                 validation_error: None,

@@ -1,4 +1,62 @@
 #[test]
+fn security_tabs_keep_component_search_local_to_its_document() {
+    use yoctui_model::{SecurityAction, update_security};
+    let mut app = security_workflow_ui_app();
+    app.focus = FocusTarget::Workspace;
+    let cves = rendered_text(&app, 160, 40);
+    assert!(cves.contains("Tab SBOM") && !cves.contains("Tab Focus"), "{cves}");
+    let _ = update_security(&mut app.security, SecurityAction::CycleView);
+    let sbom = rendered_text(&app, 160, 40);
+    assert!(sbom.contains("Tab CVEs") && sbom.contains("Enter components"), "{sbom}");
+    let _ = update_security(&mut app.security, SecurityAction::Drill);
+    let _ = update_security(&mut app.security, SecurityAction::BeginSearch);
+    for ch in "busybox".chars() {
+        let _ = update_security(&mut app.security, SecurityAction::AppendQuery(ch));
+    }
+    let results = rendered_text(&app, 100, 30);
+    assert!(results.contains("SPDXRef-Package-busybox"), "{results}");
+    let _ = update_security(&mut app.security, SecurityAction::FinishSearch);
+    let filtered = rendered_text(&app, 160, 40);
+    assert!(filtered.contains("Tab CVEs") && !filtered.contains("Shift+Tab Navigator"), "{filtered}");
+    let _ = update_security(&mut app.security, SecurityAction::BeginSearch);
+    let _ = update_security(&mut app.security, SecurityAction::CycleView);
+    assert!(!app.security.drilled && !app.security.searching);
+    assert!(app.security.query.is_empty());
+    assert!(rendered_text(&app, 100, 30).contains("CVE-2026-0001"));
+}
+
+#[test]
+fn security_end_keeps_selected_component_visible_with_long_rows() {
+    use yoctui_model::{SecurityAction, update_security};
+    let mut app = security_workflow_ui_app();
+    let SecurityInventoryState::Partial { reports, .. } = &mut app.security.inventory else {
+        unreachable!();
+    };
+    let SecurityReport::Spdx(document) = &mut reports[1] else {
+        unreachable!();
+    };
+    let mut component = document.components[0].clone();
+    component.supplier = Some("A long supplier name ".repeat(8));
+    document.components = (0..100).map(|i| {
+        let mut row = component.clone();
+        row.identity = format!("SPDXRef-Package-component-{i}");
+        row.name = format!("component-{i}");
+        row
+    }).collect();
+    for action in [
+        SecurityAction::CycleView,
+        SecurityAction::Drill,
+        SecurityAction::SelectComponent(isize::MAX),
+    ] {
+        let _ = update_security(&mut app.security, action);
+    }
+    for (width, height) in [(80, 24), (160, 40)] {
+        let output = rendered_text(&app, width, height);
+        assert!(output.contains("▶ component-99"), "{output}");
+    }
+}
+
+#[test]
 fn security_workflow_renders_sbom_document_component_drill_and_limitations() {
     let mut app = security_workflow_ui_app();
     let spdx_identity = app

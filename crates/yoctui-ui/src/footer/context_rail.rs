@@ -182,9 +182,8 @@ pub(crate) fn footer_context_items(app: &App, width: u16) -> Vec<String> {
             "?" | "q" | "Ctrl+P"
         )
     });
-    let focus = (yoctui_model::pane_focus_targets(app).count() > 1).then_some("Tab Focus");
-    if let Some(focus) = focus {
-        items.insert(0, focus.into());
+    if show_pane_focus_shortcuts(app) && yoctui_model::pane_focus_targets(app).count() > 1 {
+        items.insert(0, "Tab Focus".into());
     }
     items
 }

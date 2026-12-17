@@ -7,7 +7,7 @@ fn security_import_popup_selects_root_and_keeps_validation_in_dialog() {
     assert!(matches!(
         transition.dialog,
         SecurityDialogUpdate::Open(SecurityDialog::Import { editor, .. })
-            if editor.selected_text() == Some("")
+            if editor.editing && editor.selected_text() == Some("")
     ));
 
     let transition = update_security(

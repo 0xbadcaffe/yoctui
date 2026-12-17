@@ -5,6 +5,9 @@ pub fn security_workspace_action(
     key: Input,
 ) -> Option<Action> {
     let security = |action| Some(Action::Security(action));
+    if matches!(key, Input::Tab | Input::BackTab) {
+        return security(SecurityAction::CycleView);
+    }
     if searching {
         return match key {
             Input::Char(character) => security(SecurityAction::AppendQuery(character)),
@@ -24,7 +27,6 @@ pub fn security_workspace_action(
         });
     }
     match key {
-        Input::Tab => security(SecurityAction::CycleView),
         Input::Up | Input::Char('k') => security(if view == SecurityView::Cves {
             SecurityAction::SelectFinding(-1)
         } else if drilled {

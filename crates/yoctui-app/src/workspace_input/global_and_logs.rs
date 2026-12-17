@@ -127,6 +127,13 @@ pub fn focus_action_for_app(app: &yoctui_model::App, key: Input) -> Option<Actio
     if matches!(app.focus, FocusTarget::Dialog | FocusTarget::CommandPalette) {
         return focus_action(app.focus, key);
     }
+    if app.screen == Screen::Security
+        && app.focus == FocusTarget::Workspace
+        && (matches!(key, Input::Tab | Input::BackTab)
+            || (key == Input::Esc && app.security.drilled))
+    {
+        return None;
+    }
     if key == Input::Left
         && app.focus == FocusTarget::Workspace
         && match app.screen {

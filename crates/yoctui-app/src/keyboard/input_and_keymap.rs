@@ -246,16 +246,12 @@ pub fn keymap_action_for_app(app: &mut yoctui_model::App, key: Input) -> KeymapI
 
 /// Layout controls precede workspace and PTY input, but never escape a modal.
 pub fn inspector_toggle_action(app: &App, key: Input) -> Option<Action> {
-    // Workbench owns Alt+i for its recipe SDK form, including its own modals.
-    if key == Input::Alt('i') && app.screen == Screen::Workbench && app.focus == FocusTarget::Workspace {
-        return None;
-    }
-    // Results owns Alt+i for import; elsewhere the inspector binding remains
-    // global, including when focus is in the navigator.
+    // Reserve Alt+i for the SDK form and report imports only in their workspaces.
     if key == Input::Alt('i')
-        && app.screen == Screen::Testing
         && app.focus == FocusTarget::Workspace
-        && app.test_view == yoctui_model::TestWorkspaceView::Results
+        && (matches!(app.screen, Screen::Workbench | Screen::Security)
+            || (app.screen == Screen::Testing
+                && app.test_view == yoctui_model::TestWorkspaceView::Results))
     {
         return None;
     }
@@ -290,7 +286,8 @@ pub fn global_search_action(app: &yoctui_model::App, key: Input) -> Option<Actio
             && (!app.terminal_browser_visible()
                 || app.terminal.mode != yoctui_model::TerminalWorkbenchMode::Live))
         || app.screen == yoctui_model::Screen::Devtool
-        || (app.screen == yoctui_model::Screen::RawMode && app.focus == FocusTarget::Workspace)
+        || (matches!(app.screen, Screen::RawMode | Screen::Security)
+            && app.focus == FocusTarget::Workspace)
         || (app.screen == yoctui_model::Screen::Hardware
             && app.focus == FocusTarget::Workspace
             && app.hardware.viewer.is_some())

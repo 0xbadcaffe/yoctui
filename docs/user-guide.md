@@ -384,6 +384,13 @@ SDK: `s`/`E` review standard/extensible builds; `t`/`T` tests; `R` rescan;
 Testing launches supported tests, imports exact result paths, compares fingerprints,
 and exports JUnit. Security inspects CVE/SBOM; QA offers recipe/kernel/layer checks.
 Requests use typed review and owned cancellation; missing/partial results stay explicit.
+
+In **Security**, press **Alt+i** and paste the absolute path of a report or a
+folder containing both CVE and SBOM reports. Use the real path without symlinks.
+Press **Enter** to load it and **Alt+r** to reread it. **Tab** and **Shift+Tab**
+switch views. In SBOM, **Enter** lists components and **Esc** returns to reports.
+Use **/** to search the current list and **Ctrl+U** to clear the search.
+
 Raw Mode provides a structured command catalog, argument reviews, favorites, and history.
 In its workspace, `/` filters commands, `Enter` finishes filtering, and another
 `Enter` opens the selected command form. `Tab`/`Shift+Tab` changes fields; review
