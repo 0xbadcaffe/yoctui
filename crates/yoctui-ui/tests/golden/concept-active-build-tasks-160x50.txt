@@ -1,5 +1,5 @@
 ╭ Dashboard   Tasks 1   Logs   Errors   History   Recipes          All screens  CPU 24%    ⢀ RAM n/a       DISK n/a     RX n/a              TX n/a             ╮
-│ yoctui v0.1.395  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.396  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: ✓ Running · ⣧ Build running · 1 active                                                                                   │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                          Tasks: 4/10 · Elapsed: 00:16:18 · Workers: 1│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -31,11 +31,11 @@
 │    QA              │││ NOTE: Started: do_compile                                                                     ││Actions───────────────────────────────│
 │▾ TOOLS             │││ |  CC     builtins/histfile.o                                                                 ││? Cancel active build  [c] — Unknown  │
 │    Raw Mode        │││ |  CC     builtins/jobs.o                                                                     ││  Reason: No current environment capab│
-│    Terminal Session│││ |  CC     execute_cmd.o                                                                       ││✓ Open Logs            [l] — Local    │
+│    Terminals       │││ |  CC     execute_cmd.o                                                                       ││✓ Open Logs            [l] — Local    │
 │    Devtool         │││ [ 72%] Linking bash                                                                           ││✓ Build History        [h] — Local    │
 │    QEMU / Wic      ││                                                                                                ││? Build options        [Alt+b] — Unkno│
 │    Maintenance     ││                                                                                                ││  Reason: No current environment capab│
-│  ▱ Build environmen│╰────────────────────────────────────────────────────────────────────────────────────────────────╯│                                      │
+│  ▱ Build env       │╰────────────────────────────────────────────────────────────────────────────────────────────────╯│                                      │
 │  ▱ Compatibility   │╭ Job History · Active 1 · Queued 0 · Failed 1 · Recent complete 4 · Daemon-owned 1 ─────────────╮│                                      │
 │  ▱ Daemons         ││Status        Operation             Type         Target / Context            Started   Elapsed  ││                                      │
 │  ▱ Diff tool       ││▶ Running     core-image-minimal    Build        4/10                        --        --       ││                                      │

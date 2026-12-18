@@ -159,3 +159,79 @@ fn image_artifact_timestamp_respects_local_timezone() {
 fn buffer_text(buffer: &ratatui::buffer::Buffer) -> String {
     buffer.content().iter().map(|cell| cell.symbol()).collect()
 }
+
+#[test]
+fn compact_images_tabs_match_mouse_targets_across_resizes() {
+    use yoctui_app::{MouseInput, MouseKind, mouse_action_for_app};
+    let mut app = artifacts_app(5);
+    app.preferences.mouse_enabled = true;
+    app.inspector_visible = true;
+    for (width, height) in [
+        (80, 24),
+        (99, 24),
+        (100, 30),
+        (101, 31),
+        (112, 28),
+        (130, 24),
+        (136, 30),
+        (160, 50),
+    ] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        for (index, selected) in ImagesView::ALL.iter().enumerate() {
+            app.images_view = *selected;
+            terminal
+                .draw(|frame| render_at(frame, &app, literal_now()))
+                .unwrap();
+            let buffer = terminal.backend().buffer();
+            let (row, tabs) = (0..height)
+                .find_map(|row| {
+                    let line: String = (0..width).map(|x| buffer[(x, row)].symbol()).collect();
+                    line.contains("1 Artifacts").then_some((row, line))
+                })
+                .unwrap_or_else(|| panic!("No tabs at {width}x{height}: {}", buffer_text(buffer)));
+            for (target, label) in ["Artifacts", "Packages", "Files", "systemd", "D-Bus", "udev"]
+                .iter()
+                .enumerate()
+            {
+                let offset = tabs
+                    .to_lowercase()
+                    .find(&label.to_lowercase())
+                    .unwrap_or_else(|| panic!("missing {label} at {width}x{height}: {tabs}"));
+                if target == index {
+                    continue;
+                }
+                let first = tabs[..offset].chars().count() as u16;
+                for column in [first, first + label.len() as u16 - 1] {
+                    let mouse = MouseInput {
+                        kind: MouseKind::Down,
+                        column,
+                        row,
+                    };
+                    assert_eq!(
+                        mouse_action_for_app(mouse, &app, width, height),
+                        Some(Action::ShiftImagesView {
+                            delta: target as isize - index as isize
+                        }),
+                        "{width}x{height} from {selected:?} to {label} at {column}: {tabs}"
+                    );
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn narrow_artifacts_preserve_filename_extensions_and_metadata() {
+    let app = artifacts_app(5);
+    let output = rendered_text(&app, 80, 24);
+    for value in ["file-000", "…", ".dts", "8192", "Modified (local)"] {
+        assert!(output.contains(value), "{value}: {output}");
+    }
+    let file = "固件-\n设备-very-long-name-e\u{301}.dtb";
+    let name = image_render::artifact_filename(file.to_owned(), 16);
+    assert!(
+        name.starts_with("固件-") && name.ends_with("e\u{301}.dtb"),
+        "{name}"
+    );
+    assert!(Line::from(name).width() <= 16);
+}

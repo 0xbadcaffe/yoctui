@@ -37,7 +37,8 @@ fn concept_chrome_and_pane_mouse_boundaries_agree_across_resize() {
                     row: header,
                 };
                 let region =
-                    super::super::mouse::workbench_mouse_region(mouse, &app, shell).unwrap();
+                    super::super::mouse::workbench_mouse_region(mouse, &app, shell, height)
+                        .unwrap();
                 assert_eq!(region.target, target, "{screen:?} {width}x{height}");
             }
             for row in [header - 1, height - footer] {
@@ -46,7 +47,10 @@ fn concept_chrome_and_pane_mouse_boundaries_agree_across_resize() {
                     column: width / 2,
                     row,
                 };
-                assert!(super::super::mouse::workbench_mouse_region(mouse, &app, shell).is_none());
+                assert!(
+                    super::super::mouse::workbench_mouse_region(mouse, &app, shell, height)
+                        .is_none()
+                );
             }
         }
     }

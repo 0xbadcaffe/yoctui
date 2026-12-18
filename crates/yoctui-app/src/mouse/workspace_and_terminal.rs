@@ -8,7 +8,7 @@ pub(crate) fn workspace_tab_click(
     }
     let column = mouse.column - area.x - 1;
     match app.screen {
-        Screen::Images => image_tab_at_column(app, area.width, column).and_then(|view| {
+        Screen::Images => image_tab_at_column(area.width.saturating_sub(2), column).and_then(|view| {
             (view != app.images_view).then(|| {
                 let current = yoctui_model::ImagesView::ALL
                     .iter()
@@ -63,32 +63,38 @@ pub(crate) fn workspace_tab_click(
     }
 }
 
-fn image_tab_at_column(
-    app: &yoctui_model::App,
-    width: u16,
-    column: u16,
-) -> Option<yoctui_model::ImagesView> {
-    let mut start = 0_u16;
-    for view in yoctui_model::ImagesView::ALL {
-        let label = match view {
-            yoctui_model::ImagesView::Artifacts => "Artifacts",
-            yoctui_model::ImagesView::RootfsPackages if (78..90).contains(&width) => "Packages",
-            yoctui_model::ImagesView::RootfsPackages => "Rootfs packages",
-            yoctui_model::ImagesView::RootfsFilesystem => "Files",
-            yoctui_model::ImagesView::SystemdServices => "systemd",
-            yoctui_model::ImagesView::SystemDbus => "D-Bus",
-            yoctui_model::ImagesView::UdevRules => "udev",
-        };
-        let label = if width < 78 && view != app.images_view {
-            ""
+/// The available width excludes the pane borders. Labels and separators
+/// are ASCII or single-cell symbols, shared by the renderer and mouse routing.
+pub fn image_tabs(width: u16) -> impl Iterator<Item = (yoctui_model::ImagesView, &'static str, &'static str)> {
+    let labels = match width {
+        0..55 => ["1 Art", "2 Pkgs", "3 Files", "4 Units", "5 Bus", "6 udev"],
+        55..77 => ["1 Artifacts", "2 Packages", "3 Files", "4 systemd", "5 D-Bus", "6 udev"],
+        _ => [
+            " 1 Artifacts ",
+            if width < 88 { " 2 Packages " } else { " 2 Rootfs packages " },
+            " 3 Files ", " 4 systemd ", " 5 D-Bus ", " 6 udev ",
+        ],
+    };
+    yoctui_model::ImagesView::ALL.into_iter().zip(labels).map(move |(view, label)| {
+        let separator = if view == yoctui_model::ImagesView::UdevRules {
+            if width >= 98 { "  Tab switches" } else { "" }
+        } else if width < 77 {
+            " "
         } else {
-            label
+            " │ "
         };
-        let span = 4_u16.saturating_add(label.chars().count() as u16);
-        if (start..start.saturating_add(span)).contains(&column) {
+        (view, label, separator)
+    })
+}
+
+fn image_tab_at_column(width: u16, column: u16) -> Option<yoctui_model::ImagesView> {
+    let mut start = 0;
+    for (view, label, separator) in image_tabs(width) {
+        let end = start + label.len() as u16;
+        if (start..end).contains(&column) {
             return Some(view);
         }
-        start = start.saturating_add(span).saturating_add(3);
+        start = end + separator.chars().count() as u16;
     }
     None
 }
@@ -154,7 +160,7 @@ pub fn task_workspace_panel_heights(height: u16) -> [u16; 3] {
         let table = (u32::from(height) * 56 / 100) as u16;
         let log = (u32::from(height) * 24 / 100) as u16;
         [table, log, height - table - log]
-    } else if height >= 18 {
+    } else if height >= 20 {
         let log = height * 38 / 100;
         [height - log, log, 0]
     } else {

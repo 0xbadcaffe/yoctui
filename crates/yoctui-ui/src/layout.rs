@@ -74,12 +74,7 @@ pub(super) fn responsive_shell(
         if !panes[2].is_empty() {
             inspector(frame, app, panes[2], now, task_rows);
         }
-    } else if terminal_width >= 100 {
-        let navigator_width = if app.preferences.density == yoctui_model::UiDensity::Compact {
-            18
-        } else {
-            22
-        };
+    } else if let Some(navigator_width) = yoctui_app::split_navigator_width(app, terminal_width) {
         let panes = Layout::horizontal([Constraint::Length(navigator_width), Constraint::Min(40)])
             .split(area);
         navigator(frame, app, panes[0], task_rows);

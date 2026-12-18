@@ -5,7 +5,7 @@ repo_root="$(git rev-parse --show-toplevel)"
 cd "$repo_root"
 source "$repo_root/scripts/cratesio-package-contract.sh"
 
-version="0.1.395"
+version="0.1.396"
 public_crates=(
   yoctui-utils
   yoctui-model

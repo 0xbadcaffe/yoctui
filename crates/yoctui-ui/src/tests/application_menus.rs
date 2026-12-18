@@ -13,6 +13,9 @@ fn application_menu_border_matches_centered_mouse_bounds() {
             .draw(|frame| render_at(frame, &app, literal_now()))
             .unwrap();
         let buffer = terminal.backend().buffer();
+        let text = rendered_text(&app, width, height);
+        assert!(text.contains("F12 Workspace"), "{text}");
+        assert!(text.contains("F9 / Ctrl+P"), "{text}");
         assert_eq!(buffer[(left, top)].symbol(), "╔");
         assert_eq!(buffer[(left + menu_width - 1, top)].symbol(), "╗");
         assert_eq!(buffer[(left, top + menu_height - 1)].symbol(), "╚");

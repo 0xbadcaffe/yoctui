@@ -28,7 +28,14 @@ fn demo_dashboard_exit_keeps_observed_status_and_exact_codes_after_resize() {
     ] {
         app.build.status = status;
         app.build.exit_code = Some(code);
-        for (width, height) in [(100, 25), (110, 26), (160, 50), (200, 60)] {
+        for (width, height) in [
+            (80, 24),
+            (99, 24),
+            (100, 25),
+            (110, 26),
+            (160, 50),
+            (200, 60),
+        ] {
             let output = rendered_text_at(&app, width, height, literal_now());
             assert!(
                 output.contains(&format!("Exit code: {code}")),
@@ -85,8 +92,9 @@ fn demo_dashboard_exit_does_not_infer_missing_or_offline_current_outcomes() {
     );
     assert!(!narrow.contains("Exit code: 73"), "{narrow}");
     let navigator = rendered_text_at(&app, 80, 24, literal_now());
-    assert!(navigator.contains("Panes: [Navigator]"), "{navigator}");
-    assert!(!navigator.contains("Build Overview"), "{navigator}");
+    assert!(navigator.contains("Navigator"), "{navigator}");
+    assert!(navigator.contains("Build Overview"), "{navigator}");
+    assert!(navigator.contains("Exit code: unavailable"), "{navigator}");
     assert_eq!(app.build.exit_code, Some(73));
     assert_eq!(app.build_history.len(), 1);
 }

@@ -11,7 +11,7 @@ fn demo_sdk_rail_preserves_primary_actions_without_overflow() {
             .draw(|frame| render_at(frame, &app, literal_now()))
             .unwrap();
         let row: String = (0..width)
-            .map(|x| terminal.backend().buffer()[(x, 22)].symbol())
+            .map(|x| terminal.backend().buffer()[(x, 23)].symbol())
             .collect();
         assert!(
             row.contains("c cancel") && row.contains("i image"),

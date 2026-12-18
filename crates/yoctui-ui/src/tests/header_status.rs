@@ -163,3 +163,36 @@ fn terminal_tree_footer_follows_the_focused_pane() {
         "{tree}"
     );
 }
+
+#[test]
+fn short_terminals_keep_target_notice_and_shortcuts_on_distinct_rows() {
+    let mut app = App::new(32, 8192);
+    app.build.target = Some("petalinux-image-minimal".into());
+    app.build.total = Some(6107);
+    app.build.completed = 6107;
+    app.operation_display.notice = Some(yoctui_model::OperationNotice {
+        label: "Kernel inspection".into(),
+        outcome: yoctui_model::OperationOutcome::Failed("provider unavailable".into()),
+    });
+    for (width, height) in [(80, 24), (100, 30), (132, 31)] {
+        let mut terminal = Terminal::new(TestBackend::new(width, height)).unwrap();
+        terminal
+            .draw(|frame| render_at(frame, &app, literal_now()))
+            .unwrap();
+        let buffer = terminal.backend().buffer();
+        let target = row(buffer, width, 3);
+        let notice = row(buffer, width, height - 2);
+        let keys = row(buffer, width, height - 1);
+        for text in ["petalinux-image-minimal", "6107/6107", "Workers:"] {
+            assert!(target.contains(text), "{target}");
+        }
+        for text in [
+            "Operation failed",
+            "Kernel inspection",
+            "provider unavailable",
+        ] {
+            assert!(notice.contains(text), "{notice}");
+        }
+        assert!(keys.contains("F12 Menu"), "{keys}");
+    }
+}

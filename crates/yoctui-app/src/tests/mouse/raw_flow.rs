@@ -25,6 +25,7 @@ fn raw_mouse_commands_use_workspace_geometry_and_current_scrolled_viewport() {
                         },
                         &app,
                         shell,
+                        height,
                     )
                     .filter(|region| region.target == FocusTarget::Workspace)
                 })
@@ -65,6 +66,7 @@ fn raw_mouse_commands_use_workspace_geometry_and_current_scrolled_viewport() {
                 },
                 &app,
                 shell,
+                height,
             )
             .filter(|region| region.target == FocusTarget::Navigator);
             if let Some(navigator) = navigator {

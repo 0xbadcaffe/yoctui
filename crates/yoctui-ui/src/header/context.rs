@@ -34,7 +34,11 @@ fn render_build_context(
         ("Workers: ", workers),
     ] {
         if !metrics.is_empty() {
-            metrics.push(header_separator(palette));
+            metrics.push(if compact {
+                Span::raw(" ")
+            } else {
+                header_separator(palette)
+            });
         }
         metrics.extend(header_field(palette, label, value, metric_style));
     }

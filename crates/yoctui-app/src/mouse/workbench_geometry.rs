@@ -29,8 +29,13 @@ pub(crate) struct WorkbenchMouseRegion {
     pub(crate) area: MouseRect,
 }
 
+/// Use a single shortcut row on short terminals. An operation notice uses the same height.
+pub fn workbench_footer_height(height: u16) -> u16 {
+    if height < 32 { 1 } else { 3 }
+}
+
 /// Shared chrome allocation keeps live mouse input aligned with the renderer.
-pub fn workbench_chrome_heights(app: &yoctui_model::App, _width: u16, _height: u16) -> [u16; 2] {
+pub fn workbench_chrome_heights(app: &yoctui_model::App, _width: u16, height: u16) -> [u16; 2] {
     let show_notice = app.operation_display.notice.is_some()
         && !app.operation_display.list_open
         && app.active_dialog().is_none()
@@ -39,7 +44,7 @@ pub fn workbench_chrome_heights(app: &yoctui_model::App, _width: u16, _height: u
         && !app.command_palette_open
         && !app.keymap_preferences_ui.open
         && !app.notification.as_deref().is_some_and(yoctui_model::notification_requires_acknowledgement);
-    [5, 3 + 3 * u16::from(show_notice)]
+    [5, workbench_footer_height(height) * (1 + u16::from(show_notice))]
 }
 
 pub const WORKBENCH_SCREENS_LABEL: &str = " All screens ";
@@ -126,6 +131,18 @@ pub(crate) fn workbench_tab_click(
     None
 }
 
+/// Informational screens have no workspace focus to switch to. Keep them
+/// beside the navigator even when interactive screens use a pane switcher.
+pub fn split_navigator_width(app: &yoctui_model::App, width: u16) -> Option<u16> {
+    if width < 100 && yoctui_model::focus_target_is_relevant(app, FocusTarget::Workspace) {
+        None
+    } else if app.preferences.density == yoctui_model::UiDensity::Compact {
+        Some(18)
+    } else {
+        Some(22)
+    }
+}
+
 /// Wide pane widths in terminal cells, shared by rendering and hit testing.
 pub fn workbench_pane_widths(app: &yoctui_model::App, width: u16, height: u16) -> [u16; 3] {
     let compact = app.preferences.density == yoctui_model::UiDensity::Compact;
@@ -204,6 +221,12 @@ pub fn workbench_pane_widths(app: &yoctui_model::App, width: u16, height: u16) -
             .saturating_sub(navigator)
             .saturating_sub(((u32::from(width) * percent + 50) / 100) as u16)
             .max(28)
+    };
+    // Keep the central pane usable when the inspector first appears at 130 columns.
+    let inspector = if width < 150 {
+        inspector.min(width.saturating_sub(navigator + 78).max(30))
+    } else {
+        inspector
     };
     [
         navigator,
@@ -339,16 +362,11 @@ pub(crate) fn workbench_mouse_region(
     mouse: MouseInput,
     app: &yoctui_model::App,
     shell: MouseRect,
+    total_height: u16,
 ) -> Option<WorkbenchMouseRegion> {
     if !shell.contains(mouse) {
         return None;
     }
-    let chrome = if shell.y == 5 {
-        workbench_chrome_heights(app, shell.width, shell.height).into_iter().sum()
-    } else {
-        4
-    };
-    let total_height = shell.height + chrome;
     if app.terminal_console_fullscreen() {
         let navigator_width = terminal_console_navigator_width(app, shell.width, total_height);
         let navigator = MouseRect {
@@ -414,13 +432,9 @@ pub(crate) fn workbench_mouse_region(
         .into_iter()
         .find(|region| region.area.contains(mouse));
     }
-    if shell.width >= 100 {
+    if let Some(width) = split_navigator_width(app, shell.width) {
         let navigator = MouseRect {
-            width: if app.preferences.density == yoctui_model::UiDensity::Compact {
-                18
-            } else {
-                22
-            },
+            width,
             ..shell
         };
         if navigator.contains(mouse) {

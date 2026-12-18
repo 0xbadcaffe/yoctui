@@ -184,7 +184,7 @@ pub(crate) fn task_table_columns(area_width: u16, rows: &[TaskRowRef<'_>]) -> Ve
         .any(|row| matches!(row, TaskRowRef::Task { task, .. } if task.pid.is_some()));
     let mut visible = responsive_columns(area_width.saturating_sub(2), &DEFINITIONS);
     if area_width < 84 {
-        for index in [1, 3, 5, 6] {
+        for index in [3, 5, 6] {
             visible[index] = false;
         }
     } else if area_width < 110 {

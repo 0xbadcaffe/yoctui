@@ -35,11 +35,12 @@ pub fn render_at(frame: &mut Frame, app: &App, now: SystemTime) {
         return;
     }
     let [header, footer] = yoctui_app::workbench_chrome_heights(app, area.width, area.height);
+    let rail = yoctui_app::workbench_footer_height(area.height);
     let chunks = Layout::vertical([
         Constraint::Length(header),
         Constraint::Min(1),
-        Constraint::Length(footer.saturating_sub(3)),
-        Constraint::Length(3),
+        Constraint::Length(footer.saturating_sub(rail)),
+        Constraint::Length(rail),
     ])
     .split(area);
     workbench_header(frame, app, chunks[0], now);

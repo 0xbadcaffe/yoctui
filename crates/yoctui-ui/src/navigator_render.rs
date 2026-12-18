@@ -136,13 +136,14 @@ pub(crate) fn navigator(
     let total = app.navigator_visible_row_count();
     let start = app.navigator_viewport_start(expected_visible);
     let indicator = BoundedScrollIndicator::new(start, expected_visible, total);
+    let heading = if area.width < 22 { "Nav" } else { "Navigator" };
     let title = indicator
         .title_label(
             Some(app.navigator_visual_row()),
             false,
             app.preferences.symbols == SymbolPreference::Unicode,
         )
-        .map_or_else(|| "Navigator".into(), |cue| format!("Navigator · {cue}"));
+        .map_or_else(|| heading.into(), |cue| format!("{heading} · {cue}"));
     let palette = ThemePalette::for_app(app);
     let block = pane_block(app, &title, app.focus == FocusTarget::Navigator)
         .style(palette.navigation_surface());
@@ -210,6 +211,19 @@ pub(crate) fn navigator(
                 let content_width = width.saturating_sub(4);
                 let badge_width = badge.chars().count();
                 let label_width = content_width.saturating_sub(badge_width);
+                let name = if name.len() > label_width {
+                    match *destination {
+                        WorkspaceDestination::BuildDirectory => "Build dir",
+                        WorkspaceDestination::BuildEnvironment => "Build env",
+                        WorkspaceDestination::TerminalSessions => "Terminals",
+                        WorkspaceDestination::Configuration => "Config",
+                        WorkspaceDestination::Compatibility => "Compat.",
+                        WorkspaceDestination::Firmware => "U-Boot/BIOS",
+                        _ => *name,
+                    }
+                } else {
+                    *name
+                };
                 let label = name.chars().take(label_width).collect::<String>();
                 Line::from(vec![
                     Span::styled(

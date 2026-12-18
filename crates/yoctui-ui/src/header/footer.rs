@@ -53,6 +53,8 @@ pub(crate) fn workbench_footer(frame: &mut Frame, app: &App, area: Rect, _now: S
     let block = Block::default()
         .borders(if area.height >= 3 {
             Borders::ALL
+        } else if area.height == 1 {
+            Borders::NONE
         } else if area.width == LITERAL_REFERENCE_WIDTH && app.screen == Screen::Tasks {
             Borders::LEFT | Borders::RIGHT | Borders::BOTTOM
         } else {

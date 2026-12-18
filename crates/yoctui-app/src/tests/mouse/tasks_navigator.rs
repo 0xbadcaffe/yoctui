@@ -23,7 +23,7 @@ fn tasks_navigator_grouped_mouse_matches_visible_model_rows() {
             column: shell.x + 1,
             row: shell.y + 2,
         };
-        let region = workbench_mouse_region(probe, &app, shell).unwrap();
+        let region = workbench_mouse_region(probe, &app, shell, height).unwrap();
         assert_eq!(region.target, FocusTarget::Navigator);
         assert_ne!(region.area.width, 26);
         let rows = usize::from(region.area.height.saturating_sub(2));

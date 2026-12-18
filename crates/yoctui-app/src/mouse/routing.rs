@@ -66,7 +66,7 @@ pub fn mouse_action_for_app(
         && crate::workbench_modal_open(app)
     {
         let shell = workbench_shell(app, terminal_width, terminal_height)?;
-        let region = workbench_mouse_region(mouse, app, shell)?;
+        let region = workbench_mouse_region(mouse, app, shell, terminal_height)?;
         return (region.target == FocusTarget::Workspace)
             .then(|| development_mouse_action(mouse, app, region.area))
             .flatten();
@@ -106,7 +106,7 @@ pub fn mouse_action_for_app(
     if let Some(action) = workbench_tab_click(app, mouse, terminal_width) {
         return Some(action);
     }
-    let region = workbench_mouse_region(mouse, app, shell)?;
+    let region = workbench_mouse_region(mouse, app, shell, terminal_height)?;
     if !yoctui_model::focus_target_is_relevant(app, region.target) {
         return None;
     }

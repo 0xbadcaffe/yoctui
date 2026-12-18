@@ -103,6 +103,22 @@ pub(crate) fn notice(frame: &mut Frame, app: &App, area: Rect) {
     } else {
         notice.label.clone()
     };
+    if area.height == 1 {
+        let palette = ThemePalette::for_app(app);
+        let color = match tone {
+            DialogTone::Error => palette.error,
+            _ => palette.informational,
+        };
+        let text = format!("{title} · {body}");
+        frame.render_widget(
+            Line::styled(
+                crate::widgets::bounded_cell_text(&text, area.width),
+                palette.role(color, Modifier::BOLD),
+            ),
+            area,
+        );
+        return;
+    }
     frame.render_widget(
         Paragraph::new(crate::widgets::bounded_cell_text(&body, width - 2))
             .block(dialog_block(app, title, tone)),

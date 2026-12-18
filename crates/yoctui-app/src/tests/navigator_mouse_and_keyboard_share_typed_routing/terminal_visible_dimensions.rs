@@ -87,7 +87,7 @@ fn terminal_dimensions_follow_focused_pane_not_global_history_index() {
 #[test]
 fn terminal_dimensions_exclude_hidden_small_and_nonlive_workspaces() {
     let mut app = fixture();
-    assert_eq!(terminal_workspace_dimensions(&app, 80, 24), size(56, 12));
+    assert_eq!(terminal_workspace_dimensions(&app, 80, 24), size(56, 14));
     app.focus = FocusTarget::Navigator;
     app.terminal.browser_open = true;
     assert_eq!(terminal_workspace_dimensions(&app, 80, 24), None);

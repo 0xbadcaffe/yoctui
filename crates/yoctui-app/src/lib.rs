@@ -139,10 +139,11 @@ pub use keyboard::{
 mod mouse;
 pub use mouse::{
     MouseInput, MouseKind, WORKBENCH_SCREENS_LABEL, application_menu_bounds,
-    dashboard_workspace_action, firmware_workspace_action, mouse_action, mouse_action_for_app,
-    overview_workspace_action, platform_workspace_action, task_workspace_log_width,
-    task_workspace_panel_heights, terminal_console_navigator_width, terminal_workspace_dimensions,
-    workbench_chrome_heights, workbench_header_meter_width, workbench_pane_widths, workbench_tabs,
+    dashboard_workspace_action, firmware_workspace_action, image_tabs, mouse_action,
+    mouse_action_for_app, overview_workspace_action, platform_workspace_action,
+    split_navigator_width, task_workspace_log_width, task_workspace_panel_heights,
+    terminal_console_navigator_width, terminal_workspace_dimensions, workbench_chrome_heights,
+    workbench_footer_height, workbench_header_meter_width, workbench_pane_widths, workbench_tabs,
     workbench_tabs_visible, workspace_collection_action,
 };
 

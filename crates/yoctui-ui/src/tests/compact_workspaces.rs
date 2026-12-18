@@ -146,7 +146,10 @@ fn opening_schematic_reveals_native_viewport_and_zoom_matches_small_screen_layou
                 if zoomed || width < 100 { 0 } else { 22 }
             );
             assert_eq!(projection.area.y, if zoomed || width < 100 { 8 } else { 7 });
-            assert_eq!(projection.area.bottom(), height - 5);
+            assert_eq!(
+                projection.area.bottom(),
+                height - if height < 32 { 3 } else { 5 }
+            );
             assert!(projection.area.right() <= width);
             assert!(!projection.area.is_empty());
         }

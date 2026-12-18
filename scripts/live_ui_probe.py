@@ -216,7 +216,7 @@ def main():
                 terminal.wait_for("Quit", absent="Command Palette")
                 if (
                     step.get("activate_workspace", True)
-                    and "h/l groups" in terminal.screen.text().splitlines()[-2]
+                    and any("h/l groups" in row for row in terminal.screen.text().splitlines()[-2:])
                 ):
                     os.write(master, KEYS["Enter"].encode())
                     drain(0.15)

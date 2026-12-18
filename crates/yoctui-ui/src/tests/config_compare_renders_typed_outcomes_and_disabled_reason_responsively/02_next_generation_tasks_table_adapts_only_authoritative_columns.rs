@@ -58,6 +58,12 @@ fn next_generation_tasks_table_adapts_only_authoritative_columns() {
             .all(|column| !matches!(column.header(), "CPU" | "ETA"))
     );
 
+    for width in [78, 80] {
+        let compact = render_table(width);
+        for expected in ["Task", "Recipe", "do_compile", "busybox", "Status", "Progress"] {
+            assert!(compact.contains(expected), "{width}: missing {expected}: {compact}");
+        }
+    }
     let medium = render_table(89);
     assert!(medium.contains("Recipe"), "{medium}");
     assert!(medium.contains("Time"), "{medium}");

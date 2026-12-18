@@ -13,48 +13,40 @@ pub(crate) fn images_workspace(frame: &mut Frame, app: &App, area: Rect) {
 }
 
 pub(crate) fn images_tabs_line(app: &App, width: u16) -> Line<'static> {
-    let tabs = ImagesView::ALL
-        .into_iter()
-        .enumerate()
-        .flat_map(|(index, view)| {
-            let label = match view {
-                ImagesView::Artifacts => "Artifacts",
-                ImagesView::RootfsPackages => {
-                    if (78..90).contains(&width) {
-                        "Packages"
-                    } else {
-                        "Rootfs packages"
-                    }
-                }
-                ImagesView::RootfsFilesystem => "Files",
-                ImagesView::SystemdServices => "systemd",
-                ImagesView::SystemDbus => "D-Bus",
-                ImagesView::UdevRules => "udev",
-            };
-            let label = if width < 78 && view != app.images_view {
-                ""
-            } else {
-                label
-            };
-            let style = if app.images_view == view {
-                selected_style(app, true)
-            } else {
-                Style::default()
-            };
-            [
-                Span::styled(format!(" {} {label} ", index + 1), style),
-                Span::raw(if index + 1 == ImagesView::ALL.len() {
-                    if !(78..100).contains(&width) {
-                        "  Tab switches"
-                    } else {
-                        ""
-                    }
-                } else {
-                    " │ "
-                }),
-            ]
-        });
+    let tabs = yoctui_app::image_tabs(width).flat_map(|(view, label, separator)| {
+        let style = if app.images_view == view {
+            selected_style(app, true)
+        } else {
+            Style::default()
+        };
+        [Span::styled(label, style), Span::raw(separator)]
+    });
     Line::from(tabs.collect::<Vec<_>>())
+}
+
+// Many deployed artifacts share a long machine prefix. Keep the extension
+// and the end of the build identifier visible without splitting graphemes.
+pub(crate) fn artifact_filename(mut file: String, width: u16) -> String {
+    use unicode_width::UnicodeWidthStr;
+    file.retain(|c| !c.is_control());
+    if file.width() <= usize::from(width) {
+        return file;
+    }
+    let tail_budget = usize::from((width / 2).min(20));
+    let span = Span::raw(&file);
+    let mut skip = file.width() - tail_budget;
+    let mut offset = 0;
+    for grapheme in span.styled_graphemes(Style::default()) {
+        if skip == 0 {
+            break;
+        }
+        skip = skip.saturating_sub(grapheme.symbol.width());
+        offset += grapheme.symbol.len();
+    }
+    let tail = &file[offset..];
+    let mut name = crate::widgets::bounded_cell_text(&file, width - tail.width() as u16);
+    name.push_str(tail);
+    name
 }
 
 pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect) {
@@ -70,7 +62,7 @@ pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect
         .iter()
         .position(|artifact| app.image_artifact_selection.as_ref() == Some(&artifact.identity));
     let mut lines = vec![
-        images_tabs_line(app, area.width),
+        images_tabs_line(app, area.width.saturating_sub(2)),
         Line::from(format!(
             "MACHINE {machine} | build target {} | {recipe_count} image recipe target(s)",
             app.build.target.as_deref().unwrap_or("not selected")
@@ -147,7 +139,7 @@ pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect
             let viewport =
                 yoctui_model::centered_viewport_range(filtered_selection, filtered.len(), capacity);
             let show_time = table_area.width >= 52;
-            let show_kind = table_area.width >= 78;
+            let show_kind = table_area.width >= 90;
             let show_image = table_area.width >= 112;
             let mut titles = vec!["File", "Size (B)"];
             let mut widths = vec![Constraint::Min(12), Constraint::Length(11)];
@@ -163,6 +155,12 @@ pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect
                 titles.push("Image target");
                 widths.push(Constraint::Length(24));
             }
+            let file_width = widths
+                .iter()
+                .fold(table_area.width, |remaining, constraint| match constraint {
+                    Constraint::Length(cells) => remaining.saturating_sub(cells + 1),
+                    _ => remaining,
+                });
             let rows = filtered[viewport].iter().map(|artifact| {
                 let selected = app.image_artifact_selection.as_ref() == Some(&artifact.identity);
                 let size = artifact
@@ -173,7 +171,7 @@ pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect
                     || "unavailable".into(),
                     |name| name.to_string_lossy().into_owned(),
                 );
-                let mut cells = vec![file, size];
+                let mut cells = vec![artifact_filename(file, file_width), size];
                 if show_time {
                     cells.push(super::image_inspector::image_artifact_timestamp(
                         artifact.modified_unix_seconds.available().copied(),

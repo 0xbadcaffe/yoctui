@@ -35,6 +35,7 @@ pub fn workbench_editor_rect(app: &yoctui_model::App, width: u16, height: u16) -
         },
         app,
         shell,
+        height,
     )?;
     if region.target != yoctui_model::FocusTarget::Workspace {
         return None;

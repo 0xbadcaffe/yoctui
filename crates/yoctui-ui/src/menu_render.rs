@@ -276,6 +276,12 @@ pub(crate) fn application_menu_overlay(
         regions[0],
     );
     debug_assert_eq!(item_viewport_height, usize::from(regions[1].height).max(1));
+    let shortcut_width = items
+        .iter()
+        .map(|item| Line::from(item.shortcut).width() as u16)
+        .max()
+        .unwrap_or(10)
+        .clamp(10, 22);
     let rows = items[viewport.clone()]
         .iter()
         .enumerate()
@@ -307,8 +313,8 @@ pub(crate) fn application_menu_overlay(
             rows,
             [
                 Constraint::Percentage(44),
-                Constraint::Length(10),
-                Constraint::Percentage(40),
+                Constraint::Length(shortcut_width),
+                Constraint::Min(1),
             ],
         ),
         regions[1],

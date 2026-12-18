@@ -75,7 +75,7 @@ fn compact_resource_meters_mouse_geometry_excludes_logs_and_meters() {
                     );
                 }
             }
-            for row in [first - 1, first + count, area.y + height - 2] {
+            for row in std::iter::once(first - 1).chain(first + count..area.bottom()) {
                 assert_eq!(
                     task_row_click(
                         &app,

@@ -249,7 +249,10 @@ one discovery generation; it does not skip required evidence checks.
 
 Navigator selects workspaces. Tab switches visible panes, Enter activates, and
 Esc closes the innermost view. Ctrl+P searches commands; `a` opens context actions.
-Inspector is off by default; Alt+i toggles it. Below 80x24, resize the terminal.
+Alt+i toggles the Inspector, which starts hidden. Yoctui needs at least 80×24 cells.
+Below 100 columns, Dashboard and Layer Relationships stay beside the Navigator.
+For interactive screens, press Enter to use the full width and Esc to return to
+the Navigator. Below 32 rows, shortcuts and operation notices each use one row.
 `q` requests exit; exiting does not cancel daemon-owned builds.
 
 ## Daily image-build loop

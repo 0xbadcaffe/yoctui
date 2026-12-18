@@ -59,7 +59,10 @@ pub(crate) fn render_task_table(
         });
     let constraints = columns
         .iter()
-        .map(|column| column.constraint())
+        .map(|column| match column {
+            TaskTableColumn::Progress if area.width < 84 => Constraint::Length(20),
+            _ => column.constraint(),
+        })
         .collect::<Vec<_>>();
     let headers = columns
         .iter()

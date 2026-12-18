@@ -3,7 +3,7 @@ pub(crate) fn raw_mouse_action(mouse: MouseInput, app: &yoctui_model::App,
     use yoctui_model::{RawBrowserColumn, RawModeAction as Raw, RawModeView as View};
     let state = &app.raw_mode;
     if state.modal_active() || matches!(state.view, View::Form | View::Preview) { return None; }
-    let region = workbench_mouse_region(mouse, app, workbench_shell(app, width, height)?)?;
+    let region = workbench_mouse_region(mouse, app, workbench_shell(app, width, height)?, height)?;
     if region.target != FocusTarget::Workspace { return None; }
     let mut area = region.area;
     let status = state.workspace_status_rows().min(area.height);
