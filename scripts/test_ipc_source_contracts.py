@@ -123,9 +123,23 @@ class IpcSourceContractTests(unittest.TestCase):
 
     def test_control_after_fanout_fails_the_slow_client_contract(self) -> None:
         mutated = self.sources[DAEMON].replace("client_requests::service", "service_requests", 1)
-        mutated += "\n// client_requests::service\n"
+        mutated += "\n// client_requests::service(\n"
         with self.assertRaisesRegex(SystemExit, "slow-client isolation"):
             self.run_checker(**{DAEMON: mutated})
+
+    def test_replay_must_apply_the_budget_to_the_actual_event_loop(self) -> None:
+        bounded = "events.take(MAX_DAEMON_CLIENT_EVENTS_PER_TICK)"
+        for original, replacement in (
+            (bounded, "events"),
+            (bounded, "events.take(usize::MAX)"),
+            ("replay_after(cursor)", "unrecognized_replay(cursor)"),
+        ):
+            with self.subTest(replacement=replacement):
+                self.assertIn(original, self.sources[DAEMON])
+                mutated = self.sources[DAEMON].replace(original, replacement, 1)
+                mutated += f"\n// unrelated {bounded}\n"
+                with self.assertRaisesRegex(SystemExit, "slow-client isolation.*bounded replay"):
+                    self.run_checker(**{DAEMON: mutated})
 
 
 if __name__ == "__main__":

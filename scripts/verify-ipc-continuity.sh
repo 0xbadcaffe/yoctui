@@ -12,7 +12,7 @@ verify_backpressure() {
   artifact="$(mktemp /tmp/yoctui-event-flood-gate.XXXXXX.json)"
   trap 'unlink "$artifact" 2>/dev/null || true' RETURN
   ./scripts/event-flood-harness.py \
-    --binary target/debug/yoctui \
+    --binary "${CARGO_TARGET_DIR:-target}/debug/yoctui" \
     --rate 4000 \
     --duration-seconds 1 \
     --observation-seconds 7 \
@@ -103,7 +103,8 @@ transport += "".join(
     path.read_text(encoding="utf-8")
     for path in sorted(transport_root.with_suffix("").rglob("*.rs"))
 )
-daemon = Path("crates/yoctui-cli/src/daemon_server.rs").read_text(encoding="utf-8")
+server = Path("crates/yoctui-cli/src/daemon_server.rs").read_text(encoding="utf-8")
+daemon = server
 daemon += Path("crates/yoctui-cli/src/daemon_scheduling.rs").read_text(encoding="utf-8")
 daemon += Path("crates/yoctui-cli/src/daemon_server/client_requests.rs").read_text(encoding="utf-8")
 # The supervisor now receives shared job IDs through new(), not Default.
@@ -153,10 +154,21 @@ for required in (
 ):
     if required not in daemon:
         raise SystemExit(f"slow-client isolation contract is missing: {required}")
+# The journal lends its suffix to the server. The loop must apply the per-tick
+# budget before encoding or queuing any frames for the client.
+fanout = re.search(
+    r"match\s+services\.daemon_journal\.replay_after\(cursor\)\s*\{\s*"
+    r"Ok\(events\)\s*=>\s*\{\s*"
+    r"for\s+event\s+in\s+events\.take\(MAX_DAEMON_CLIENT_EVENTS_PER_TICK\)\s*\{",
+    server,
+)
+if fanout is None:
+    raise SystemExit("slow-client isolation requires bounded replay in the event loop")
 if not (
-    daemon.index("match connection.flush_event_frame()")
-    < daemon.index("client_requests::service")
-    < daemon.index("synchronize_bounded(")
+    0 <= server.find("match connection.flush_event_frame()")
+    < server.find("client_requests::service(")
+    < fanout.start()
+    < server.find(".queue_event_frame(frame)")
 ):
     raise SystemExit("slow-client isolation requires pending-frame flush, then control, then event fan-out")
 print("bounded IPC source contracts valid")
@@ -294,7 +306,7 @@ PY
   current="$(mktemp /tmp/yoctui-ipc-latency-current.XXXXXX.json)"
   trap 'unlink "$current" 2>/dev/null || true' RETURN
   ./scripts/measure-ipc-latency.py \
-    --binary target/debug/yoctui \
+    --binary "${CARGO_TARGET_DIR:-target}/debug/yoctui" \
     --revision "$(git rev-parse HEAD)" \
     --warmup-seconds 0.5 \
     --observations 100 \
