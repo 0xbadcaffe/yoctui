@@ -162,7 +162,7 @@ def main() -> int:
                 )
             if batch_accepted == 0:
                 raise RuntimeError("cancellation batch did not cancel its active build")
-            wait_for_job(observation, job_id, {"failed", "exited", "lost"})
+            wait_for_cancellation(observation, job_id)
             if batch_end == args.observations:
                 continue
             next_result, _, _ = observation.command(

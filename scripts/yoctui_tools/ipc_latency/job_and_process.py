@@ -45,6 +45,12 @@ def wait_for_job(
     raise RuntimeError(f"timed out waiting for job {job_id} in {sorted(lifecycles)}")
 
 
+def wait_for_cancellation(observation: Observation, job_id: int) -> None:
+    job = wait_for_job(observation, job_id, {"cancelled", "failed", "exited", "lost"})
+    if job["lifecycle"] != "cancelled":
+        raise RuntimeError(f"expected cancellation for job {job_id}, got {job['lifecycle']}")
+
+
 def write_fake_environment(root: Path) -> tuple[Path, Path]:
     build = root / "build"
     binary_dir = root / "bin"
@@ -76,10 +82,12 @@ def start_daemon(binary: Path, root: Path) -> tuple[subprocess.Popen[str], Path]
         directory.mkdir(mode=0o700)
     build, binary_dir = write_fake_environment(root)
     environment = os.environ.copy()
+    # BUILDDIR and PATH simulate a sourced shell. An explicit directory
+    # would ask the CLI to locate and source a real Yocto init script.
+    environment.pop("YOCTUI_BUILD_DIR", None)
     environment.update(
         {
             "BUILDDIR": str(build),
-            "YOCTUI_BUILD_DIR": str(build),
             "XDG_RUNTIME_DIR": str(runtime),
             "XDG_STATE_HOME": str(state),
             "XDG_CONFIG_HOME": str(config),

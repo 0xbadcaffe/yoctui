@@ -1,7 +1,9 @@
 import importlib.util
+import os
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 
 def load_measurement():
@@ -17,6 +19,28 @@ measurement = load_measurement()
 
 
 class IpcLatencyMeasurementTests(unittest.TestCase):
+    def test_fixture_uses_its_own_initialized_build_shell(self):
+        with TemporaryDirectory() as directory, patch.dict(
+            os.environ, {"YOCTUI_BUILD_DIR": "/other/build", "BUILDDIR": "/other/build"}
+        ), patch.object(measurement.subprocess, "Popen", side_effect=OSError("probe")) as start:
+            with self.assertRaisesRegex(OSError, "probe"):
+                measurement.start_daemon(Path("yoctui"), Path(directory))
+            env = start.call_args.kwargs["env"]
+            self.assertNotIn("YOCTUI_BUILD_DIR", env)
+            self.assertEqual(env["BUILDDIR"], str(Path(directory) / "build"))
+            self.assertEqual(os.environ["YOCTUI_BUILD_DIR"], "/other/build")
+
+    def test_cancellation_requires_the_matching_cancelled_job(self):
+        observation = Mock()
+        observation.job_states = {1: {"lifecycle": "cancelled"}}
+        measurement.wait_for_cancellation(observation, 1)
+        for state in ("failed", "lost", "exited"):
+            with self.subTest(state=state):
+                observation.job_states[2] = {"lifecycle": state}
+                with self.assertRaisesRegex(RuntimeError, f"job 2, got {state}"):
+                    measurement.wait_for_cancellation(observation, 2)
+        observation.receive.assert_not_called()
+
     def test_live_handshake_uses_current_daemon_protocol(self):
         client = object.__new__(measurement.ProtocolClient)
         client.client_id = [71] * 16
