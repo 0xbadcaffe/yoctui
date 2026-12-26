@@ -49,38 +49,74 @@ pub(crate) fn artifact_filename(mut file: String, width: u16) -> String {
     name
 }
 
-pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect) {
-    let image_targets = app.image_targets();
-    let recipe_count = image_targets.len();
+fn artifact_context(app: &App, width: u16) -> [Line<'static>; 2] {
+    use crate::widgets::bounded_cell_text;
+    use unicode_width::UnicodeWidthStr;
+
+    let palette = ThemePalette::for_app(app);
+    let accent = palette.role(palette.heading, Modifier::BOLD);
     let machine = app
         .workspace
         .variables
         .get("MACHINE")
         .map_or("unavailable", String::as_str);
+    let target = app.build.target.as_deref().unwrap_or("not selected");
+    let (machine_label, target_label) = if width >= 60 {
+        ("Machine ", "  Target ")
+    } else {
+        ("", " · ")
+    };
+    let budget = width.saturating_sub((machine_label.width() + target_label.width()) as u16);
+    // Let either name use the other one's spare cells.
+    let machine_width = machine.width().min(usize::from(budget)) as u16;
+    let target_width = target.width().min(usize::from(budget)) as u16;
+    let split = machine_width.min((budget / 2).max(budget - target_width));
+    let context = Line::from(vec![
+        Span::styled(machine_label, accent),
+        Span::raw(bounded_cell_text(machine, split)),
+        Span::styled(target_label, accent),
+        Span::raw(bounded_cell_text(target, budget - split)),
+    ]);
+
+    // The model refreshes the candidate list on metadata and environment changes.
+    // Re-scanning and sorting all BitBake recipes here slowed every redraw.
+    let mut actions = Line::default();
+    let mut hint = |key: &str, label: &str| {
+        let gap = if actions.spans.is_empty() { "" } else { "  " };
+        if actions.width() + gap.len() + key.width() + 1 + label.width() <= usize::from(width) {
+            actions.push_span(gap);
+            actions.push_span(Span::styled(key.to_owned(), accent));
+            actions.push_span(format!(" {label}"));
+        }
+    };
+    if app.image_artifact_searching {
+        hint("Enter", "Finish search");
+        hint("Ctrl+u", "Clear");
+    } else {
+        if app.build_environment.connected() {
+            hint(
+                "i",
+                &format!("Select image ({})", app.available_images.len()),
+            );
+            hint("b", "Review build");
+        }
+        if app.image_artifact_selection.is_some() {
+            hint("Enter", "Open");
+        }
+        hint("Alt+r", "Refresh");
+        hint("/", "Search");
+    }
+    [context, actions]
+}
+
+pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect) {
     let filtered = app.filtered_image_artifacts();
     let filtered_selection = filtered
         .iter()
         .position(|artifact| app.image_artifact_selection.as_ref() == Some(&artifact.identity));
-    let mut lines = vec![
-        images_tabs_line(app, area.width.saturating_sub(2)),
-        Line::from(format!(
-            "MACHINE {machine} | build target {} | {recipe_count} image recipe target(s)",
-            app.build.target.as_deref().unwrap_or("not selected")
-        )),
-    ];
-    let recipe_targets = image_targets
-        .iter()
-        .take(8)
-        .map(String::as_str)
-        .collect::<Vec<_>>();
-    lines.push(Line::from(format!(
-        "Recipe targets: {}",
-        if recipe_targets.is_empty() {
-            "none discovered".into()
-        } else {
-            recipe_targets.join(", ")
-        }
-    )));
+    let width = area.width.saturating_sub(2);
+    let mut lines = vec![images_tabs_line(app, width)];
+    lines.extend(artifact_context(app, width));
     lines.push(search_line(
         app,
         &app.image_artifact_query,

@@ -235,3 +235,54 @@ fn narrow_artifacts_preserve_filename_extensions_and_metadata() {
     );
     assert!(Line::from(name).width() <= 16);
 }
+
+#[test]
+fn artifact_context_fits_both_names_and_changes_hints_with_input_mode() {
+    let mut app = artifacts_app(1);
+    app.build_environment =
+        BuildEnvironmentState::Connected(yoctui_model::BuildEnvironmentProfile {
+            source_dir: "/source".into(),
+            build_dir: "/build".into(),
+            init_script: "/source/oe-init-build-env".into(),
+        });
+    app.available_images = vec![
+        "petalinux-image-minimal".into(),
+        "core-image-minimal".into(),
+    ];
+    app.workspace
+        .variables
+        .insert("MACHINE".into(), "refdes-xu5-pe1-xczu2cg".into());
+    app.build.target = Some("petalinux-image-minimal".into());
+    let render = |app: &App, width| {
+        let mut terminal = Terminal::new(TestBackend::new(width, 18)).unwrap();
+        terminal
+            .draw(|frame| image_artifacts_workspace(frame, app, frame.area()))
+            .unwrap();
+        buffer_text(terminal.backend().buffer())
+    };
+    let text = render(&app, 60);
+    assert!(
+        text.contains("refdes-xu5-pe1-xczu2cg · petalinux-image-minimal"),
+        "{text}"
+    );
+    assert!(
+        text.contains("i Select image (2)  b Review build  Enter Open"),
+        "{text}"
+    );
+    assert!(!text.contains("Alt+r"));
+    app.build.target = Some("multi-配置-very-long-image-name-for-a-board".repeat(2));
+    let compact = render(&app, 44);
+    assert!(
+        compact.contains("… · multi-配")
+            && compact.contains("置")
+            && compact.contains("b Review build"),
+        "{compact}"
+    );
+    app.image_artifact_searching = true;
+    let search = render(&app, 80);
+    assert!(search.contains("Enter Finish search") && !search.contains("b Review build"));
+    app.image_artifact_searching = false;
+    app.build_environment = BuildEnvironmentState::Unconfigured;
+    let offline = render(&app, 80);
+    assert!(offline.contains("Enter Open") && !offline.contains("Select image (2)"));
+}
