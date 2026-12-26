@@ -153,3 +153,24 @@ fn header_keeps_target_and_counts_together_below_status_at_supported_widths() {
         }
     }
 }
+
+#[test]
+fn compact_dashboard_does_not_clip_a_repeated_target_or_release_label() {
+    let mut app = App::new(32, 8192);
+    app.build.target = Some("petalinux-image-minimal".into());
+    app.workspace.release = Some("scarthgap".into());
+    app.workspace
+        .variables
+        .insert("MACHINE".into(), "refdes-xu5-pe1-xczu2cg".into());
+    app.workspace
+        .variables
+        .insert("DISTRO".into(), "petalinux".into());
+    let projection = app.dashboard_projection_at(std::time::SystemTime::now());
+    let detail = crate::dashboard_render::dashboard_build_details(&app, &projection, 58);
+    assert!(
+        !detail.contains("Target:") && detail.contains("Exit code:"),
+        "{detail}"
+    );
+    assert!(detail.contains("Distro: petalinux\nDisk free:"), "{detail}");
+    assert!(detail.contains("Release: scarthgap"), "{detail}");
+}

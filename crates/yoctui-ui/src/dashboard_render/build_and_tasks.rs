@@ -79,15 +79,26 @@ pub(crate) fn dashboard_build_details(
             sstate.detail.as_deref().unwrap_or("no additional detail"),
         )
     } else {
+        // The header already names the target. Repeat it only when the
+        // complete value fits alongside the outcome on compact terminals.
+        let mut outcome = format!("Exit code: {exit}  Status: {status}");
+        let target = app.build.target.as_deref().unwrap_or("none");
+        let with_target = format!("{outcome}  Target: {target}");
+        if Line::from(with_target.as_str()).width() <= usize::from(width) {
+            outcome = with_target;
+        }
+        let platform = format!("Machine: {machine}  Distro: {distro}");
+        let release = app.workspace.release.as_deref().unwrap_or("unknown");
+        let disk_release = format!("Disk free: {disk}  Release: {release}");
         format!(
-            "Exit code: {exit}  Status: {status}  Target: {}\nBackend: {}  Parse progress: {parse_progress}\nTasks: {}/{total}  Active: {}  Warnings: {}  Errors: {}\nMachine: {machine}  Distro: {distro}  Release: {}\nDisk free: {disk}\nEnvironment: {}  Sstate reuse: {}",
-            app.build.target.as_deref().unwrap_or("none"),
+            "{outcome}\nBackend: {}  Parse progress: {parse_progress}\nTasks: {}/{total}  Active: {}  Warnings: {}  Errors: {}\n{}\n{}\nEnvironment: {}  Sstate reuse: {}",
             app.backend,
             app.build.completed,
             projection.summary.active,
             app.build.warnings,
             app.build.errors,
-            app.workspace.release.as_deref().unwrap_or("unknown"),
+            crate::widgets::bounded_cell_text(&platform, width),
+            crate::widgets::bounded_cell_text(&disk_release, width),
             projection.health.environment.label(),
             sstate.state.label(),
         )
