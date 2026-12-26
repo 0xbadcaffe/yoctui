@@ -75,8 +75,8 @@ fn semantic_snapshots_cover_required_workspaces_and_dialog_families() {
             screen: Screen::Images,
             anchors: &[
                 "Images",
-                "MACHINE qemux86-64",
-                "core-image-minimal",
+                "Machine qemux86-64  Target core-image-minimal",
+                "i Select image (2)  b Review build",
                 "Artifacts not loaded. Press Alt+r to scan.",
             ],
             selected: None,
