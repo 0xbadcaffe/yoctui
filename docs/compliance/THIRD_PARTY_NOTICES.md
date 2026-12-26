@@ -2,7 +2,7 @@
 
 This file is generated from the exact `Cargo.lock` graph. It inventories every non-workspace package, records the byte-authoritative SHA-256 of every packaged root-level license, notice, copying, and copyright file, and displays a Markdown-safe normalization of its content (UTF-8 text directly; non-UTF-8 data as hexadecimal). Packages with no packaged notice file remain listed with their manifest SPDX expression and authorship metadata in the SBOM.
 
-- Cargo.lock SHA-256: `16e24d386a31b58da256f7a6f019f1a73b03d65bd99589fde8f0842cddd01817`
+- Cargo.lock SHA-256: `31addfa117ceff4de0b96642621d1c8b4740ee7d6cdc14232ee6584bddcbf04c`
 - Third-party packages: 307
 - Unique packaged notice materials: 202
 
