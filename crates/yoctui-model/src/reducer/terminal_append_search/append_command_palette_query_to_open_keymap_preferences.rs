@@ -67,7 +67,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             app.logs.reconcile_selection(selected_id);
         }
         Action::NextLogMatch if !app.logs.query.is_empty() => {
-            let count = app.logs.filtered().count();
+            let count = app.logs.visible_count();
             app.logs.follow = false;
             app.logs.paused_len = Some(app.logs.entries.len());
             app.logs.selection = app
@@ -81,7 +81,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             app.logs.follow = false;
             app.logs.paused_len = Some(app.logs.entries.len());
             app.logs.selection = app.logs.selection.saturating_sub(1);
-            let count = app.logs.filtered().count();
+            let count = app.logs.visible_count();
             app.logs.scroll_offset = count.saturating_sub(app.logs.selection.saturating_add(1));
         }
         Action::AppendMetadataQuery(character) if app.metadata_searching => {
@@ -407,7 +407,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                     app.logs.follow = !app.logs.follow;
                     app.logs.paused_len = (!app.logs.follow).then_some(app.logs.entries.len());
                     if app.logs.follow {
-                        app.logs.selection = app.logs.filtered().count().saturating_sub(1);
+                        app.logs.selection = app.logs.visible_count().saturating_sub(1);
                         app.logs.scroll_offset = 0;
                     }
                 }
@@ -454,7 +454,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 Setting::LogFollow => {
                     app.logs.follow = preferences.log_follow;
                     app.logs.paused_len = None;
-                    app.logs.selection = app.logs.filtered().count().saturating_sub(1);
+                    app.logs.selection = app.logs.visible_count().saturating_sub(1);
                     app.logs.scroll_offset = 0;
                 }
                 Setting::Keybindings => {

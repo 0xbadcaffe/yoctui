@@ -153,7 +153,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             app.logs.follow = !app.logs.follow;
             app.logs.paused_len = (!app.logs.follow).then_some(app.logs.entries.len());
             if app.logs.follow {
-                app.logs.selection = app.logs.filtered().count().saturating_sub(1);
+                app.logs.selection = app.logs.visible_count().saturating_sub(1);
                 app.logs.scroll_offset = 0;
             }
         }
@@ -177,7 +177,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         Action::ScrollLogs { delta } => {
             app.logs.follow = false;
             app.logs.paused_len = Some(app.logs.entries.len());
-            let count = app.logs.filtered().count();
+            let count = app.logs.visible_count();
             app.logs.selection = shifted_index(app.logs.selection, delta.saturating_neg(), count);
             app.logs.scroll_offset = count.saturating_sub(app.logs.selection.saturating_add(1));
         }

@@ -184,6 +184,14 @@ pub(crate) fn archive_unfinished_tasks(
     clamp_task_selection(app);
 }
 
+fn clamp_error_selection(app: &mut App) {
+    if app.error_selection > 0 {
+        app.error_selection = app
+            .error_selection
+            .min(app.logs.diagnostics().count().saturating_sub(1));
+    }
+}
+
 pub(crate) fn insert_log_batch(app: &mut App, entries: impl IntoIterator<Item = LogEntry>) {
     let build = app.build.target.clone();
     let entries = entries
@@ -191,18 +199,14 @@ pub(crate) fn insert_log_batch(app: &mut App, entries: impl IntoIterator<Item = 
         .map(|entry| prepare_log_entry(app, entry, &build))
         .collect::<Vec<_>>();
     app.logs.insert_batch(entries);
-    app.error_selection = app
-        .error_selection
-        .min(app.logs.diagnostics().count().saturating_sub(1));
+    clamp_error_selection(app);
 }
 
 pub(crate) fn insert_log_entry(app: &mut App, entry: LogEntry) {
     let build = app.build.target.clone();
     let entry = prepare_log_entry(app, entry, &build);
     app.logs.insert(entry);
-    app.error_selection = app
-        .error_selection
-        .min(app.logs.diagnostics().count().saturating_sub(1));
+    clamp_error_selection(app);
 }
 
 pub(crate) fn prepare_log_entry(
@@ -234,13 +238,7 @@ pub(crate) fn insert_system_log(app: &mut App, severity: Severity, message: Stri
         protected: true,
         diagnostic: None,
     });
-    app.error_selection = app
-        .error_selection
-        .min(app.logs.diagnostics().count().saturating_sub(1));
-    if app.logs.follow {
-        app.logs.selection = app.logs.filtered().count().saturating_sub(1);
-        app.logs.scroll_offset = 0;
-    }
+    clamp_error_selection(app);
 }
 
 pub fn format_log_details(entry: &LogEntry) -> String {
