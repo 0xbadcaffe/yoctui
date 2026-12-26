@@ -11,6 +11,17 @@ class Observation:
         self.job_states: dict[int, dict[str, object]] = {}
 
     def process(self, message: dict[str, object], received_ns: int) -> None:
+        if message.get("type") == "snapshot":
+            # A replacement can carry a terminal state while the client is
+            # waiting for a command acknowledgement. It supersedes old jobs.
+            self.job_states = {
+                job["id"]: job
+                for job in message["jobs"]
+                if isinstance(job, dict) and isinstance(job.get("id"), int)
+            }
+            if any(event.get("type") == "disconnected" for event in message["build_events"]):
+                self.backend_disconnects += 1
+            return
         if message.get("type") != "event":
             return
         sequence = message.get("sequence")

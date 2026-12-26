@@ -24,25 +24,29 @@ def job_event(message: dict[str, object]) -> dict[str, object] | None:
 def wait_for_job(
     observation: Observation, job_id: int | None, lifecycles: set[str]
 ) -> dict[str, object]:
-    retained = next(
-        (
-            job
-            for retained_id, job in observation.job_states.items()
-            if (job_id is None or retained_id == job_id)
-            and job.get("lifecycle") in lifecycles
-        ),
-        None,
-    )
-    if retained is not None:
-        return retained
     deadline = time.monotonic() + 5.0
-    while time.monotonic() < deadline:
-        message = observation.receive(max(0.001, deadline - time.monotonic()))
-        job = job_event(message)
-        if job is not None and (job_id is None or job.get("id") == job_id):
-            if job.get("lifecycle") in lifecycles:
+    while True:
+        for retained_id, job in observation.job_states.items():
+            if (job_id is None or retained_id == job_id) and job.get("lifecycle") in lifecycles:
                 return job
-    raise RuntimeError(f"timed out waiting for job {job_id} in {sorted(lifecycles)}")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise RuntimeError(f"timed out waiting for job {job_id} in {sorted(lifecycles)}")
+        observation.receive(remaining)
+
+
+class MetadataClient:
+    """Adapt timestamped reads to the shared event-flood readiness check."""
+
+    def __init__(self, client: ProtocolClient, socket_path: Path):
+        record = json.loads((socket_path.parent / "daemon.json").read_text())
+        self.daemon_instance_id = checked_instance(record.get("daemon_instance_id"))
+        self.send = client.send
+        self.client = client
+
+    def receive(self, timeout: float) -> dict[str, object] | None:
+        received = self.client.receive(timeout)
+        return received[0] if received is not None else None
 
 
 def wait_for_cancellation(observation: Observation, job_id: int) -> None:

@@ -5,6 +5,7 @@ from pathlib import Path
 
 _COMPONENTS = (
     "statistics_and_protocol.py",
+    "../event_flood/metadata_observation.py",
     "observation.py",
     "job_and_process.py",
     "entrypoint.py",

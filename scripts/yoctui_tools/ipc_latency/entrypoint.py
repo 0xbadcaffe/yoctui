@@ -33,9 +33,9 @@ def main() -> int:
         daemon, socket_path = start_daemon(binary, fixture)
         client = ProtocolClient(socket_path, 31)
         snapshot = client.attach()
-        generation = snapshot.get("generation")
-        if not isinstance(generation, int):
-            raise RuntimeError("daemon snapshot omitted generation")
+        generation = wait_for_metadata_ready(
+            MetadataClient(client, socket_path), snapshot, fixture / "build"
+        )
         observation = Observation(
             client, args.observations, EVENT_WARMUP_OBSERVATIONS
         )

@@ -41,6 +41,48 @@ class IpcLatencyMeasurementTests(unittest.TestCase):
                     measurement.wait_for_cancellation(observation, 2)
         observation.receive.assert_not_called()
 
+    def test_replacement_snapshot_can_complete_a_pending_cancellation(self):
+        client = Mock()
+        snapshot = {
+            "type": "snapshot",
+            "jobs": [{"id": 1, "lifecycle": "cancelled"}],
+            "build_events": [{"type": "disconnected"}],
+        }
+        client.receive.side_effect = [(snapshot, 123)]
+        observation = measurement.Observation(client, 1, 0)
+        observation.job_states = {1: {"lifecycle": "running"}, 2: {"lifecycle": "running"}}
+        measurement.wait_for_cancellation(observation, 1)
+        self.assertNotIn(2, observation.job_states)
+        self.assertEqual(observation.backend_disconnects, 1)
+        self.assertEqual(observation.event_samples, [])
+
+    def test_metadata_wait_unwraps_timestamped_events_and_matches_instance(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "daemon.json").write_text('{"daemon_instance_id": [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16]}')
+            client = Mock()
+            metadata = measurement.MetadataClient(client, root / "daemon.sock")
+            snapshot = {
+                "daemon_instance_id": list(range(1, 17)),
+                "sequence": 1,
+                "generation": 1,
+                "build_events": [{"type": "workspace", "data": {"build_dir": directory}}],
+            }
+            client.receive.side_effect = [None, ({
+                "type": "event",
+                "sequence": 2,
+                "generation": 2,
+                "event": {"type": "log", "data": {
+                    "source": "daemon-metadata",
+                    "message": "Initial workspace and recipe inventory ready",
+                }},
+            }, 456)]
+            self.assertEqual(measurement.wait_for_metadata_ready(metadata, snapshot, root), 2)
+            with self.assertRaisesRegex(RuntimeError, "daemon instance changed"):
+                measurement.wait_for_metadata_ready(
+                    metadata, {**snapshot, "daemon_instance_id": [0] * 16}, root
+                )
+
     def test_live_handshake_uses_current_daemon_protocol(self):
         client = object.__new__(measurement.ProtocolClient)
         client.client_id = [71] * 16
