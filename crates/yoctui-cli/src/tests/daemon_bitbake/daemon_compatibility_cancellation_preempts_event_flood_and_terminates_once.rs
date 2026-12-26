@@ -30,7 +30,7 @@ class Connection:
  def start_build(self, targets, task, force=False): pass
  def cancel_build(self):
   self.cancelled = True
-  open({marker:?}, "w", encoding="utf-8").write("cancelled")
+  open({marker:?}, "a", encoding="utf-8").write("cancelled")
  def drain_events(self):
   def events():
    for index in range(10000):
@@ -90,7 +90,10 @@ server = Server()
                         saw_inventory = true;
                     }
                     BackendEvent::ParseProgress { .. } if !cancellation_sent => {
-                        supervisor.cancel(job_id).unwrap();
+                        // Exceed the bridge correlation window in a single burst.
+                        for _ in 0..64 {
+                            supervisor.cancel(job_id).unwrap();
+                        }
                         cancellation_sent = true;
                         cancellation_started = Some(Instant::now());
                     }

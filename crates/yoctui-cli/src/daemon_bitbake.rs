@@ -64,7 +64,7 @@ struct DaemonBitBakePressureShared {
 pub struct DaemonBitBakeSupervisor {
     performance_profile: Option<yoctui_model::BuildPerformanceSettings>,
     job_ids: crate::daemon_job_ids::DaemonJobIds,
-    active: HashMap<JobId, mpsc::UnboundedSender<()>>,
+    active: HashMap<JobId, mpsc::Sender<()>>,
     reliable_tx: mpsc::Sender<DaemonBitBakeEvent>,
     reliable_rx: mpsc::Receiver<DaemonBitBakeEvent>,
     cosmetic_tx: mpsc::Sender<DaemonBitBakeEvent>,

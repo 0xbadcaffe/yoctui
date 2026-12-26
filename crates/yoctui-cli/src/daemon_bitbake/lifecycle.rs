@@ -120,7 +120,7 @@ impl DaemonBitBakeSupervisor {
         }
         self.performance_profile = profile;
         let job_id = self.job_ids.allocate().map_err(str::to_owned)?;
-        let (cancel_tx, mut cancel_rx) = mpsc::unbounded_channel();
+        let (cancel_tx, mut cancel_rx) = mpsc::channel(1);
         self.active.insert(job_id, cancel_tx);
         let reliable_tx = self.reliable_tx.clone();
         let cosmetic_tx = self.cosmetic_tx.clone();
@@ -291,26 +291,26 @@ impl DaemonBitBakeSupervisor {
                         backend_closed = true;
                         break;
                     }
-                    cancel = cancel_rx.recv() => {
-                        if cancel.is_some() {
-                            terminate_server = true;
-                            if let Err(error) = backend.cancel_build().await {
-                                let _ = backend.terminate_server().await;
-                                backend_closed = true;
-                                let sent = cancellation_terminal_tx.send(DaemonBitBakeEvent::Failed {
-                                    job_id,
-                                    message: format!("BitBake cancellation failed: {error}"),
-                                }).await.is_ok();
-                                if sent && let Some(activity) = &activity {
-                                    activity.signal();
-                                }
-                                break;
+                    // Send one cancellation per build. Repeated requests must not
+                    // reset the deadline or evict the build's bridge correlation.
+                    Some(()) = cancel_rx.recv(), if !cancellation_deadline_armed => {
+                        terminate_server = true;
+                        if let Err(error) = backend.cancel_build().await {
+                            let _ = backend.terminate_server().await;
+                            backend_closed = true;
+                            let sent = cancellation_terminal_tx.send(DaemonBitBakeEvent::Failed {
+                                job_id,
+                                message: format!("BitBake cancellation failed: {error}"),
+                            }).await.is_ok();
+                            if sent && let Some(activity) = &activity {
+                                activity.signal();
                             }
-                            cancellation_deadline
-                                .as_mut()
-                                .reset(tokio::time::Instant::now() + cancellation_terminal_timeout);
-                            cancellation_deadline_armed = true;
+                            break;
                         }
+                        cancellation_deadline
+                            .as_mut()
+                            .reset(tokio::time::Instant::now() + cancellation_terminal_timeout);
+                        cancellation_deadline_armed = true;
                     }
                     event = backend.next_event() => match event {
                         Ok(event) => {

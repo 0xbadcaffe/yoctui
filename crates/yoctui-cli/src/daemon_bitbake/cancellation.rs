@@ -10,11 +10,16 @@ use super::{
 
 impl DaemonBitBakeSupervisor {
     pub fn cancel(&mut self, job_id: JobId) -> Result<(), String> {
-        self.active
+        use tokio::sync::mpsc::error::TrySendError;
+
+        let signal = self
+            .active
             .get(&job_id)
-            .ok_or_else(|| format!("unknown BitBake job {}", job_id.0))?
-            .send(())
-            .map_err(|_| "BitBake worker is no longer active".into())
+            .ok_or_else(|| format!("unknown BitBake job {}", job_id.0))?;
+        match signal.try_send(()) {
+            Ok(()) | Err(TrySendError::Full(())) => Ok(()),
+            Err(TrySendError::Closed(())) => Err("BitBake worker is no longer active".into()),
+        }
     }
 
     pub fn try_event(&mut self) -> Option<DaemonBitBakeEvent> {

@@ -62,7 +62,7 @@ class IpcSourceContractTests(unittest.TestCase):
         self,
     ) -> None:
         self.assertIn("pub fn new(job_ids:", self.sources[SUPERVISOR_LIFECYCLE])
-        self.assertIn("mpsc::unbounded_channel()", self.sources[SUPERVISOR_LIFECYCLE])
+        self.assertIn("let (cancel_tx, mut cancel_rx) = mpsc::channel(1)", self.sources[SUPERVISOR_LIFECYCLE])
         self.assertIn("bounded IPC source contracts valid", self.run_checker())
 
     def test_each_event_ingress_must_use_its_exact_bounded_capacity(self) -> None:
