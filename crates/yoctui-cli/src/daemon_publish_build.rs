@@ -9,7 +9,7 @@ pub(crate) fn publish_startup_metadata_log(
 ) -> Result<()> {
     use yoctui_protocol::daemon::{DaemonEvent, LogRecord, LogSeverity};
     eprintln!("{} daemon-metadata: {message}", unix_ms());
-    journal.publish(DaemonEvent::Log(LogRecord {
+    journal.publish_ref(DaemonEvent::Log(LogRecord {
         source: "daemon-metadata".into(),
         severity: if failed {
             LogSeverity::Error
@@ -39,7 +39,7 @@ pub(crate) fn publish_daemon_bitbake_event(
     match event {
         DaemonBitBakeEvent::Backend { job_id, event } => match *event {
             BackendEvent::Log(entry) => {
-                journal.publish(DaemonEvent::Log(LogRecord {
+                journal.publish_ref(DaemonEvent::Log(LogRecord {
                     source: "bitbake".into(),
                     severity: match entry.severity {
                         yoctui_model::Severity::Trace => LogSeverity::Trace,
@@ -68,10 +68,10 @@ pub(crate) fn publish_daemon_bitbake_event(
                     let mut bitbake = journal.snapshot().bitbake.clone();
                     bitbake.lifecycle = lifecycle;
                     bitbake.diagnostic = None;
-                    journal.publish(DaemonEvent::BitBakeChanged(bitbake))?;
+                    journal.publish_ref(DaemonEvent::BitBakeChanged(bitbake))?;
                 }
                 if let Some(mapped) = mapped {
-                    journal.publish(DaemonEvent::Build(mapped))?;
+                    journal.publish_ref(DaemonEvent::Build(mapped))?;
                 }
                 if let Some(mut job) = job_update {
                     let existing_label = journal
@@ -81,7 +81,7 @@ pub(crate) fn publish_daemon_bitbake_event(
                         .find(|candidate| candidate.id == job.id)
                         .map(|candidate| candidate.label.clone());
                     preserve_bitbake_target_label(existing_label.as_deref(), &mut job);
-                    journal.publish(DaemonEvent::JobChanged(job))?;
+                    journal.publish_ref(DaemonEvent::JobChanged(job))?;
                 }
             }
         },
@@ -89,8 +89,8 @@ pub(crate) fn publish_daemon_bitbake_event(
             let mut bitbake = journal.snapshot().bitbake.clone();
             bitbake.lifecycle = LifecycleState::Disconnected;
             bitbake.diagnostic = None;
-            journal.publish(DaemonEvent::BitBakeChanged(bitbake))?;
-            journal.publish(DaemonEvent::Build(DaemonBuildEvent::Cancelled {
+            journal.publish_ref(DaemonEvent::BitBakeChanged(bitbake))?;
+            journal.publish_ref(DaemonEvent::Build(DaemonBuildEvent::Cancelled {
                 exit_code,
                 finished_unix_ms: Some(unix_ms()),
             }))?;
@@ -101,7 +101,7 @@ pub(crate) fn publish_daemon_bitbake_event(
                 .find(|job| job.id == job_id)
                 .map(|job| job.label.clone())
                 .unwrap_or_else(|| "BitBake build".into());
-            journal.publish(DaemonEvent::JobChanged(JobSummary {
+            journal.publish_ref(DaemonEvent::JobChanged(JobSummary {
                 id: job_id,
                 kind: JobKind::BitBakeBuild,
                 label,
@@ -112,11 +112,11 @@ pub(crate) fn publish_daemon_bitbake_event(
             }))?;
         }
         DaemonBitBakeEvent::Failed { job_id, message } => {
-            journal.publish(DaemonEvent::Build(DaemonBuildEvent::CommandFailed {
+            journal.publish_ref(DaemonEvent::Build(DaemonBuildEvent::CommandFailed {
                 code: "daemon_backend".into(),
                 message: message.clone(),
             }))?;
-            journal.publish(DaemonEvent::JobChanged(JobSummary {
+            journal.publish_ref(DaemonEvent::JobChanged(JobSummary {
                 id: job_id,
                 kind: JobKind::BitBakeBuild,
                 label: format!("BitBake build: {message}"),

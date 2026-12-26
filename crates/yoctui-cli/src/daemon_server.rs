@@ -359,24 +359,24 @@ pub(crate) async fn run_daemon_foreground(
             {
                 keep_client = false;
             }
-            if attached {
-                match services.daemon_journal.synchronize_bounded(
-                    yoctui_protocol::daemon::ResumeCursor {
-                        daemon_instance_id: services.instance,
-                        last_sequence,
-                    },
-                    MAX_DAEMON_CLIENT_EVENTS_PER_TICK,
-                ) {
-                    yoctui_protocol::daemon::DaemonSnapshotSync::Replay { events, .. } => {
-                        for event in events {
+            if keep_client
+                && attached
+                && last_sequence != services.daemon_journal.snapshot().sequence
+            {
+                let cursor = yoctui_protocol::daemon::ResumeCursor {
+                    daemon_instance_id: services.instance,
+                    last_sequence,
+                };
+                match services.daemon_journal.replay_after(cursor) {
+                    Ok(events) => {
+                        for event in events.take(MAX_DAEMON_CLIENT_EVENTS_PER_TICK) {
                             let sequence = event.sequence;
                             let frame = match encoded_event_frames.entry(event.sequence) {
                                 std::collections::hash_map::Entry::Occupied(entry) => {
                                     entry.into_mut()
                                 }
-                                std::collections::hash_map::Entry::Vacant(entry) => {
-                                    entry.insert(encode_frame(&ServerMessage::Event(event))?)
-                                }
+                                std::collections::hash_map::Entry::Vacant(entry) => entry
+                                    .insert(encode_frame(&ServerMessage::Event(event.clone()))?),
                             };
                             match connection
                                 .queue_event_frame(frame)
@@ -398,7 +398,8 @@ pub(crate) async fn run_daemon_foreground(
                             }
                         }
                     }
-                    yoctui_protocol::daemon::DaemonSnapshotSync::Replace { snapshot, reason } => {
+                    Err(reason) => {
+                        let snapshot = services.daemon_journal.snapshot();
                         telemetry.forced_client_resynchronizations =
                             telemetry.forced_client_resynchronizations.saturating_add(1);
                         last_sequence = snapshot.sequence;
@@ -414,7 +415,7 @@ pub(crate) async fn run_daemon_foreground(
                         } else {
                             Ok(())
                         }
-                        .and_then(|()| connection.send(&ServerMessage::Snapshot(*snapshot)));
+                        .and_then(|()| connection.send(&ServerMessage::Snapshot(snapshot.clone())));
                         if let Err(error) = replacement {
                             tracing::debug!(%error, "dropping daemon client during replica replacement");
                             keep_client = false;

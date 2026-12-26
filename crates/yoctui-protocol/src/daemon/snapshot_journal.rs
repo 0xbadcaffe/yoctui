@@ -105,10 +105,15 @@ impl DaemonSnapshotJournal {
         }
     }
 
-    pub fn publish(
+    pub fn publish(&mut self, event: DaemonEvent) -> Result<SequencedEvent, DaemonSnapshotError> {
+        self.publish_ref(event).cloned()
+    }
+
+    /// Publish without cloning a second copy for callers that only need the result.
+    pub fn publish_ref(
         &mut self,
         mut event: DaemonEvent,
-    ) -> Result<SequencedEvent, DaemonSnapshotError> {
+    ) -> Result<&SequencedEvent, DaemonSnapshotError> {
         preserve_build_timing(&self.snapshot, &mut event);
         let sequence = self
             .snapshot
@@ -231,7 +236,7 @@ impl DaemonSnapshotJournal {
         self.published_event_bytes = self
             .published_event_bytes
             .saturating_add(u64::try_from(event_bytes).unwrap_or(u64::MAX));
-        self.events.push_back(sequenced.clone());
+        self.events.push_back(sequenced);
         self.event_sizes.push_back(event_bytes);
         self.retained_event_bytes += event_bytes;
         while self.events.len() > self.limits.retained_events
@@ -240,7 +245,10 @@ impl DaemonSnapshotJournal {
             self.events.pop_front();
             self.retained_event_bytes -= self.event_sizes.pop_front().expect("one size per event");
         }
-        Ok(sequenced)
+        // Limits always retain at least one event, and the byte budget can
+        // hold any single admitted frame.
+        const { assert!(MAX_RETAINED_EVENT_BYTES >= MAX_SNAPSHOT_BYTES) };
+        Ok(self.events.back().expect("freshly retained event"))
     }
 
     pub fn synchronize(&self, resume: Option<ResumeCursor>) -> DaemonSnapshotSync {
@@ -259,50 +267,50 @@ impl DaemonSnapshotJournal {
         self.synchronize_with_limit(Some(resume), Some(maximum_events))
     }
 
+    /// Each successful publish appends exactly one consecutive sequence and
+    /// eviction only removes a prefix. Seek from the tail even after wraparound
+    /// or recovery from a snapshot with a non-zero sequence.
+    pub fn replay_after(
+        &self,
+        cursor: ResumeCursor,
+    ) -> Result<impl Iterator<Item = &SequencedEvent>, SnapshotReplacementReason> {
+        if cursor.daemon_instance_id != self.snapshot.daemon_instance_id {
+            return Err(SnapshotReplacementReason::DaemonInstanceChanged);
+        }
+        let missing = self
+            .snapshot
+            .sequence
+            .checked_sub(cursor.last_sequence)
+            .ok_or(SnapshotReplacementReason::CursorAhead)?;
+        if missing > self.events.len() as u64 {
+            return Err(SnapshotReplacementReason::HistoryExpired);
+        }
+        Ok(self.events.range(self.events.len() - missing as usize..))
+    }
+
     fn synchronize_with_limit(
         &self,
         resume: Option<ResumeCursor>,
         maximum_events: Option<usize>,
     ) -> DaemonSnapshotSync {
-        let Some(cursor) = resume else {
-            return DaemonSnapshotSync::Replace {
-                snapshot: Box::new(self.snapshot.clone()),
-                reason: SnapshotReplacementReason::InitialAttach,
-            };
+        let result = resume
+            .ok_or(SnapshotReplacementReason::InitialAttach)
+            .and_then(|cursor| self.replay_after(cursor));
+        let events = match result {
+            Ok(events) => events
+                .take(maximum_events.unwrap_or(usize::MAX))
+                .cloned()
+                .collect::<Vec<_>>(),
+            Err(reason) => {
+                return DaemonSnapshotSync::Replace {
+                    snapshot: Box::new(self.snapshot.clone()),
+                    reason,
+                };
+            }
         };
-        if cursor.daemon_instance_id != self.snapshot.daemon_instance_id {
-            return DaemonSnapshotSync::Replace {
-                snapshot: Box::new(self.snapshot.clone()),
-                reason: SnapshotReplacementReason::DaemonInstanceChanged,
-            };
-        }
-        if cursor.last_sequence > self.snapshot.sequence {
-            return DaemonSnapshotSync::Replace {
-                snapshot: Box::new(self.snapshot.clone()),
-                reason: SnapshotReplacementReason::CursorAhead,
-            };
-        }
-        let first_retained = self
-            .events
-            .front()
-            .map(|event| event.sequence)
-            .unwrap_or_else(|| self.snapshot.sequence.saturating_add(1));
-        if cursor.last_sequence.saturating_add(1) < first_retained {
-            return DaemonSnapshotSync::Replace {
-                snapshot: Box::new(self.snapshot.clone()),
-                reason: SnapshotReplacementReason::HistoryExpired,
-            };
-        }
-        let events = self
-            .events
-            .iter()
-            .filter(|event| event.sequence > cursor.last_sequence)
-            .take(maximum_events.unwrap_or(usize::MAX))
-            .cloned()
-            .collect::<Vec<_>>();
         let replayed_through = events
             .last()
-            .map_or(cursor.last_sequence, |event| event.sequence);
+            .map_or(self.snapshot.sequence, |event| event.sequence);
         DaemonSnapshotSync::Replay {
             events,
             replayed_through,

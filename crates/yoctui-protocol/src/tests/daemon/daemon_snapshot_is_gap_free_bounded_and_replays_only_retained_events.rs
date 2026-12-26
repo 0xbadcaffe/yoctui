@@ -88,3 +88,61 @@ fn daemon_snapshot_is_gap_free_bounded_and_replays_only_retained_events() {
     ));
     assert_eq!(client.sequence, 0);
 }
+
+#[test]
+fn borrowed_replay_handles_recovery_wraparound_and_the_last_sequence() {
+    let mut snapshot = daemon_snapshot_fixture();
+    snapshot.sequence = u64::MAX - 19;
+    let mut journal = DaemonSnapshotJournal::new(
+        snapshot,
+        DaemonSnapshotLimits {
+            retained_events: 5,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    let cursor = |last_sequence| ResumeCursor {
+        daemon_instance_id: DaemonInstanceId([7; 16]),
+        last_sequence,
+    };
+    assert!(matches!(
+        journal.replay_after(cursor(u64::MAX)),
+        Err(SnapshotReplacementReason::CursorAhead)
+    ));
+    assert_eq!(
+        journal.replay_after(cursor(u64::MAX - 19)).unwrap().count(),
+        0
+    );
+    for index in 0..19 {
+        let event = journal
+            .publish_ref(DaemonEvent::Log(LogRecord {
+                source: "test".into(),
+                severity: LogSeverity::Info,
+                message: format!("line {index}"),
+                unix_ms: index,
+                recipe: None,
+                task: None,
+                path: None,
+                build: None,
+            }))
+            .unwrap();
+        assert_eq!(event.sequence, u64::MAX - 18 + index);
+    }
+    assert!(matches!(
+        journal.replay_after(cursor(u64::MAX - 6)),
+        Err(SnapshotReplacementReason::HistoryExpired)
+    ));
+    assert_eq!(journal.replay_after(cursor(u64::MAX)).unwrap().count(), 0);
+    assert_eq!(
+        journal
+            .replay_after(cursor(u64::MAX - 5))
+            .unwrap()
+            .map(|e| e.sequence)
+            .collect::<Vec<_>>(),
+        (u64::MAX - 4..=u64::MAX).collect::<Vec<_>>()
+    );
+    assert!(
+        matches!(journal.synchronize_bounded(cursor(u64::MAX - 4), 2),
+        DaemonSnapshotSync::Replay {replayed_through, ..} if replayed_through == u64::MAX - 2)
+    );
+}

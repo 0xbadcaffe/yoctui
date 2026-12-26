@@ -10,7 +10,7 @@ pub(crate) fn publish_daemon_pty_event(
     use yoctui_protocol::daemon::DaemonEvent;
     match event {
         DaemonPtyEvent::Removed { session_id } => {
-            journal.publish(DaemonEvent::PtyRemoved {
+            journal.publish_ref(DaemonEvent::PtyRemoved {
                 session_id: yoctui_protocol::daemon::PtySessionId(session_id.0),
             })?;
         }
@@ -23,25 +23,25 @@ pub(crate) fn publish_daemon_pty_event(
             snapshot,
         } => {
             let _ = session_id;
-            journal.publish(DaemonEvent::PtyChanged(snapshot))?;
+            journal.publish_ref(DaemonEvent::PtyChanged(snapshot))?;
         }
         DaemonPtyEvent::Output {
             session_id,
             bytes,
             screen,
         } => {
-            journal.publish(DaemonEvent::PtyOutput {
+            journal.publish_ref(DaemonEvent::PtyOutput {
                 session_id: yoctui_protocol::daemon::PtySessionId(session_id.0),
                 bytes,
             })?;
             if let Some(screen) = screen
-                && let Err(error) = journal.publish(DaemonEvent::PtyScreen(screen))
+                && let Err(error) = journal.publish_ref(DaemonEvent::PtyScreen(screen))
             {
                 tracing::warn!(%error, "discarding invalid or oversized PTY screen snapshot");
             }
         }
         DaemonPtyEvent::Screen(screen) => {
-            if let Err(error) = journal.publish(DaemonEvent::PtyScreen(screen)) {
+            if let Err(error) = journal.publish_ref(DaemonEvent::PtyScreen(screen)) {
                 tracing::warn!(%error, "discarding invalid or oversized PTY screen snapshot");
             }
         }
@@ -51,7 +51,7 @@ pub(crate) fn publish_daemon_pty_event(
             screen,
         } => {
             if let Some(screen) = screen
-                && let Err(error) = journal.publish(DaemonEvent::PtyScreen(screen))
+                && let Err(error) = journal.publish_ref(DaemonEvent::PtyScreen(screen))
             {
                 tracing::warn!(%error, "discarding invalid or oversized final PTY screen snapshot");
             }
@@ -62,7 +62,7 @@ pub(crate) fn publish_daemon_pty_event(
                 .find(|session| session.id.0 == session_id.0)
                 .cloned()
             {
-                journal.publish(DaemonEvent::PtyChanged(
+                journal.publish_ref(DaemonEvent::PtyChanged(
                     yoctui_protocol::daemon::PtySessionSummary {
                         lifecycle: yoctui_protocol::daemon::LifecycleState::Exited,
                         exit_code,
@@ -82,7 +82,7 @@ pub(crate) fn publish_daemon_pty_event(
                 .find(|session| session.id.0 == session_id.0)
                 .cloned()
             {
-                journal.publish(DaemonEvent::PtyChanged(
+                journal.publish_ref(DaemonEvent::PtyChanged(
                     yoctui_protocol::daemon::PtySessionSummary {
                         lifecycle: yoctui_protocol::daemon::LifecycleState::Lost,
                         name: format!("{}: {message}", existing.name),
