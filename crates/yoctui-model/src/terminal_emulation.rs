@@ -102,11 +102,9 @@ impl TerminalEmulator {
         if bytes.len() > MAX_TERMINAL_FEED_BYTES {
             return Err(TerminalEmulationError::FeedTooLarge(bytes.len()));
         }
-        let normalized = self.charset.normalize(bytes);
+        let (normalized, lines) = self.charset.normalize(bytes);
         self.parser.process(&normalized);
-        self.observed_line_feeds = self
-            .observed_line_feeds
-            .saturating_add(bytes.iter().filter(|byte| **byte == b'\n').count() as u64);
+        self.observed_line_feeds = self.observed_line_feeds.saturating_add(lines);
         Ok(())
     }
 

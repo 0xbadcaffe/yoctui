@@ -27,3 +27,6 @@ yoctui-utils = { version = "0.1.396", path = "../yoctui-utils" }
 [dev-dependencies]
 proptest.workspace = true
 toml.workspace = true
+
+[build-dependencies]
+cc = "1"

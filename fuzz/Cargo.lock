@@ -346,6 +346,7 @@ dependencies = [
 name = "yoctui-model"
 version = "0.1.396"
 dependencies = [
+ "cc",
  "regex",
  "serde",
  "serde_json",

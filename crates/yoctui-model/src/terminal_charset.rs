@@ -41,13 +41,34 @@ impl Default for TerminalCharsetNormalizer {
     }
 }
 
+#[repr(C)]
+struct TerminalScan {
+    line_feeds: u32,
+    charset_controls: u32,
+}
+
+unsafe extern "C" {
+    fn yoctui_scan_terminal(input: *const u8, length: usize) -> TerminalScan;
+}
+
 impl TerminalCharsetNormalizer {
-    pub(crate) fn normalize(&mut self, input: &[u8]) -> Vec<u8> {
+    pub(crate) fn normalize<'a>(&mut self, input: &'a [u8]) -> (std::borrow::Cow<'a, [u8]>, u64) {
+        // SAFETY: the C scan reads exactly this slice, retains no pointers and
+        // returns two uint32_t fields by value. The caller enforces the feed cap.
+        let scan = unsafe { yoctui_scan_terminal(input.as_ptr(), input.len()) };
+        let lines = u64::from(scan.line_feeds);
+        if scan.charset_controls == 0
+            && self.state == StreamState::Ground
+            && self.selected() == CharacterSet::Ascii
+        {
+            return (std::borrow::Cow::Borrowed(input), lines);
+        }
+
         let mut output = Vec::with_capacity(input.len());
         for &byte in input {
             self.push(byte, &mut output);
         }
-        output
+        (std::borrow::Cow::Owned(output), lines)
     }
 
     fn push(&mut self, byte: u8, output: &mut Vec<u8>) {
