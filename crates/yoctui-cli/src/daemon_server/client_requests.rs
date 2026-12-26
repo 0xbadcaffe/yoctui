@@ -12,11 +12,18 @@ pub(super) fn service(
             break;
         }
         let message = client.connection.receive::<ClientMessage>();
-        // Terminal input, resize, and private history replies publish no direct
-        // journal events. Let ordered fan-out catch up separately.
+        // CancelJob only signals a supervisor. Its terminal event is published
+        // later, so a cancellation burst can use the same reply-only path as
+        // terminal input instead of sending a full snapshot per request.
         let out_of_band = matches!(
             &message,
             Ok(ClientMessage::PtyInput(_) | ClientMessage::PtyResize(_))
+                | Ok(ClientMessage::Command(
+                    yoctui_protocol::daemon::CommandRequest {
+                        command: DaemonCommand::CancelJob { .. },
+                        ..
+                    }
+                ))
                 | Ok(ClientMessage::PtyViewport(
                     yoctui_protocol::daemon::PtyViewport {
                         client_only: true,
@@ -354,10 +361,11 @@ pub(super) fn service(
                         request_id,
                         outcome,
                     })?;
-                    // Command-created events are sent directly above. Advance
-                    // this client's replay cursor so the next fan-out pass
-                    // does not duplicate them.
-                    client.last_sequence = services.daemon_journal.snapshot().sequence;
+                    // Only synchronous commands sent their journal updates
+                    // directly. A reply-only command must not skip queued events.
+                    if !out_of_band {
+                        client.last_sequence = services.daemon_journal.snapshot().sequence;
+                    }
                 }
                 Ok(_) => client.connection.send(&ServerMessage::Error(
                     yoctui_protocol::daemon::ProtocolFailure {
