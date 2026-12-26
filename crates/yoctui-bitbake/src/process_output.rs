@@ -59,7 +59,7 @@ pub(crate) async fn read_process_pipe<R, S>(
             }
             return;
         }
-        let newline = buffer.iter().position(|byte| *byte == b'\n');
+        let newline = yoctui_utils::find_byte(buffer, b'\n');
         let take = newline.unwrap_or(buffer.len());
         if !truncated {
             let remaining = limit - bytes.len();
@@ -105,10 +105,12 @@ where
             }
             break;
         }
-        let newline = buffer.iter().position(|byte| *byte == b'\n');
+        let newline = yoctui_utils::find_byte(buffer, b'\n');
         let take = newline.unwrap_or(buffer.len());
         if !discarding {
-            if bytes.len() + take > MAX_PROCESS_LINE_BYTES {
+            let room = MAX_PROCESS_LINE_BYTES - bytes.len();
+            bytes.extend_from_slice(&buffer[..take.min(room)]);
+            if take > room {
                 let mut message = output_text(&bytes);
                 message.push_str(" [line truncated]");
                 if sender.send(classify_output(message)).await.is_err() {
@@ -116,8 +118,6 @@ where
                 }
                 bytes.clear();
                 discarding = true;
-            } else {
-                bytes.extend_from_slice(&buffer[..take]);
             }
         }
         reader.consume(take + usize::from(newline.is_some()));

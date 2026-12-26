@@ -95,7 +95,7 @@ async fn read_raw_job_output<R>(
             }
             return;
         }
-        let newline = buffer.iter().position(|byte| *byte == b'\n');
+        let newline = yoctui_utils::find_byte(buffer, b'\n');
         let take = newline.unwrap_or(buffer.len());
         let remaining = yoctui_model::MAX_RAW_OUTPUT_CHUNK_BYTES.saturating_sub(retained.len());
         retained.extend_from_slice(&buffer[..take.min(remaining)]);

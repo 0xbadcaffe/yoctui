@@ -1,3 +1,15 @@
+/// Find a single byte using the platform C library's bounded search.
+#[inline]
+pub fn find_byte(bytes: &[u8], needle: u8) -> Option<usize> {
+    if bytes.is_empty() {
+        return None;
+    }
+    // SAFETY: memchr reads at most bytes.len() bytes from this live slice.
+    // A non-null result points into the slice. We never write through it.
+    let hit = unsafe { libc::memchr(bytes.as_ptr().cast(), needle.into(), bytes.len()) };
+    (!hit.is_null()).then(|| hit as usize - bytes.as_ptr() as usize)
+}
+
 /// ECMA-48 CSI final bytes include punctuation, not only letters.
 pub fn is_csi_final_byte(byte: u8) -> bool {
     (0x40..=0x7e).contains(&byte)

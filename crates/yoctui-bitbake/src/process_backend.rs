@@ -2,7 +2,11 @@
 use super::*;
 
 pub fn classify_output(line: String) -> LogEntry {
-    let clean = strip_ansi(&line);
+    let clean = if yoctui_utils::find_byte(line.as_bytes(), 0x1b).is_some() {
+        strip_ansi(&line)
+    } else {
+        line
+    };
     let lower = clean.to_ascii_lowercase();
     let severity = if lower.contains("error:") || lower.starts_with("error") {
         Severity::Error
