@@ -344,7 +344,7 @@ dependencies = [
 
 [[package]]
 name = "yoctui-model"
-version = "0.1.397"
+version = "0.1.398"
 dependencies = [
  "cc",
  "regex",
@@ -359,7 +359,7 @@ dependencies = [
 
 [[package]]
 name = "yoctui-protocol"
-version = "0.1.397"
+version = "0.1.398"
 dependencies = [
  "libc",
  "serde",
@@ -371,7 +371,7 @@ dependencies = [
 
 [[package]]
 name = "yoctui-utils"
-version = "0.1.397"
+version = "0.1.398"
 dependencies = [
  "libc",
 ]
