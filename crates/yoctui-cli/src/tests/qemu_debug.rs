@@ -214,7 +214,27 @@ fn fake_tools(spec: &mut QemuDebugSpec, gdb_body: &str) {
     use std::os::unix::fs::PermissionsExt;
     spec.runqemu = spec.build_dir.join("runqemu");
     spec.gdb = spec.build_dir.join("gdb");
-    fs::write(&spec.runqemu, "#!/usr/bin/python3\nimport os,sys,socket,time\np=[x for x in sys.argv if x.startswith('qemuparams=')][0]\npath=p.split('path=')[1].split(',')[0]\nopen('owned.pid','w').write(str(os.getpid()))\ns=socket.socket(socket.AF_UNIX);s.bind(path);s.listen()\nsys.stdout.write('x'*(5*1024*1024));sys.stdout.flush()\ntime.sleep(30)\n").unwrap();
+    // The watchdog test signals the helper as soon as owned.pid appears.
+    // Only publish the PID after the writer has closed the complete file.
+    fs::write(
+        &spec.runqemu,
+        r#"#!/usr/bin/python3
+import os, socket, sys, time
+
+p = next(x for x in sys.argv if x.startswith("qemuparams="))
+path = p.split("path=")[1].split(",")[0]
+with open("owned.pid.tmp", "w") as pid_file:
+    pid_file.write(str(os.getpid()))
+os.replace("owned.pid.tmp", "owned.pid")
+s = socket.socket(socket.AF_UNIX)
+s.bind(path)
+s.listen()
+sys.stdout.write("x" * (5 * 1024 * 1024))
+sys.stdout.flush()
+time.sleep(30)
+"#,
+    )
+    .unwrap();
     fs::write(&spec.gdb, format!("#!/bin/sh\ncase \"$*\" in *--version*) echo 'GNU gdb 17.1'; exit 0;; esac\n{gdb_body}\n")).unwrap();
     for tool in [&spec.runqemu, &spec.gdb] {
         fs::set_permissions(tool, fs::Permissions::from_mode(0o700)).unwrap();
