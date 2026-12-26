@@ -249,9 +249,9 @@ use yoctui_model::{
 };
 use yoctui_protocol::{
     Command, DependencyEdgeData, DependencyEdgeKindData, DependencyGraphData, DependencyNodeData,
-    DependencyNodeIdData, Envelope, Event, LayerData, LayerRelationshipData, MAX_LINE_BYTES,
-    ProtocolError, RecipeBuildStatusData, RecipeData, RecipeWorkspaceStatusData, TaskStatsData,
-    VERSION, decode_line, encode_line,
+    DependencyNodeIdData, Envelope, Event, LayerData, LayerRelationshipData, ProtocolError,
+    RecipeBuildStatusData, RecipeData, RecipeWorkspaceStatusData, TaskStatsData, VERSION,
+    decode_line, encode_line,
 };
 pub use yoctui_utils::strip_ansi;
 #[cfg(test)]

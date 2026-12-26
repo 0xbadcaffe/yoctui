@@ -25,18 +25,26 @@ impl LineFramer {
     /// Adds arbitrary transport bytes and returns only complete newline-delimited frames.
     pub fn push(&mut self, bytes: &[u8]) -> Result<Vec<Vec<u8>>, ProtocolError> {
         let mut frames = Vec::new();
-        for byte in bytes {
-            if *byte == b'\n' {
-                frames.push(std::mem::take(&mut self.pending));
-            } else {
-                self.pending.push(*byte);
-                if self.pending.len() > MAX_LINE_BYTES {
-                    self.pending.clear();
-                    return Err(ProtocolError::TooLarge);
-                }
-            }
+        let mut remaining = bytes;
+        while let Some(frame) = self.take_line(&mut remaining)? {
+            frames.push(frame);
         }
         Ok(frames)
+    }
+
+    /// Consume up to one newline, preserving any prefix across read boundaries.
+    /// The caller keeps the unconsumed suffix, including later frames.
+    pub fn take_line(&mut self, bytes: &mut &[u8]) -> Result<Option<Vec<u8>>, ProtocolError> {
+        let newline = yoctui_utils::find_byte(bytes, b'\n');
+        let take = newline.unwrap_or(bytes.len());
+        let part = &bytes[..take];
+        *bytes = &bytes[take + usize::from(newline.is_some())..];
+        if take > MAX_LINE_BYTES - self.pending.len() {
+            self.pending.clear();
+            return Err(ProtocolError::TooLarge);
+        }
+        self.pending.extend_from_slice(part);
+        Ok(newline.map(|_| std::mem::take(&mut self.pending)))
     }
 
     pub fn pending_len(&self) -> usize {
@@ -47,6 +55,8 @@ impl LineFramer {
 pub enum ProtocolError {
     #[error("message exceeds {MAX_LINE_BYTES} byte limit")]
     TooLarge,
+    #[error("bridge closed mid-message after {0} bytes")]
+    Incomplete(usize),
     #[error("invalid UTF-8")]
     Utf8,
     #[error("invalid JSON: {0}")]

@@ -4,6 +4,7 @@ pub struct BridgeBackend {
     pub(crate) child: Child,
     pub(crate) stdin: ChildStdin,
     pub(crate) lines: BufReader<tokio::process::ChildStdout>,
+    pub(crate) framer: yoctui_protocol::LineFramer,
     pub(crate) sequence: u64,
     pub(crate) last_sequence: u64,
     pub(crate) accepted_correlations: VecDeque<String>,

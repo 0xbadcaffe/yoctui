@@ -160,6 +160,7 @@ impl BridgeBackend {
             child,
             stdin,
             lines: BufReader::new(stdout),
+            framer: yoctui_protocol::LineFramer::default(),
             sequence: 0,
             last_sequence: 0,
             accepted_correlations: VecDeque::new(),
@@ -246,28 +247,7 @@ impl BridgeBackend {
     }
 
     pub(crate) async fn next_line(&mut self) -> Result<Option<Vec<u8>>, BackendError> {
-        let mut line = Vec::new();
-        loop {
-            let buffer = self.lines.fill_buf().await?;
-            if buffer.is_empty() {
-                return if line.is_empty() {
-                    Ok(None)
-                } else {
-                    Err(ProtocolError::TooLarge.into())
-                };
-            }
-            let newline = buffer.iter().position(|byte| *byte == b'\n');
-            let take = newline.unwrap_or(buffer.len());
-            if line.len() + take > MAX_LINE_BYTES {
-                self.lines.consume(take);
-                return Err(ProtocolError::TooLarge.into());
-            }
-            line.extend_from_slice(&buffer[..take]);
-            self.lines.consume(take + usize::from(newline.is_some()));
-            if newline.is_some() {
-                return Ok(Some(line));
-            }
-        }
+        read_bridge_line(&mut self.lines, &mut self.framer).await
     }
 
     pub(crate) async fn handshake(&mut self) -> Result<(), BackendError> {
