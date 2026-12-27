@@ -4,7 +4,11 @@
 
 Kernel resolves virtual/kernel; U-Boot / BIOS resolves the configured boot provider.
 FILE/S/B/WORKDIR/DEPLOY_DIR_IMAGE metadata supplies roots; paths are not guessed.
-Configuration lists .config; Device trees lists DTS/DTSI/DTB/DTBO.
+Configuration lists `.config`. Press `2` to browse DTS, DTSI, DTB and DTBO
+files in the provider directories. Use `j`/`k` to select, `l` or Enter to
+open and `h` to return to the parent. Left and Right work too. The browser
+remembers each folder's position. Wider terminals show parent and preview
+columns. Enter on a blob opens the decompilation review.
 Opening either screen runs inspection in the background. The progress bar counts
 completed steps, from loading the build environment to scanning files. The screen
 shows the current step and keeps the error visible if inspection needs a retry.

@@ -6,6 +6,7 @@ $XDG_DATA_HOME/yoctui/hardware-projects (default ~/.local/share/yoctui/hardware-
 
 Readable text of any extension uses the Vim-style editor; Ctrl+S saves with
 conflict/permission checks (1 MiB limit). Unknown languages remain plain text.
+Press `y` on a PDF or image for a Yazi preview in the terminal. Press `q` to return.
 Press Enter on a PDF to open it in your [desktop reader](user-guide.md#view-hardware-pdfs).
 KiCad previews use `kicad-cli` and Poppler. For Altium or Xpedition, place a PDF
 with the same base name alongside the schematic. Enter opens that export in

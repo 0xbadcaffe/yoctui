@@ -363,8 +363,20 @@ Packages requires generated pkgdata; `R` refreshes and `D` changes dependency di
 Signatures requires exact artifacts: choose sides with `1`/`2`, then `c` compares.
 
 Overview → Insights offers timeline, rebuild causes, cache outcomes, size deltas,
-provenance, package topology, supply-chain reports, and disk history (`1`–`8`).
-Missing evidence is not estimated.
+provenance, package topology, supply-chain reports and disk history (`1`–`8`).
+
+Choose **9 Build costs** to find expensive BitBake tasks. Press `s` to rank by
+duration, peak RSS or disk I/O. Move with `j`/`k` or the arrows. Use `p` for
+the previous run, `n` for a newer run and `r` for the latest timed build.
+The run ID is the BitBake buildstats directory name. A run can include a
+single recipe or an interactive task such as menuconfig. Parallel task
+durations can add up to more than the build's wall time.
+
+Yoctui reads `BUILDSTATS_BASE` (normally `$TMPDIR/buildstats`) in the
+background. Keep `buildstats` in `USER_CLASSES` to collect measurements.
+The browser reads up to 64 recent runs and 32,768 task files per request.
+It marks incomplete data and excludes missing readings from the ranking.
+Timeline uses saved task starts when live timing is unavailable.
 
 ## Image, SDK, QEMU, and Wic operations
 
@@ -435,7 +447,13 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 
 ## View Hardware PDFs
 
-In **Hardware** or **Hardware → Projects**, select a PDF and press Enter.
+In **Hardware** or **Hardware → Projects**, select a PDF or an image and
+press `y` to preview it in Yazi in the same terminal. Press `q` to return
+to Yoctui. Install `yazi` on the client and `pdftoppm` (Poppler) for PDFs.
+Without a supported graphics protocol, Yazi can use Chafa for a character
+preview. Use the desktop reader for small print.
+
+To open a PDF in a separate window, select it and press Enter.
 Yoctui opens it in your desktop's default PDF reader and keeps your place
 in the list. Use the reader to zoom, search, copy text or print. You can
 switch back to Yoctui while the document stays open.
@@ -484,6 +502,10 @@ lines each are supported; binary, oversized and unreadable files explain why
 they cannot be compared. No external diff program is required.
 
 ## Settings, configuration, and sessions
+
+Choose **Midnight violet** in F12 → View → Preferences for a purple background
+with cyan and mint accents. The CPU, RAM and disk meters combine current
+levels with recent samples when space permits. RX and TX use a shared scale.
 
 F12 → View → Preferences shows current/default/custom values. Arrows/Enter change,
 Backspace resets one, Alt+r resets all; `r` retries a failed save to `session.toml`.

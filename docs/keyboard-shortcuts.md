@@ -38,7 +38,13 @@ cancellations. Use the arrows to scroll and Esc to close.
 
 F5 opens logs, not a build. Recipe `b` builds the selected recipe after review.
 Uppercase action aliases generally have Alt+lowercase equivalents.
-Tasks lives under OVERVIEW with Dashboard and Insights; F2 is unchanged.
+F2 opens Tasks under OVERVIEW. In Insights, press `9` for Build costs,
+`s` to cycle duration, memory and I/O, `p`/`n` for older/newer runs and
+`r` to refresh the latest timed run.
+
+In Kernel or U-Boot / BIOS, choose `2` for Device trees. Use `j`/`k` to move,
+`l` or Enter to open and `h` for the parent folder. In Hardware, press `y` on
+a PDF or image to preview it in Yazi and `q` to return.
 Tools → GitUI in the navigator opens the same launcher as Alt+g or F12 → Tools → Open GitUI.
 Choose Embedded to run the full GitUI interface inside Yoctui.
 
