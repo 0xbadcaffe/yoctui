@@ -318,6 +318,15 @@ impl SemanticTheme {
         }
     }
 
+    pub(crate) fn keycap(self, tone: Color) -> Style {
+        let style = Style::default().add_modifier(Modifier::BOLD);
+        if self.attribute_only {
+            style.add_modifier(Modifier::REVERSED)
+        } else {
+            style.fg(self.background).bg(tone)
+        }
+    }
+
     pub(crate) fn selected(self) -> Style {
         if self.attribute_only {
             Style::default().add_modifier(Modifier::REVERSED)

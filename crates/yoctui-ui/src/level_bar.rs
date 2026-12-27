@@ -14,10 +14,14 @@ pub(crate) fn level_bar(
         return Vec::new();
     }
     let cells = usize::from(width);
-    let filled = if maximum == 0 {
+    // Reserve a full track for a measured completion. Tiny nonzero
+    // samples get one marker even when they are smaller than one cell.
+    let filled = if maximum == 0 || value == 0 {
         0
+    } else if value >= maximum {
+        cells
     } else {
-        (u128::from(value.min(maximum)) * cells as u128).div_ceil(u128::from(maximum)) as usize
+        ((u128::from(value) * cells as u128 / u128::from(maximum)) as usize).max(1)
     };
     let (line, thumb, empty) = if unicode {
         ("━", "●", "─")

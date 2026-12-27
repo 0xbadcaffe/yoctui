@@ -148,11 +148,21 @@ pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) -
             && show_charts
         {
             spans.push(Span::raw(" "));
+            // A cursor shows the current level. Leave the newest two samples
+            // beside it for context, and keep full sparklines for network rates.
+            let bar = if index < 3 && chart_width >= 4 && unicode {
+                chart_width - 1
+            } else {
+                0
+            };
+            spans.extend(crate::level_bar::level_bar(
+                bar, value, ceiling, unicode, style, muted,
+            ));
             spans.extend(resource_history(
                 samples,
                 value,
                 ceiling,
-                chart_width,
+                chart_width - bar,
                 unicode,
                 style,
                 muted,

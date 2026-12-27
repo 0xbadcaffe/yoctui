@@ -157,3 +157,31 @@ fn header_braille_meters_plot_two_independent_samples_in_each_cell() {
     let level = draw(&app);
     assert!(level.contains("CPU 75%") && level.contains('⣶'), "{level}");
 }
+
+#[test]
+fn load_cursor_never_overreports_completion_or_overflows_the_track() {
+    let bar = |value, maximum| {
+        Line::from(crate::level_bar::level_bar(
+            6,
+            value,
+            maximum,
+            true,
+            Style::default(),
+            Style::default(),
+        ))
+        .to_string()
+    };
+    assert_eq!(bar(0, 0), "──────");
+    assert_eq!(bar(1, 100), "●─────");
+    assert_eq!(bar(50, 100), "━━●───");
+    assert_eq!(bar(u64::MAX - 1, u64::MAX), "━━━━●─");
+    assert_eq!(bar(100, 100), "━━━━━●");
+    assert_eq!(bar(102, 100), "━━━━━●");
+    let mut app = App::new(10, 1024);
+    app.host_telemetry.cpu_utilization_percent = Some(50);
+    let header = rendered_region_rows(100, 1, |frame, area| {
+        assert!(render_resource_meters(frame, &app, area));
+    })
+    .concat();
+    assert!(header.contains("━●"), "{header}");
+}

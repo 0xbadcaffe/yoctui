@@ -38,22 +38,18 @@ pub(crate) fn render_build_summary(frame: &mut Frame, app: &App, area: Rect, now
             fraction.current.min(total),
             total
         );
-        let (filled, unfilled) = if app.preferences.symbols == SymbolPreference::Unicode {
-            ("━", "─")
-        } else {
-            ("#", "-")
-        };
         let style = build_status_style(app).add_modifier(Modifier::BOLD);
-        frame.render_widget(
-            ratatui::widgets::LineGauge::default()
-                .label(Line::styled(label, style))
-                .filled_style(style)
-                .unfilled_style(palette.role(palette.muted, Modifier::DIM))
-                .filled_symbol(filled)
-                .unfilled_symbol(unfilled)
-                .ratio(f64::from(percent) / 100.0),
-            rows[0],
-        );
+        let width = rows[0].width.saturating_sub(label.len() as u16 + 1);
+        let mut spans = vec![Span::styled(format!("{label} "), style)];
+        spans.extend(crate::level_bar::level_bar(
+            width,
+            fraction.current,
+            total,
+            app.preferences.symbols == SymbolPreference::Unicode,
+            style,
+            palette.role(palette.muted, Modifier::DIM),
+        ));
+        frame.render_widget(Paragraph::new(Line::from(spans)), rows[0]);
     } else if matches!(app.build.status, BuildStatus::Idle)
         && summary.completed == 0
         && app.tasks.is_empty()

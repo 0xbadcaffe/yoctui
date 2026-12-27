@@ -29,13 +29,15 @@ pub(crate) fn shortcut_rail<'a>(app: &App, shortcuts: &'a str) -> Line<'a> {
                     || key.contains(['+', '/', '→'])
                     || matches!(key, "Enter" | "Esc" | "Tab" | "Space" | "Backspace"))
             {
-                spans.push(Span::styled(
-                    key,
-                    palette
-                        .title_strip()
-                        .fg(key_color)
-                        .add_modifier(Modifier::BOLD),
-                ));
+                let tone = match key {
+                    "Enter" | "Space" => palette.success,
+                    "Esc" | "q" => palette.warning,
+                    "F1" | "F12" => palette.accent,
+                    _ => key_color,
+                };
+                // The keycap occupies just the original key cells. Keep
+                // descriptions and compact terminal layout unchanged.
+                spans.push(Span::styled(key, palette.keycap(tone)));
                 spans.push(Span::raw(format!(" {action}")));
             } else {
                 spans.push(Span::styled(
