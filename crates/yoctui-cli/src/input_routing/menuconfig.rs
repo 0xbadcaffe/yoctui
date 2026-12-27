@@ -33,7 +33,12 @@ pub(crate) fn platform_menuconfig_key(app: &mut App, key: KeyEvent) -> Option<Op
     let application_cursor = app
         .selected_terminal_screen()
         .is_some_and(|s| s.application_cursor);
-    let bytes = terminal_key_bytes(key, application_cursor)?;
+    // screen-256color uses numbered Home and End sequences even in keypad mode.
+    let bytes = match (key.code, key.modifiers) {
+        (KeyCode::Home, KeyModifiers::NONE) => b"\x1b[1~".to_vec(),
+        (KeyCode::End, KeyModifiers::NONE) => b"\x1b[4~".to_vec(),
+        _ => terminal_key_bytes(key, application_cursor)?,
+    };
     let details = app.selected_terminal_details()?;
     Some(Some(Effect::Terminal(
         yoctui_model::TerminalEffect::Input {

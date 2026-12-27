@@ -74,8 +74,8 @@ fn selected_menuconfig_uses_inspector_width_and_reports_exact_terminal_cells() {
     assert_eq!(
         terminal_workspace_dimensions(&app, 160, 50),
         Some(yoctui_model::PtyDimensions {
-            columns: 136,
-            rows: 35,
+            columns: 138,
+            rows: 41,
         })
     );
 }

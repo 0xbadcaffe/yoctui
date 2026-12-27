@@ -36,6 +36,8 @@ pub(crate) fn command(
     Ok((executable, relay_arguments))
 }
 
+pub(crate) const MENUCONFIG_TERM: &str = "screen-256color";
+
 pub(crate) fn run(bitbake: &Path, arguments: &[String]) -> Result<()> {
     let cwd = std::env::current_dir().context("cannot resolve the menuconfig build directory")?;
     let executable = std::env::current_exe()
@@ -52,6 +54,12 @@ pub(crate) fn run(bitbake: &Path, arguments: &[String]) -> Result<()> {
     let mut environment = std::env::vars().collect();
     configure_environment(&mut environment, &executable, &socket);
     let task = configuration::task_label(arguments);
+    if task == "menuconfig" {
+        // ncurses uses REP (CSI b) for xterm borders and padding. Our VT
+        // parser doesn't implement REP. BitBake captures TERM when it writes
+        // run.do_terminal, so set this before starting it, not at handoff.
+        environment.insert("TERM".into(), MENUCONFIG_TERM.into());
+    }
     let config = configuration::create(&environment, &socket)?;
     cli_println!("Preparing {task} with BitBake… (other Yoctui screens remain available)")?;
     std::io::stdout().flush()?;
@@ -100,7 +108,14 @@ pub(crate) fn run(bitbake: &Path, arguments: &[String]) -> Result<()> {
     stream.set_write_timeout(Some(Duration::from_secs(5)))?;
     let command = read_command(&mut stream)?;
     let (command_cwd, program, arguments) = validate_command(&cwd, &command)?;
-    let wrapper_status = Command::new(&program)
+    let mut wrapper = Command::new(&program);
+    if task == "menuconfig" {
+        // BitBake filters the parent environment when generating its script.
+        wrapper
+            .env("TERM", MENUCONFIG_TERM)
+            .env("NCURSES_NO_UTF8_ACS", "1");
+    }
+    let wrapper_status = wrapper
         .args(arguments)
         .current_dir(command_cwd)
         .status()

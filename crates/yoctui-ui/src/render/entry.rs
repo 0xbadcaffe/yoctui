@@ -43,7 +43,9 @@ pub fn render_at(frame: &mut Frame, app: &App, now: SystemTime) {
         Constraint::Length(rail),
     ])
     .split(area);
-    workbench_header(frame, app, chunks[0], now);
+    if header > 0 {
+        workbench_header(frame, app, chunks[0], now);
+    }
     responsive_shell(frame, app, chunks[1], area.width, now);
     if chunks[2].height > 0 {
         crate::operation_progress_render::notice(frame, app, chunks[2]);

@@ -44,7 +44,8 @@ pub fn workbench_chrome_heights(app: &yoctui_model::App, _width: u16, height: u1
         && !app.command_palette_open
         && !app.keymap_preferences_ui.open
         && !app.notification.as_deref().is_some_and(yoctui_model::notification_requires_acknowledgement);
-    [5, workbench_footer_height(height) * (1 + u16::from(show_notice))]
+    let header = if height < 29 && app.platform_menuconfig_visible() { 0 } else { 5 };
+    [header, workbench_footer_height(height) * (1 + u16::from(show_notice))]
 }
 
 pub const WORKBENCH_SCREENS_LABEL: &str = " All screens ";
@@ -139,7 +140,7 @@ pub fn split_navigator_width(app: &yoctui_model::App, width: u16) -> Option<u16>
     } else if app.preferences.density == yoctui_model::UiDensity::Compact {
         Some(18)
     } else {
-        Some(22)
+        Some(if app.platform_menuconfig_visible() { width.saturating_sub(80).min(22) } else { 22 })
     }
 }
 
@@ -288,26 +289,24 @@ pub fn terminal_workspace_dimensions(
             shell.height,
         )
     } else if shell.width >= 100 {
-        let navigator = if app.preferences.density == yoctui_model::UiDensity::Compact {
-            18
-        } else {
-            22
-        };
+        let navigator = split_navigator_width(app, shell.width)?;
         (shell.width.saturating_sub(navigator), shell.height)
     } else if app.focus == FocusTarget::Workspace {
         (shell.width, shell.height.saturating_sub(1))
     } else {
         return None;
     };
+    if app.platform_menuconfig_visible() {
+        return Some(yoctui_model::PtyDimensions {
+            columns: workspace_width.min(512),
+            rows: workspace_height.saturating_sub(1).min(512),
+        });
+    }
     let terminal_area = MouseRect {
         x: 0,
         y: 0,
         width: workspace_width,
-        height: workspace_height.saturating_sub(if app.platform_menuconfig_visible() {
-            4
-        } else {
-            1
-        }),
+        height: workspace_height.saturating_sub(1),
     };
     if development {
         let height = workspace_height.saturating_sub(u16::from(app.offline_notice().is_some()) * 2);
@@ -323,7 +322,7 @@ pub fn terminal_workspace_dimensions(
         return (columns >= 2 && rows > 0).then_some(yoctui_model::PtyDimensions { columns, rows });
     }
     let mut panes = Vec::new();
-    if app.platform_menuconfig_visible() || app.terminal.single_session {
+    if app.terminal.single_session {
         panes.push((terminal_area, app.pane_layout.focused));
     } else {
         collect_terminal_mouse_panes(&app.pane_layout.root, terminal_area, &mut panes);

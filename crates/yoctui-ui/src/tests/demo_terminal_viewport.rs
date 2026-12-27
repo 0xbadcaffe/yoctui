@@ -121,4 +121,10 @@ fn terminal_visible_dimensions_preserve_menuconfig_and_inplace_geometry() {
         .unwrap()
         .application_cursor = true;
     assert_visible_cells(&app, 160, 50);
+    app.focus = yoctui_model::FocusTarget::Workspace;
+    for (width, height) in [(80, 24), (100, 30), (160, 50)] {
+        let dims = yoctui_app::terminal_workspace_dimensions(&app, width, height).unwrap();
+        assert!(dims.columns >= 80 && dims.rows >= 19, "{dims:?}");
+        assert_visible_cells(&app, width, height);
+    }
 }

@@ -69,17 +69,36 @@ pub(crate) fn terminal_sessions_workspace(frame: &mut Frame, app: &App, area: Re
         return;
     }
 
+    if let Some(label) = app.embedded_platform_terminal_label() {
+        // ncurses owns the entire viewport below one focus hint. Match
+        // terminal_workspace_dimensions even on an 80-column display.
+        let [header, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(area);
+        let access = if app.focus != FocusTarget::Workspace {
+            "Navigator · Enter to focus"
+        } else if app.selected_terminal_is_writer() {
+            "↑/↓ select · PgUp/PgDn scroll"
+        } else if app.selected_terminal_details().is_some_and(|d| d.writer.is_some()) {
+            "Read only · another writer"
+        } else {
+            "Requesting keyboard control"
+        };
+        frame.render_widget(Paragraph::new(format!("{label} · {access} · Ctrl+G Yoctui"))
+            .style(palette.role(palette.informational, Modifier::BOLD)), header);
+        if let Some(screen) = app.selected_terminal_screen()
+            && !render_terminal_replica_content(frame, app, screen, body, 0, 0)
+        {
+            let lines = screen.rows.iter().map(|r| Line::raw(r.as_str())).collect::<Vec<_>>();
+            frame.render_widget(Paragraph::new(lines), body);
+        }
+        return;
+    }
     let regions = Layout::vertical([
-        Constraint::Length(if app.platform_menuconfig_visible() { 3 } else { 0 }),
+        Constraint::Length(0),
         Constraint::Length(1),
         Constraint::Min(1),
         Constraint::Length(0),
     ])
     .split(area);
-    if let Some(label) = app.embedded_platform_terminal_label() {
-        frame.render_widget(Paragraph::new(format!("{label} · INPUT: MENUCONFIG · Ctrl+G Yoctui"))
-            .block(Block::default().borders(Borders::TOP | Borders::BOTTOM)), regions[0]);
-    }
     let terminal_edge_border = if app.selected_terminal_uses_native_workspace() {
         Borders::RIGHT
     } else {

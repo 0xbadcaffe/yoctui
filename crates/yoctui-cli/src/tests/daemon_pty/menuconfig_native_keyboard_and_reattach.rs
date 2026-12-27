@@ -8,6 +8,11 @@ async fn menuconfig_native_keyboard_and_reattach() {
     let root = std::env::temp_dir().join(format!("yoctui-menuconfig-keys-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
     std::fs::write(root.join("Kconfig"), "mainmenu \"Yoctui input check\"\nmenu \"First submenu\"\nconfig FIRST\n bool \"First option\"\nendmenu\nmenu \"Second submenu\"\nconfig SECOND\n bool \"Second option\"\nendmenu\n").unwrap();
+    let mut kconfig = std::fs::read_to_string(root.join("Kconfig")).unwrap();
+    for i in 0..80 {
+        kconfig.push_str(&format!("config ITEM_{i}\n bool \"Scroll item {i:02}\"\n"));
+    }
+    std::fs::write(root.join("Kconfig"), kconfig).unwrap();
     let mut supervisor = DaemonPtySupervisor::default();
     let id = supervisor
         .start_new(
@@ -15,8 +20,14 @@ async fn menuconfig_native_keyboard_and_reattach() {
             PtyKind::Menuconfig,
             root.display().to_string(),
             PtyCommand {
-                program,
-                arguments: vec!["Kconfig".into()],
+                program: "/usr/bin/env".into(),
+                arguments: vec![
+                    format!("TERM={}", crate::menuconfig_relay::MENUCONFIG_TERM),
+                    "NCURSES_NO_UTF8_ACS=1".into(),
+                    "LC_ALL=C.UTF-8".into(),
+                    program,
+                    "Kconfig".into(),
+                ],
                 environment_profile_id: None,
             },
             TerminalDimensions {
@@ -30,9 +41,19 @@ async fn menuconfig_native_keyboard_and_reattach() {
         screen.application_cursor,
         "ncurses must report application cursor mode"
     );
+    let lines = screen
+        .cells
+        .iter()
+        .filter(|cell| cell.contents == "─")
+        .count();
+    assert!(lines > 80, "missing horizontal borders: {lines} cells");
     let client = PtyClientId([42; 16]);
     supervisor.attach(id, client).unwrap();
     let epoch = supervisor.take(id, client, 0).unwrap();
+    send(&mut supervisor, id, client, epoch, KeyCode::PageDown);
+    wait_for(&mut supervisor, id, "Scroll item 20").await;
+    send(&mut supervisor, id, client, epoch, KeyCode::PageUp);
+    wait_for(&mut supervisor, id, "First submenu").await;
     for key in [KeyCode::Down, KeyCode::Enter] {
         send(&mut supervisor, id, client, epoch, key);
         tokio::time::sleep(Duration::from_millis(60)).await;

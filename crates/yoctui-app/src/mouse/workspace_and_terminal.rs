@@ -279,7 +279,7 @@ pub(crate) fn terminal_session_mouse_action(
             _ => None,
         };
     }
-    let header = if app.platform_menuconfig_visible() { 4 } else { 1 };
+    let header = 1;
     let shell = MouseRect {
         y: shell.y + header,
         height: shell.height.saturating_sub(header),
