@@ -334,7 +334,12 @@ fn presentation_label(app: &App, viewer: &yoctui_model::HardwareViewerState) -> 
                 Some(yoctui_model::HardwarePreview::Raster(_))
             ) =>
         {
-            "Terminal page"
+            if matches!(&viewer.preview, Some(yoctui_model::HardwarePreview::Raster(r)) if !r.pdf_lines.is_empty())
+            {
+                "Page + sharp text"
+            } else {
+                "Terminal page"
+            }
         }
         yoctui_model::HardwarePresentation::Page
             if matches!(

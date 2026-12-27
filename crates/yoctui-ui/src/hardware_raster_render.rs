@@ -8,6 +8,7 @@ use std::{
 use yoctui_model::{HardwareRaster, HardwareRgb};
 
 mod mosaic;
+mod page_text;
 
 // Keep at most one viewport. Cache samples rather than painted cells so theme
 // colors and the background at partially covered page edges stay current.
@@ -93,12 +94,18 @@ pub(super) fn render_raster_preview(
 ) {
     let geometry = raster_geometry(area, viewer, raster, octants);
     let buffer = frame.buffer_mut();
+    let labels = page_text::PageText::project(raster, geometry, area);
+    let mut samples = Vec::with_capacity(usize::from(area.width));
     SAMPLES.with_borrow_mut(|cache| {
         cache.prepare(raster, geometry, area);
         for row in 0..area.height {
-            for column in 0..area.width {
-                if let Some(cell) = buffer.cell_mut((area.x + column, area.y + row)) {
-                    let pixels = cache.samples(raster, geometry, area, column, row);
+            samples.clear();
+            samples.extend(
+                (0..area.width).map(|column| cache.samples(raster, geometry, area, column, row)),
+            );
+            labels.mask(row, &mut samples);
+            for (column, &pixels) in samples.iter().enumerate() {
+                if let Some(cell) = buffer.cell_mut((area.x + column as u16, area.y + row)) {
                     if octants {
                         mosaic::paint_octants(cell, pixels);
                     } else {
@@ -108,6 +115,7 @@ pub(super) fn render_raster_preview(
             }
         }
     });
+    labels.paint(buffer, area);
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
