@@ -76,6 +76,7 @@ use super::task_render::{
     TaskTableColumn, task_state_style, task_table_columns, task_table_row_style,
 };
 use yoctui_app::layer_browser_left_width;
+mod dashboard_visuals;
 mod demo_config_details;
 mod demo_dashboard_cache;
 mod demo_dashboard_exit;

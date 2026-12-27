@@ -167,11 +167,24 @@ pub(crate) fn render_dashboard_recent_builds(
         .enumerate()
         .map(|(index, row)| {
             Row::new([
-                Cell::from((index + 1).to_string()),
-                job_history_cell(app, row, job_history::JobHistoryColumn::Context, now),
+                Cell::from((index + 1).to_string()).style(Style::default().fg(palette.muted)),
+                job_history_cell(
+                    app,
+                    row,
+                    match row {
+                        JobHistoryRowRef::Build(_) => job_history::JobHistoryColumn::Context,
+                        _ => job_history::JobHistoryColumn::Operation,
+                    },
+                    now,
+                ),
                 job_history_cell(app, row, job_history::JobHistoryColumn::Status, now),
                 job_history_cell(app, row, job_history::JobHistoryColumn::Elapsed, now),
             ])
+            .style(if index % 2 == 0 {
+                palette.surface()
+            } else {
+                palette.navigation_surface()
+            })
         })
         .collect::<Vec<_>>();
     if rows.is_empty() {
@@ -192,8 +205,12 @@ pub(crate) fn render_dashboard_recent_builds(
                 ],
             )
             .header(
-                Row::new(["#", "Image / Operation", "Result", "Duration"])
-                    .style(palette.title_strip().add_modifier(Modifier::BOLD)),
+                Row::new(["#", "Image / Operation", "Result", "Duration"]).style(
+                    palette
+                        .title_strip()
+                        .fg(palette.informational)
+                        .add_modifier(Modifier::BOLD),
+                ),
             ),
             inner,
         );
@@ -226,7 +243,11 @@ pub(crate) fn render_dashboard_quick_actions(frame: &mut Frame, app: &App, area:
         Line::from(vec![
             Span::styled(
                 format!("[{key}]"),
-                palette.title_strip().fg(palette.informational),
+                palette.keycap(match key {
+                    "Alt+b" => palette.success,
+                    "t" => palette.informational,
+                    _ => palette.accent,
+                }),
             ),
             Span::raw(" "),
             Span::styled(label, Style::default().add_modifier(Modifier::BOLD)),

@@ -214,7 +214,14 @@ pub(crate) fn job_history_cell(
             let palette = ThemePalette::for_app(app);
             Cell::from(Span::styled(
                 daemon_job_status_label(job.lifecycle),
-                status_tone_style(&palette, daemon_lifecycle_tone(job.lifecycle)),
+                status_tone_style(
+                    &palette,
+                    match job.lifecycle {
+                        yoctui_model::ClientDaemonLifecycle::Exited => StatusTone::Success,
+                        yoctui_model::ClientDaemonLifecycle::Cancelled => StatusTone::Warning,
+                        other => daemon_lifecycle_tone(other),
+                    },
+                ),
             ))
         }
         (JobHistoryRowRef::Background(job), JobHistoryColumn::Status) => Cell::from(Span::styled(

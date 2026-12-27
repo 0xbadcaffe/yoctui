@@ -139,12 +139,22 @@ pub(crate) fn render_dashboard_build(
         || "none".into(),
         |task| format!("{}:{}", task.recipe, task.task),
     );
+    let field = |label, value: &str, tone| {
+        Line::from(vec![
+            Span::styled(label, Style::default().fg(palette.secondary_foreground)),
+            Span::styled(
+                value.to_owned(),
+                Style::default().fg(tone).add_modifier(Modifier::BOLD),
+            ),
+        ])
+    };
     let current = vec![
-        Line::from(format!(
-            "Current Build : {}",
-            app.build.target.as_deref().unwrap_or("none")
-        )),
-        Line::from(format!("Current Task  : {task}")),
+        field(
+            "Current Build : ",
+            app.build.target.as_deref().unwrap_or("none"),
+            palette.informational,
+        ),
+        field("Current Task  : ", &task, palette.primary_foreground),
         Line::styled(
             dashboard_build_status_line(app, columns[0].width.saturating_sub(1)),
             if app.is_offline() {
@@ -153,14 +163,29 @@ pub(crate) fn render_dashboard_build(
                 build_status_style(app)
             },
         ),
-        Line::from(format!(
-            "Daemon Status : {}",
-            header::daemon_status_label(app.daemon.status)
-        )),
-        Line::from(format!(
-            "Warnings: {}  Errors: {}",
-            app.build.warnings, app.build.errors
-        )),
+        field(
+            "Daemon Status : ",
+            header::daemon_status_label(app.daemon.status),
+            palette.accent,
+        ),
+        Line::from(vec![
+            Span::styled(
+                format!("Warnings: {}  ", app.build.warnings),
+                Style::default().fg(if app.build.warnings > 0 {
+                    palette.warning
+                } else {
+                    palette.muted
+                }),
+            ),
+            Span::styled(
+                format!("Errors: {}", app.build.errors),
+                Style::default().fg(if app.build.errors > 0 {
+                    palette.error
+                } else {
+                    palette.muted
+                }),
+            ),
+        ]),
     ];
     let right = Rect {
         x: columns[1].x.saturating_add(1),
@@ -194,7 +219,7 @@ pub(crate) fn render_dashboard_build(
                     .add_modifier(Modifier::BOLD),
             ),
             Line::from(result),
-            Line::from(detail),
+            Line::styled(detail, Style::default().fg(palette.secondary_foreground)),
         ])
         .wrap(Wrap { trim: false }),
         right,

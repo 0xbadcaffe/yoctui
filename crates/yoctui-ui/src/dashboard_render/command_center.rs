@@ -242,6 +242,7 @@ pub(crate) fn dashboard(frame: &mut Frame, app: &App, area: Rect, now: SystemTim
     let center = app.command_center_projection_at(now);
     let projection = &center.dashboard;
     if area.width >= 82 && area.height >= 27 {
+        let area = horizon::render(frame, app, area);
         let rows = Layout::vertical([Constraint::Length(9), Constraint::Min(18)]).split(area);
         render_dashboard_build(frame, app, projection, rows[0], now);
         let rail_width = (rows[1].width / 3).clamp(34, 54);
@@ -274,8 +275,23 @@ pub(crate) fn render_dashboard_cache(frame: &mut Frame, app: &App, area: Rect) {
     } else {
         "Build cache"
     };
+    let palette = ThemePalette::for_app(app);
+    let lines = app
+        .cache_status_lines()
+        .map(|line| match line.split_once(':') {
+            Some((key, value)) => Line::from(vec![
+                Span::styled(
+                    format!("{key}:"),
+                    Style::default()
+                        .fg(palette.informational)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::raw(value.to_owned()),
+            ]),
+            None => Line::from(line),
+        });
     frame.render_widget(
-        Paragraph::new(app.cache_status_lines().map(Line::from).to_vec())
+        Paragraph::new(lines.to_vec())
             .block(pane_block(app, title, false))
             .wrap(Wrap { trim: false }),
         area,
