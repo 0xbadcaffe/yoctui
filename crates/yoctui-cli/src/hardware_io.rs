@@ -18,6 +18,7 @@ use yoctui_model::{
     MAX_HARDWARE_TEXT_BYTES,
 };
 mod desktop;
+mod pdf_layout;
 mod projects;
 mod schematics;
 pub(crate) mod text;
@@ -94,8 +95,16 @@ async fn load_document(request: HardwareLoadRequest) -> Result<HardwareAction> {
             }
             let pages = pdf_page_count(&path).await?.max(1);
             let page = request.page.clamp(1, pages);
-            let (raster, text) = tokio::join!(render_pdf_page(&path, page), pdf_text(&path, page));
-            (pages, HardwarePreview::Raster(raster?.into()), text)
+            let (raster, text, positions) = tokio::join!(
+                render_pdf_page(&path, page),
+                pdf_text(&path, page),
+                pdf_layout::positions(&path, page),
+            );
+            let mut raster = raster?;
+            if let Some(tsv) = positions {
+                raster.pdf_lines = pdf_layout::lines(&raster, &tsv);
+            }
+            (pages, HardwarePreview::Raster(raster.into()), text)
         }
         HardwareDocumentKind::Raster => {
             let raster = decode_raster(request.document.path).await?;
@@ -326,6 +335,7 @@ async fn decode_raster(path: PathBuf) -> Result<HardwareRaster> {
             bail!("Decoded image exceeds the Hardware raster limit.");
         }
         Ok(HardwareRaster {
+            pdf_lines: Vec::new(),
             width: width as usize,
             height: height as usize,
             pixels,

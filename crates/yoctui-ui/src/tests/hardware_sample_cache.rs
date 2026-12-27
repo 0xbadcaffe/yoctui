@@ -2,6 +2,7 @@ use super::*;
 
 fn image(blue: u8) -> Arc<HardwareRaster> {
     Arc::new(HardwareRaster {
+        pdf_lines: Vec::new(),
         width: 39,
         height: 67,
         pixels: (0..39 * 67)

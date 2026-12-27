@@ -4,6 +4,7 @@ use super::*;
 fn hardware_native_image_zoom_and_pan_survive_pixel_cap() {
     use yoctui_model::*;
     let raster = HardwareRaster {
+        pdf_lines: Vec::new(),
         width: 512,
         height: 512,
         pixels: (0..512 * 512)
@@ -112,6 +113,7 @@ fn image_viewer_fixture() -> yoctui_model::HardwareViewerState {
 #[test]
 fn hardware_native_zoom_keeps_center_and_pan_has_no_hidden_overscroll() {
     let raster = yoctui_model::HardwareRaster {
+        pdf_lines: Vec::new(),
         width: 512,
         height: 512,
         pixels: Vec::new(),
@@ -158,6 +160,7 @@ fn hardware_native_zoom_keeps_center_and_pan_has_no_hidden_overscroll() {
 #[test]
 fn hardware_native_fit_width_uses_full_width_and_preserves_aspect() {
     let raster = yoctui_model::HardwareRaster {
+        pdf_lines: Vec::new(),
         width: 512,
         height: 512,
         pixels: Vec::new(),
@@ -181,6 +184,7 @@ fn hardware_native_mouse_zoom_drag_respects_overlay_and_viewport_ownership() {
     viewer.loading = false;
     viewer.preview = Some(HardwarePreview::Raster(
         HardwareRaster {
+            pdf_lines: Vec::new(),
             width: 1,
             height: 1,
             pixels: vec![HardwareRgb {

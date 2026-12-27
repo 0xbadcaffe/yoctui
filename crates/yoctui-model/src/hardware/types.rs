@@ -175,7 +175,19 @@ pub struct HardwareRgb {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct HardwarePageLine {
+    /// Half-open coordinates in the original page raster.
+    pub x: std::ops::Range<usize>,
+    pub y: std::ops::Range<usize>,
+    pub text: String,
+    pub paper: HardwareRgb,
+    pub ink: HardwareRgb,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HardwareRaster {
+    /// Optional positioned PDF text. Keep the original pixels for native graphics.
+    pub pdf_lines: Vec<HardwarePageLine>,
     pub width: usize,
     pub height: usize,
     pub pixels: Vec<HardwareRgb>,

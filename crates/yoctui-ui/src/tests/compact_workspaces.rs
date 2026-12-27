@@ -101,6 +101,7 @@ fn opening_schematic_reveals_native_viewport_and_zoom_matches_small_screen_layou
             page_count: 2,
             preview: HardwarePreview::Raster(
                 HardwareRaster {
+                    pdf_lines: Vec::new(),
                     width: 1,
                     height: 1,
                     pixels: vec![HardwareRgb {

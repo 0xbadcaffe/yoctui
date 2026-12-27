@@ -65,6 +65,7 @@ fn hardware_viewer_rejects_stale_and_invalid_raster_results() {
             page_count: 1,
             preview: HardwarePreview::Raster(
                 HardwareRaster {
+                    pdf_lines: Vec::new(),
                     width: 2,
                     height: 2,
                     pixels: vec![],
@@ -253,6 +254,7 @@ fn hardware_schematic_paging_from_text_to_sheet_clears_old_content_and_restores_
             page_count: 2,
             preview: HardwarePreview::Raster(
                 HardwareRaster {
+                    pdf_lines: Vec::new(),
                     width: 1,
                     height: 1,
                     pixels: vec![HardwareRgb {
@@ -298,6 +300,7 @@ fn hardware_schematic_text_navigation_stays_in_bounds_and_resumes_on_next_match(
         page_count: 1,
         preview: HardwarePreview::Raster(
             HardwareRaster {
+                pdf_lines: Vec::new(),
                 width: 1,
                 height: 1,
                 pixels: vec![HardwareRgb {

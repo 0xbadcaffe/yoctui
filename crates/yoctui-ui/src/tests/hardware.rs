@@ -114,6 +114,7 @@ fn hardware_image_raster_keeps_complete_page_half_block_fit() {
         error: None,
     });
     let raster = yoctui_model::HardwareRaster {
+        pdf_lines: Vec::new(),
         width: 900,
         height: 1200,
         pixels: Vec::new(),
@@ -151,6 +152,7 @@ fn hardware_schematic_draws_raster_and_text_without_sixel() {
         loading: false,
         preview: Some(HardwarePreview::Raster(
             yoctui_model::HardwareRaster {
+                pdf_lines: Vec::new(),
                 width: 1,
                 height: 1,
                 pixels: vec![yoctui_model::HardwareRgb {

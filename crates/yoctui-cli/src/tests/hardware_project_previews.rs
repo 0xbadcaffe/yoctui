@@ -228,9 +228,55 @@ async fn hardware_pdf_converts_only_the_requested_page_and_its_text() {
         panic!("expected a two-page PDF preview")
     };
     assert_eq!(raster.width, raster.height * 2);
+    if std::process::Command::new("pdftotext")
+        .arg("-h")
+        .output()
+        .is_ok_and(|help| String::from_utf8_lossy(&help.stderr).contains("-tsv"))
+    {
+        let label = raster
+            .pdf_lines
+            .iter()
+            .find(|line| line.text == "Connector")
+            .unwrap();
+        assert!(label.x.start.abs_diff(raster.width / 20) <= 1);
+        assert!(label.ink.green < label.paper.green);
+    }
     assert!(
         searchable_text
             .iter()
             .any(|line| line.contains("Connector"))
     );
+}
+
+#[test]
+fn hardware_pdf_layout_ignores_missing_invalid_and_invisible_text() {
+    let white = HardwareRgb {
+        red: 255,
+        green: 255,
+        blue: 255,
+    };
+    let mut raster = HardwareRaster {
+        width: 80,
+        height: 40,
+        pixels: vec![white; 3200],
+        pdf_lines: Vec::new(),
+    };
+    let page = "1\t1\t0\t0\t0\t0\t0\t0\t80\t40\t-1\t###PAGE###\n";
+    let label =
+        "4\t1\t0\t0\t0\t0\t0\t0\t80\t40\t-1\t###LINE###\n5\t1\t0\t0\t0\t0\t0\t0\t12\t6\t100\tABC";
+    let data = format!("{page}{label}");
+    assert!(pdf_layout::lines(&raster, &data).is_empty());
+    for pixel in &mut raster.pixels[0..500] {
+        *pixel = HardwareRgb {
+            red: 0,
+            green: 60,
+            blue: 128,
+        };
+    }
+    assert!(pdf_layout::lines(&raster, label).is_empty());
+    assert!(pdf_layout::lines(&raster, &data.replace("80", "NaN")).is_empty());
+    let lines = pdf_layout::lines(&raster, &data);
+    assert_eq!(lines.len(), 1);
+    assert_eq!(lines[0].text, "ABC");
+    assert_eq!(lines[0].paper, white);
 }
