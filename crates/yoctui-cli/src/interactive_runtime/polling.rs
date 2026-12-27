@@ -81,6 +81,7 @@ impl InteractiveRuntime {
         changed |= runtime.kernel_debug_io.poll(&mut runtime.app).await;
         changed |= runtime.poll_devtool_status().await;
         changed |= runtime.poll_platform_inspection().await;
+        changed |= runtime.poll_menuconfig_confirmation().await?;
         runtime
             .render_scheduler
             .invalidate_if(changed, RenderCause::State);

@@ -216,6 +216,17 @@ pub(super) fn hold_pending_inspection_launch(
     if !bitbake_shell && !bitbake_utility {
         return false;
     }
+    if request.kind == TerminalCreationKind::Menuconfig
+        && dialog.destination == yoctui_model::TerminalLaunchDestination::Embedded
+        && matches!(app.screen, Screen::Kernel | Screen::Firmware)
+        && app.daemon.status == yoctui_model::ClientReplicaStatus::Current
+        && let Some(instance) = app.daemon.instance_id
+        && app.workspace.build_dir.as_ref() == Some(&request.cwd)
+    {
+        app.terminal.waiting_menuconfig = Some((instance, dialog.clone()));
+        app.notification = None;
+        return true;
+    }
     app.notification = Some(
         "Wait for metadata inspection to release BitBake, then confirm again; Esc cancels.".into(),
     );

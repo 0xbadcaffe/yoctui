@@ -2,6 +2,23 @@
 use super::*;
 
 impl InteractiveRuntime {
+    fn inspection_pending(&self) -> bool {
+        self.recipe_inspection_operation.is_some()
+            || self.platform_inspection_operation.is_some()
+            || self.configuration_io.active()
+    }
+
+    pub(super) async fn poll_menuconfig_confirmation(&mut self) -> Result<bool> {
+        if self.app.terminal.waiting_menuconfig.is_none() {
+            return Ok(false);
+        }
+        let busy = self.inspection_pending();
+        if resume_confirmation(&mut self.app, self.daemon_attached, busy) {
+            self.route_terminal_launch_dialog(Input::Enter).await?;
+        }
+        Ok(self.app.terminal.waiting_menuconfig.is_none())
+    }
+
     pub(super) async fn route_terminal_launch_dialog(
         &mut self,
         input: Input,
@@ -10,12 +27,17 @@ impl InteractiveRuntime {
         let workbench = (runtime.app.screen == Screen::Workbench)
             .then_some(runtime.app.workbench.active)
             .flatten();
+        if runtime.app.terminal.waiting_menuconfig.is_some() {
+            if input != Input::Esc {
+                return Ok(KeyRouteOutcome::Handled);
+            }
+            runtime.app.terminal.waiting_menuconfig = None;
+        }
+        let busy = runtime.inspection_pending();
         if native_metadata_scope::hold_pending_inspection_launch(
             &mut runtime.app,
             runtime.daemon_attached,
-            runtime.recipe_inspection_operation.is_some()
-                || runtime.platform_inspection_operation.is_some()
-                || runtime.configuration_io.active(),
+            busy,
             input,
         ) {
             return Ok(KeyRouteOutcome::Handled);
@@ -98,4 +120,25 @@ impl InteractiveRuntime {
         }
         Ok(KeyRouteOutcome::Handled)
     }
+}
+
+// Never replay a confirmation against a new workspace, request or daemon.
+pub(super) fn resume_confirmation(app: &mut App, attached: bool, busy: bool) -> bool {
+    let Some((instance, approved)) = &app.terminal.waiting_menuconfig else {
+        return false;
+    };
+    let valid = attached
+        && app.daemon.instance_id == Some(*instance)
+        && app.daemon.status == yoctui_model::ClientReplicaStatus::Current
+        && app.workspace.build_dir.as_ref() == Some(&approved.request.cwd)
+        && !app.platform_menuconfig_busy()
+        && matches!(app.active_dialog(), Some(Dialog::TerminalLaunch(current)) if current == approved);
+    if valid && busy {
+        return false;
+    }
+    app.terminal.waiting_menuconfig = None;
+    if !valid {
+        app.notification = Some("Menuconfig launch cancelled because the session changed.".into());
+    }
+    valid
 }

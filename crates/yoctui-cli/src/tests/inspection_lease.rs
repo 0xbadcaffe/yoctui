@@ -468,6 +468,12 @@ fn inspection_lease_waiting_chooser_remains_visible_and_focus_trapped() {
                 .join("\n");
             assert!(text.contains("Esc cancel without spawning"), "{text}");
             assert!(text.contains("busybox"), "{text}");
+            assert!(
+                !text.contains("↑/↓ choose") && !text.contains("WAYLAND"),
+                "{text}"
+            );
         }
     }
 }
+
+include!("menuconfig_confirmation.rs");

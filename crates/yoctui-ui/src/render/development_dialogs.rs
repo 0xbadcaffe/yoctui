@@ -51,80 +51,56 @@ fn render_development_dialogs(frame: &mut Frame, app: &App, area: Rect) -> bool 
         );
         return true;
     } else if let Some(Dialog::TerminalLaunch(dialog)) = app.active_dialog() {
-        let width = area.width.saturating_sub(8).clamp(50, 96);
-        let popup = Rect::new(
-            (area.width.saturating_sub(width)) / 2,
-            area.height.saturating_sub(12) / 2,
-            width,
-            12,
-        );
-        clear_popup(frame, app, popup);
-        let detached = if dialog.request.completion.is_some() {
-            "Detached terminal — unavailable while automatic view is enabled".into()
-        } else {
-            match &app.detached_terminal {
-            yoctui_model::DetachedTerminalAvailability::Available { launcher } => {
-                format!("Detached terminal — {launcher}")
-            }
-            yoctui_model::DetachedTerminalAvailability::Unavailable { reason } => {
-                format!("Detached terminal — unavailable: {reason}")
-            }
-            }
+        use yoctui_model::{DetachedTerminalAvailability, TerminalLaunchDestination};
+        let waiting = app.terminal.waiting_menuconfig.is_some();
+        let launcher = match &app.detached_terminal {
+            DetachedTerminalAvailability::Available { launcher } if dialog.request.completion.is_none() => Some(launcher),
+            _ => None,
         };
+        let width = area.width.saturating_sub(8).clamp(50, 96).min(area.width);
+        let limit = width.saturating_sub(2);
         let command = std::iter::once(dialog.request.program.display().to_string())
             .chain(dialog.request.arguments.iter().cloned())
             .collect::<Vec<_>>()
             .join(" ");
+        let directory = dialog.request.cwd.display().to_string();
+        let mut lines = vec![
+            Line::from(bounded_cell_text(&format!("Session: {}", dialog.request.name), limit)),
+            Line::from(bounded_cell_text(&format!("Directory: {directory}"), limit)),
+            Line::from(format!("Command: {command}")),
+            Line::from(""),
+        ];
+        let title = if waiting {
+            lines.push(Line::from("Waiting for BitBake to finish metadata inspection."));
+            lines.push(Line::from("Menuconfig will start automatically in Yoctui."));
+            lines.push(Line::from("Esc cancel without spawning"));
+            "Starting embedded menuconfig"
+        } else {
+            let embedded = dialog.destination == TerminalLaunchDestination::Embedded;
+            let label = if app.is_offline() && dialog.request.kind == yoctui_model::TerminalCreationKind::GitUi {
+                "Current terminal (offline GitUI; quit to return)"
+            } else {
+                "Embedded in Yoctui (daemon-owned PTY)"
+            };
+            lines.push(Line::styled(format!("{} {label}", if embedded { "▶" } else { " " }), dialog_selected_style(app, embedded)));
+            if let Some(launcher) = launcher {
+                lines.push(Line::styled(format!("{} Detached terminal — {launcher}", if embedded { " " } else { "▶" }), dialog_selected_style(app, !embedded)));
+                lines.push(Line::from(""));
+                lines.push(Line::from("↑/↓ choose · Enter launch · Esc cancel without spawning"));
+                "Choose terminal destination"
+            } else {
+                lines.push(Line::from(""));
+                lines.push(Line::from("Enter launch · Esc cancel without spawning"));
+                "Open embedded terminal"
+            }
+        };
+        let height = (lines.len() as u16 + 4).min(area.height);
+        let popup = Rect::new((area.width - width) / 2, (area.height - height) / 2, width, height);
+        clear_popup(frame, app, popup);
         frame.render_widget(
-            Paragraph::new(vec![
-                Line::from(format!("Session: {}", dialog.request.name)),
-                Line::from(format!("Directory: {}", dialog.request.cwd.display())),
-                Line::from(format!("Command: {command}")),
-                Line::from(""),
-                Line::styled(
-                    format!(
-                        "{} {}",
-                        if dialog.destination == yoctui_model::TerminalLaunchDestination::Embedded {
-                            "▶"
-                        } else {
-                            " "
-                        },
-                        if app.is_offline()
-                            && dialog.request.kind == yoctui_model::TerminalCreationKind::GitUi
-                        {
-                            "Current terminal (offline GitUI; quit to return)"
-                        } else {
-                            "Embedded in Yoctui (daemon-owned PTY)"
-                        }
-                    ),
-                    dialog_selected_style(
-                        app,
-                        dialog.destination == yoctui_model::TerminalLaunchDestination::Embedded,
-                    ),
-                ),
-                Line::styled(
-                    format!(
-                        "{} {detached}",
-                        if dialog.destination == yoctui_model::TerminalLaunchDestination::Detached {
-                            "▶"
-                        } else {
-                            " "
-                        }
-                    ),
-                    dialog_selected_style(
-                        app,
-                        dialog.destination == yoctui_model::TerminalLaunchDestination::Detached,
-                    ),
-                ),
-                Line::from(""),
-                Line::from("↑/↓ choose · Enter launch · Esc cancel without spawning"),
-            ])
-            .block(dialog_block(
-                app,
-                "Choose terminal destination",
-                DialogTone::Confirmation,
-            ))
-            .wrap(Wrap { trim: true }),
+            Paragraph::new(lines)
+                .block(dialog_block(app, title, DialogTone::Confirmation))
+                .wrap(Wrap { trim: true }),
             popup,
         );
         return true;

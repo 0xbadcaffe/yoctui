@@ -24,6 +24,8 @@ pub struct TerminalWorkbenchState {
     /// Client-local browser; daemon sessions and retained history stay intact.
     pub browser_open: bool,
     pub awaiting_session: bool,
+    /// One confirmed embedded launch, only while this exact dialog and daemon remain current.
+    pub waiting_menuconfig: Option<(crate::DaemonModelInstanceId, TerminalLaunchDialog)>,
     /// IDs are monotonic within one daemon; vector positions change on eviction.
     pub awaiting_after_session: Option<u64>,
     pub retain_created_output: bool,

@@ -190,6 +190,7 @@ impl ConfigurationIo {
         // Only inspect while visible or explicitly requested. Never hold a connection idle.
         if self.worker.is_none()
             && self.dirty
+            && !app.platform_menuconfig_busy()
             && (visible || self.requested.is_some())
             && app.active_dialog().is_none()
             && !matches!(
