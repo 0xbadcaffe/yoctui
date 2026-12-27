@@ -39,7 +39,25 @@ pub(crate) fn platform_workspace(
         Span::raw(if app.screen == Screen::Kernel { " │  3 Debugging   Tab switches" } else { "  Tab switches" }),
     ]);
     let mut lines = vec![tabs];
+    let menu_hint = if app.platform_menuconfig_preparing() {
+        let hint = if app.platform_menuconfig_auto_open() {
+            "Menuconfig will open here when ready. You can switch screens."
+        } else {
+            "Press m to open menuconfig automatically when ready."
+        };
+        Some(hint)
+    } else if app.platform_menuconfig_hidden() {
+        Some("Menuconfig is ready. Press m or Ctrl+G to resume.")
+    } else {
+        None
+    };
     match &workbench.inventory {
+        PlatformInventoryState::NotLoaded if app.platform_menuconfig_busy() => {
+            if let Some(hint) = menu_hint {
+                lines.push(Line::from(hint));
+            }
+            lines.push(Line::from("Finish menuconfig before scanning with r."));
+        }
         PlatformInventoryState::NotLoaded => {
             lines.push(Line::from("Not inspected. Press r to scan."))
         }
@@ -108,6 +126,9 @@ pub(crate) fn platform_workspace(
                     .as_ref()
                     .map_or("unavailable", |_| "available"),
             )));
+            if let Some(hint) = menu_hint {
+                lines[1] = Line::from(hint);
+            }
             lines.push(Line::from("Kind         Size       File"));
             let files = workbench.visible_files().collect::<Vec<_>>();
             if files.is_empty() {

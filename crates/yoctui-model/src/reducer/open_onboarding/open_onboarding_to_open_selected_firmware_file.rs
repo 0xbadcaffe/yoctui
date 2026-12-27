@@ -197,6 +197,10 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             return update(app, Action::RawMode(RawModeAction::OpenFavorites));
         }
         Action::InspectKernel => {
+            app.reconcile_platform_menuconfigs();
+            if app.platform_menuconfig_busy() {
+                return None;
+            }
             if matches!(app.kernel.inventory, PlatformInventoryState::Loading(_)) {
                 return None;
             }
@@ -234,12 +238,18 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 return None;
             }
             if app.platform_menuconfig_running() {
-                if !app.platform_menuconfig_visible() {
+                if !app.platform_menuconfig_auto_open() {
                     app.toggle_platform_menuconfig_foreground();
                 }
                 return None;
             }
-            if app.daemon.status != ClientReplicaStatus::Current {
+            if app.platform_menuconfig_busy() {
+                app.notification =
+                    Some("Finish the other menuconfig session before starting another.".into());
+            } else if matches!(app.kernel.inventory, PlatformInventoryState::Loading(_)) {
+                app.notification =
+                    Some("Still inspecting the provider. Press m when inspection finishes.".into());
+            } else if app.daemon.status != ClientReplicaStatus::Current {
                 app.notification =
                     Some("Reconnect to a current daemon before opening kernel menuconfig.".into());
             } else if !app.build_environment.connected() {
@@ -321,6 +331,10 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         Action::CompileSelectedKernelDts => begin_platform_dtc_compile(app, true),
         Action::DecompileSelectedKernelDtb => begin_platform_dtc_decompile(app, true),
         Action::InspectFirmware => {
+            app.reconcile_platform_menuconfigs();
+            if app.platform_menuconfig_busy() {
+                return None;
+            }
             if matches!(app.firmware.inventory, PlatformInventoryState::Loading(_)) {
                 return None;
             }
@@ -341,12 +355,18 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 return None;
             }
             if app.platform_menuconfig_running() {
-                if !app.platform_menuconfig_visible() {
+                if !app.platform_menuconfig_auto_open() {
                     app.toggle_platform_menuconfig_foreground();
                 }
                 return None;
             }
-            if app.daemon.status != ClientReplicaStatus::Current {
+            if app.platform_menuconfig_busy() {
+                app.notification =
+                    Some("Finish the other menuconfig session before starting another.".into());
+            } else if matches!(app.firmware.inventory, PlatformInventoryState::Loading(_)) {
+                app.notification =
+                    Some("Still inspecting the provider. Press m when inspection finishes.".into());
+            } else if app.daemon.status != ClientReplicaStatus::Current {
                 app.notification = Some(
                     "Reconnect to a current daemon before opening firmware menuconfig.".into(),
                 );

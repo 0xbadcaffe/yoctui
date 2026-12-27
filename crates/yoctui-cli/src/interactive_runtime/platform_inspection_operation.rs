@@ -90,6 +90,7 @@ impl InteractiveRuntime {
 
     pub(super) fn start_next_platform_inspection(&mut self) {
         if self.platform_inspection_operation.is_some()
+            || self.app.platform_menuconfig_busy()
             || waiting_for_inventory(self.daemon_attached, &self.app.daemon.metadata)
             || self.configuration_io.active()
             || self.recipe_inspection_operation.is_some()

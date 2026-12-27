@@ -162,6 +162,18 @@ impl App {
             })
     }
 
+    pub fn platform_menuconfig_auto_open(&self) -> bool {
+        self.embedded_platform_terminal().is_some_and(|terminal| terminal.foreground)
+    }
+
+    // A menuconfig relay keeps BitBake's server busy until ncurses exits.
+    // An inspection of either provider would wait for that same server.
+    pub fn platform_menuconfig_busy(&self) -> bool {
+        [&self.kernel.menuconfig_terminal, &self.firmware.menuconfig_terminal]
+            .iter()
+            .any(|terminal| terminal.name.is_some())
+    }
+
     pub fn platform_menuconfig_preparing(&self) -> bool {
         self.embedded_platform_terminal()
             .is_some_and(|terminal| platform_terminal_waiting(terminal, &self.daemon))
@@ -215,7 +227,18 @@ impl App {
         ]
         .into_iter()
         .find(|(terminal, _)| platform_terminal_waiting(terminal, &self.daemon))
-        .map(|(_, label)| format!("Starting {label} menuconfig"))
+        .map(|(terminal, label)| {
+            let mut message = format!("Starting {label} menuconfig");
+            if let Some(id) = terminal.session_id
+                && let Some(screen) = self.daemon.pty_screens.iter().find(|screen| screen.session_id == id)
+                && let Some(seconds) = screen.rows.iter().find_map(|row| {
+                    row.trim().strip_prefix("BitBake waiting: ")?.strip_suffix('s')?.parse::<u64>().ok()
+                })
+            {
+                message.push_str(&format!(" · {}m {:02}s", seconds / 60, seconds % 60));
+            }
+            message
+        })
     }
 
     pub fn embedded_platform_terminal_label(&self) -> Option<&'static str> {

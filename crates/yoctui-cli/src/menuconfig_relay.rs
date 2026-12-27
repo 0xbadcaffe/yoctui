@@ -70,6 +70,10 @@ pub(crate) fn run(bitbake: &Path, arguments: &[String]) -> Result<()> {
 
     let diagnostics = diagnostics::Diagnostics::start(&mut bitbake_child)?;
 
+    // A cold recipe parse can take minutes. Update a single PTY row only
+    // until handoff, so progress can never overwrite the ncurses screen.
+    let started = std::time::Instant::now();
+    let mut last_update = 0;
     let (mut stream, _) = loop {
         match listener.accept() {
             Ok(connection) => break connection,
@@ -80,6 +84,12 @@ pub(crate) fn run(bitbake: &Path, arguments: &[String]) -> Result<()> {
                         bail!("BitBake finished without opening embedded {task}");
                     }
                     bail!("BitBake {task} failed with {status}");
+                }
+                let seconds = started.elapsed().as_secs();
+                if seconds >= last_update + 5 {
+                    last_update = seconds;
+                    let _ = write!(std::io::stdout(), "\rBitBake waiting: {seconds}s");
+                    let _ = std::io::stdout().flush();
                 }
                 thread::sleep(Duration::from_millis(50));
             }

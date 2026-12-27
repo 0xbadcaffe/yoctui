@@ -159,7 +159,7 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
             } else if app.platform_menuconfig_preparing() {
                 "Menuconfig preparing in background | navigation available | F12 menu | Ctrl+G toggle auto-open"
             } else if app.platform_menuconfig_hidden() {
-                "Ctrl+G Resume menuconfig | Tab view | ↑/↓ select | Enter view | e edit | o explore | r refresh"
+                "Ctrl+G Resume menuconfig | m resume | Tab view | ↑/↓ select | Enter view | e edit | o explore | r refresh"
             } else if app.kernel.view == yoctui_model::PlatformView::DeviceTrees {
                 "h Parent | l/Enter open | j/k move | c compile | d decompile | r refresh | Tab view"
             } else {
@@ -170,7 +170,7 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
             if app.platform_menuconfig_preparing() {
                 "Menuconfig preparing in background | navigation available | F12 menu | Ctrl+G toggle auto-open"
             } else if app.platform_menuconfig_hidden() {
-                "Ctrl+G Resume menuconfig | Tab view | ↑/↓ select | Enter view | e edit | o explore | r refresh"
+                "Ctrl+G Resume menuconfig | m resume | Tab view | ↑/↓ select | Enter view | e edit | o explore | r refresh"
             } else if app.firmware.view == yoctui_model::PlatformView::DeviceTrees {
                 "h Parent | l/Enter open | j/k move | c compile | d decompile | r refresh | Tab view"
             } else {

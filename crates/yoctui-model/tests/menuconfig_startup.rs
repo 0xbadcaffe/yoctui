@@ -104,3 +104,57 @@ fn auto_open_can_be_disabled_without_stopping_the_preparing_session() {
     app.toggle_platform_menuconfig_foreground();
     assert!(app.platform_menuconfig_visible());
 }
+
+#[test]
+fn repeated_launch_during_parse_keeps_auto_open_and_reuses_the_session() {
+    let mut app = preparing(Screen::Kernel);
+    for _ in 0..2 {
+        assert!(update(&mut app, Action::LaunchKernelMenuconfig).is_none());
+        assert!(app.platform_menuconfig_auto_open());
+    }
+    app.daemon.pty_screens[0].application_cursor = true;
+    assert!(app.platform_menuconfig_visible());
+}
+
+#[test]
+fn reattach_resumes_without_competing_for_the_bitbake_server() {
+    let mut app = preparing(Screen::Kernel);
+    app.kernel.menuconfig_terminal = PlatformTerminalState::default();
+    app.daemon.pty_screens[0].application_cursor = true;
+    assert!(update(&mut app, Action::InspectKernel).is_none());
+    assert!(update(&mut app, Action::InspectFirmware).is_none());
+    assert!(app.platform_menuconfig_hidden());
+    assert!(update(&mut app, Action::LaunchKernelMenuconfig).is_none());
+    assert!(app.platform_menuconfig_visible());
+    app.daemon.pty_sessions.clear();
+    assert!(matches!(
+        update(&mut app, Action::InspectKernel),
+        Some(Effect::InspectKernel)
+    ));
+}
+
+#[test]
+fn preparation_time_is_taken_from_the_matching_relay_screen() {
+    let mut app = preparing(Screen::Kernel);
+    app.daemon.pty_screens[0]
+        .rows
+        .push("BitBake waiting: 845s   ".into());
+    assert_eq!(
+        app.platform_menuconfig_waiting_label().unwrap(),
+        "Starting Kernel menuconfig · 14m 05s"
+    );
+}
+
+#[test]
+fn firmware_launch_does_not_queue_a_second_bitbake_behind_the_kernel() {
+    let mut app = preparing(Screen::Kernel);
+    app.screen = Screen::Firmware;
+    assert!(update(&mut app, Action::LaunchFirmwareMenuconfig).is_none());
+    assert!(
+        app.notification
+            .as_deref()
+            .unwrap()
+            .contains("other menuconfig")
+    );
+    assert!(app.firmware.menuconfig_terminal.name.is_none());
+}
