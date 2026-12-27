@@ -6,15 +6,18 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
     }
     if matches!(
         action,
-        HardwareAction::OpenSelected | HardwareAction::EditSelected
+        HardwareAction::OpenSelected | HardwareAction::EditSelected | HardwareAction::PreviewInYazi
     ) {
         let edit = matches!(action, HardwareAction::EditSelected);
-        let (mut document, root) = if edit && let Some(viewer) = &app.hardware.viewer {
+        let preview = matches!(action, HardwareAction::PreviewInYazi);
+        let (mut document, root) = if (edit || preview)
+            && let Some(viewer) = &app.hardware.viewer
+        {
             (
                 viewer.document.clone(),
                 app.hardware.project_view_root.clone(),
             )
-        } else if edit && app.hardware.projects.visible {
+        } else if (edit || preview) && app.hardware.projects.visible {
             let project = app.hardware.projects.project.as_ref()?;
             let entry = app
                 .hardware
@@ -35,6 +38,26 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         } else {
             (app.hardware.selected_document()?.clone(), None)
         };
+        if preview {
+            let Some(
+                kind @ (HardwareDocumentKind::Pdf
+                | HardwareDocumentKind::Svg
+                | HardwareDocumentKind::Raster),
+            ) = HardwareDocumentKind::from_path(&document.path)
+            else {
+                app.notification = Some("Select a PDF or image to preview in Yazi.".into());
+                return None;
+            };
+            document.kind = kind;
+            if let Err(error) = document.validate() {
+                app.notification = Some(error);
+                return None;
+            }
+            return Some(Effect::Hardware(HardwareEffect::PreviewInYazi {
+                document,
+                root,
+            }));
+        }
         if edit {
             document.kind = HardwareDocumentKind::Text;
         }
@@ -237,7 +260,9 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             )));
         }
         HardwareAction::CancelBrowser => state.browser = None,
-        HardwareAction::OpenSelected | HardwareAction::EditSelected => {
+        HardwareAction::OpenSelected
+        | HardwareAction::EditSelected
+        | HardwareAction::PreviewInYazi => {
             unreachable!("viewer creation routed above")
         }
         HardwareAction::Reload => {

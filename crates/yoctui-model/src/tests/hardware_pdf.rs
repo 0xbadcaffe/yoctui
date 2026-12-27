@@ -127,3 +127,37 @@ fn hardware_pdf_schematic_export_reuses_project_root_and_ignores_stale_results()
     assert!(app.hardware.project_view_root.is_none());
     assert!(update(&mut app, export(1)).is_none());
 }
+
+#[test]
+fn hardware_yazi_preview_preserves_document_and_rejects_non_images() {
+    let mut app = App::new(16, 8192);
+    app.screen = Screen::Hardware;
+    app.focus = FocusTarget::Workspace;
+    for (ext, kind) in [
+        ("PDF", HardwareDocumentKind::Pdf),
+        ("png", HardwareDocumentKind::Raster),
+        ("svg", HardwareDocumentKind::Svg),
+        ("txt", HardwareDocumentKind::Text),
+    ] {
+        let doc = HardwareDocument {
+            path: format!("/data/board/Board Guide.{ext}").into(),
+            kind,
+            ..pdf()
+        };
+        app.hardware.documents = vec![doc.clone()];
+        let effect = update(&mut app, Action::Hardware(HardwareAction::PreviewInYazi));
+        if kind == HardwareDocumentKind::Text {
+            assert!(effect.is_none());
+        } else {
+            assert_eq!(
+                effect,
+                Some(Effect::Hardware(HardwareEffect::PreviewInYazi {
+                    document: doc,
+                    root: None
+                }))
+            );
+        }
+        assert!(app.hardware.viewer.is_none());
+        assert_eq!(app.focus, FocusTarget::Workspace);
+    }
+}

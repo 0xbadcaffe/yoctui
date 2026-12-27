@@ -111,7 +111,7 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
     );
     frame.render_widget(Paragraph::new(vec![
         Line::styled(state.error.as_deref().unwrap_or("PDFs open in your desktop reader. Text and schematics open in Yoctui."), Style::default().fg(if state.error.is_some() { palette.error } else { palette.secondary_foreground })),
-        Line::from("↑/↓ select  Enter open  e edit text  Backspace parent  n new project/folder  a import  s bring-up  r refresh  p library"),
+        Line::from("Enter open  y Yazi preview  e edit text  Backspace parent  n new project/folder  a import  s bring-up  r refresh  p library"),
     ]).wrap(Wrap { trim: false }), rows[2]);
     if let Some((directory, entries, selection)) = &state.import_browser {
         let popup = bounded_dialog_rect(area, 100, 22);

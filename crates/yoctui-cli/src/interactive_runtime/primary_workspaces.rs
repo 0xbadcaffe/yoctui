@@ -20,7 +20,8 @@ impl InteractiveRuntime {
             if let Some(effect) = compatibility_workspace_action(&mut runtime.app, action) {
                 runtime.bitbake_setup_io.submit(effect);
             }
-        } else if runtime.route_hardware_workspace(input) || runtime.route_notification_input(input)
+        } else if runtime.route_hardware_workspace(input).await
+            || runtime.route_notification_input(input)
         {
         } else if matches!(runtime.app.screen, Screen::Kernel | Screen::Firmware)
             && let Some(action) = match runtime.app.screen {

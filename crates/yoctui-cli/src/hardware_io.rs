@@ -18,6 +18,8 @@ use yoctui_model::{
     MAX_HARDWARE_TEXT_BYTES,
 };
 mod desktop;
+mod yazi;
+pub(crate) use yazi::preview_in_yazi;
 mod projects;
 mod schematics;
 pub(crate) mod text;

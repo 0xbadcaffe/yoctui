@@ -78,6 +78,7 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         }
         return match input {
             Input::Esc | Input::Backspace => hardware(HardwareAction::CloseViewer),
+            Input::Char('y') => hardware(HardwareAction::PreviewInYazi),
             Input::Char('e') => hardware(HardwareAction::EditSelected),
             Input::PageUp | Input::Char('[') => hardware(HardwareAction::ChangePage { delta: -1 }),
             Input::PageDown | Input::Char(']') => hardware(HardwareAction::ChangePage { delta: 1 }),
@@ -114,12 +115,16 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         };
     }
     if state.projects.visible {
-        if input == Input::Char('e')
+        if matches!(input, Input::Char('e' | 'y'))
             && state.projects.form.is_none()
             && state.projects.import_browser.is_none()
             && !state.projects.loading
         {
-            return hardware(HardwareAction::EditSelected);
+            return hardware(if input == Input::Char('y') {
+                HardwareAction::PreviewInYazi
+            } else {
+                HardwareAction::EditSelected
+            });
         }
         return projects::action(app, input);
     }
@@ -152,6 +157,7 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         };
     }
     match input {
+        Input::Char('y') => hardware(HardwareAction::PreviewInYazi),
         Input::Char('e') => hardware(HardwareAction::EditSelected),
         Input::Char('p') => hardware(HardwareAction::Project(
             yoctui_model::HardwareProjectAction::Toggle,

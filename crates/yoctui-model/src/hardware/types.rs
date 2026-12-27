@@ -367,6 +367,7 @@ pub enum HardwareAction {
     CancelBrowser,
     OpenSelected,
     EditSelected,
+    PreviewInYazi,
     Reload,
     PreviewLoaded {
         generation: u64,
@@ -416,6 +417,10 @@ pub enum HardwareAction {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HardwareEffect {
+    PreviewInYazi {
+        document: HardwareDocument,
+        root: Option<PathBuf>,
+    },
     OpenDesktop {
         document: HardwareDocument,
         root: Option<PathBuf>,
