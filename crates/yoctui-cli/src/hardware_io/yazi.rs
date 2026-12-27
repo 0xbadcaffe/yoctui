@@ -22,13 +22,16 @@ pub(crate) async fn preview_in_yazi(
     document: HardwareDocument,
     root: Option<PathBuf>,
 ) -> Result<()> {
-    let path=tokio::task::spawn_blocking(move||{
-        if !program_exists("yazi"){bail!("Install yazi on the machine running this client. Enter still opens the default viewer.")}
-        if document.kind==HardwareDocumentKind::Pdf && !program_exists("pdftoppm"){
+    let path = tokio::task::spawn_blocking(move || {
+        if !program_exists("yazi") {
+            bail!("Install yazi on the machine running this client. Enter still opens the default viewer.")
+        }
+        if document.kind == HardwareDocumentKind::Pdf && !program_exists("pdftoppm") {
             bail!("Install poppler-utils for Yazi's PDF previews.");
         }
-        preview_path(&document,root.as_deref())
-    }).await??;
+        preview_path(&document, root.as_deref())
+    })
+    .await??;
     guard.suspend()?;
     // Chooser mode keeps Enter from invoking the desktop file association.
     // Pass one path argument, including spaces and shell metacharacters.
