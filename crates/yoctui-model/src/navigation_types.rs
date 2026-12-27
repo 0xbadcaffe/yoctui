@@ -257,6 +257,7 @@ pub enum Theme {
     AccessibleDark,
     SoftLight,
     HighContrast,
+    MidnightViolet,
     /// Legacy persisted setting; new selectors expose the Packrat catalog only.
     Monochrome,
 }
@@ -274,6 +275,7 @@ impl Theme {
             Self::AccessibleDark => "Accessible dark",
             Self::SoftLight => "Soft white",
             Self::HighContrast => "High contrast",
+            Self::MidnightViolet => "Midnight violet",
             Self::Monochrome => "Monochrome",
         }
     }

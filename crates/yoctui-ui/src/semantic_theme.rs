@@ -150,6 +150,26 @@ impl SemanticTheme {
                 (184, 44, 52),
                 (128, 70, 160),
             ]),
+            Theme::MidnightViolet => {
+                let mut theme = Self::packrat([
+                    (20, 15, 39),
+                    (32, 25, 55),
+                    (91, 79, 134),
+                    (74, 50, 127),
+                    (246, 241, 255),
+                    (204, 194, 226),
+                    (163, 152, 194),
+                    (105, 224, 255),
+                    (101, 245, 194),
+                    (255, 204, 116),
+                    (255, 121, 148),
+                    (206, 157, 255),
+                ]);
+                theme.heading = theme.accent;
+                theme.focused_border = theme.accent;
+                theme.progress = theme.informational;
+                theme
+            }
             Theme::HighContrast => Self::packrat([
                 (0, 0, 0),
                 (12, 12, 12),

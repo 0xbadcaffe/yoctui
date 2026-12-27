@@ -294,16 +294,6 @@ pub(crate) fn synchronize_focus(app: &mut App) {
 }
 
 pub(crate) fn cycle_theme(theme: Theme, backwards: bool) -> Theme {
-    const THEMES: [Theme; 8] = [
-        Theme::DarkPro,
-        Theme::WhiteClassic,
-        Theme::MatrixGreen,
-        Theme::VscodeDark,
-        Theme::VscodeLight,
-        Theme::AccessibleDark,
-        Theme::SoftLight,
-        Theme::HighContrast,
-    ];
     let current = THEMES
         .iter()
         .position(|candidate| *candidate == theme)
@@ -316,7 +306,7 @@ pub(crate) fn cycle_theme(theme: Theme, backwards: bool) -> Theme {
     THEMES[next]
 }
 
-pub const THEMES: [Theme; 8] = [
+pub const THEMES: [Theme; 9] = [
     Theme::DarkPro,
     Theme::WhiteClassic,
     Theme::MatrixGreen,
@@ -324,6 +314,7 @@ pub const THEMES: [Theme; 8] = [
     Theme::VscodeLight,
     Theme::AccessibleDark,
     Theme::SoftLight,
+    Theme::MidnightViolet,
     Theme::HighContrast,
 ];
 
