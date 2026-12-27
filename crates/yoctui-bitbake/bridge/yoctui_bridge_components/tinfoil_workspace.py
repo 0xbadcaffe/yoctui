@@ -143,6 +143,7 @@ class TinfoilConnection:
             "BB_NO_NETWORK",
             "BB_FETCH_PREMIRRORONLY",
             "TMPDIR",
+            "BUILDSTATS_BASE",
             "DEPLOY_DIR_IMAGE",
             "PKGDATA_DIR",
             "SDK_DEPLOY",

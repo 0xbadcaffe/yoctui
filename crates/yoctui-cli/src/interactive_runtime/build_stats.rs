@@ -7,10 +7,21 @@ type Worker = tokio::task::JoinHandle<Result<yoctui_model::BuildStatsReport, Str
 pub(super) struct StatsReader {
     current: Option<(PathBuf, u64, Worker)>,
     completed: Option<(PathBuf, u64)>,
+    status: Option<yoctui_model::BuildStatus>,
 }
 
 impl StatsReader {
     pub(super) async fn poll(&mut self, app: &mut App) -> bool {
+        use yoctui_model::BuildStatus::{Cancelled, Completed, Failed, Lost};
+        // A newly finished job can have more records than the read that
+        // started during the build. Never advance an explicitly chosen run.
+        let previous = self.status.replace(app.build.status);
+        if previous.is_some_and(|old| old != app.build.status)
+            && matches!(app.build.status, Completed | Cancelled | Failed | Lost)
+            && app.build_stats.requested.is_none()
+        {
+            app.build_stats.revision = app.build_stats.revision.wrapping_add(1);
+        }
         if self.current.is_none() && app.screen != Screen::Insights {
             return false;
         }

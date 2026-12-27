@@ -8,6 +8,7 @@ def workspace_data(version):
         "BB_NO_NETWORK",
         "BB_FETCH_PREMIRRORONLY",
         "TMPDIR",
+        "BUILDSTATS_BASE",
         "DEPLOY_DIR_IMAGE",
         "PKGDATA_DIR",
         "IMAGE_MANIFEST",

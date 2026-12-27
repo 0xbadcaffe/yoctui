@@ -73,34 +73,17 @@ impl InteractiveRuntime {
         runtime.poll_saved_environment().await;
         let (internal_records, ingress_dropped) = runtime.internal_tracing_capture.drain(256);
         runtime.poll_bitbake_setup().await;
-        runtime.render_scheduler.invalidate_if(
-            runtime.environment_browser_io.poll(&mut runtime.app).await,
-            RenderCause::State,
-        );
-        runtime.render_scheduler.invalidate_if(
-            runtime.hardware_io.poll(&mut runtime.app).await,
-            RenderCause::State,
-        );
-        runtime.render_scheduler.invalidate_if(
-            runtime.stats_reader.poll(&mut runtime.app).await,
-            RenderCause::State,
-        );
-        let recipe_metadata_changed = runtime.poll_recipe_inspection().await;
-        runtime.render_scheduler.invalidate_if(
-            runtime.kernel_debug_io.poll(&mut runtime.app).await,
-            RenderCause::State,
-        );
+        // Poll every worker, coalescing their state changes into one redraw.
+        let mut changed = runtime.environment_browser_io.poll(&mut runtime.app).await;
+        changed |= runtime.hardware_io.poll(&mut runtime.app).await;
+        changed |= runtime.stats_reader.poll(&mut runtime.app).await;
+        changed |= runtime.poll_recipe_inspection().await;
+        changed |= runtime.kernel_debug_io.poll(&mut runtime.app).await;
+        changed |= runtime.poll_devtool_status().await;
+        changed |= runtime.poll_platform_inspection().await;
         runtime
             .render_scheduler
-            .invalidate_if(recipe_metadata_changed, RenderCause::State);
-        let devtool_status_changed = runtime.poll_devtool_status().await;
-        runtime
-            .render_scheduler
-            .invalidate_if(devtool_status_changed, RenderCause::State);
-        let platform_inspection_changed = runtime.poll_platform_inspection().await;
-        runtime
-            .render_scheduler
-            .invalidate_if(platform_inspection_changed, RenderCause::State);
+            .invalidate_if(changed, RenderCause::State);
         if ingress_dropped > 0 {
             let _ = update(
                 &mut runtime.app,

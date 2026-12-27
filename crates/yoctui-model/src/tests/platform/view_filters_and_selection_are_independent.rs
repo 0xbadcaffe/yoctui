@@ -98,10 +98,8 @@ fn device_tree_walk_keeps_the_file_identity_across_refresh_and_parent_navigation
     );
     inv.files.push(make_file("/src/arm/a.dts"));
     let _ = update(&mut app, Action::KernelLoaded(inv));
-    assert!(
-        matches!(
-            update(&mut app, Action::OpenSelectedKernelFile),
-            Some(crate::Effect::OpenLayerBrowserEditor { file, .. }) if file == std::path::Path::new("arm/z.dts")
-        )
-    );
+    assert!(matches!(
+        update(&mut app, Action::OpenSelectedKernelFile),
+        Some(crate::Effect::OpenLayerBrowserEditor { file, .. }) if file == std::path::Path::new("arm/z.dts")
+    ));
 }

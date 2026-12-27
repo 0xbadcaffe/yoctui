@@ -323,7 +323,10 @@ pub(crate) fn set_rootfs_composition(
     if app.images_view == ImagesView::RootfsPackages
         && !app.reduced_motion
         && composition.package_inventory().is_some()
-        && matches!(app.rootfs_composition, RootfsCompositionState::Loading { .. })
+        && matches!(
+            app.rootfs_composition,
+            RootfsCompositionState::Loading { .. }
+        )
     {
         app.rootfs_pie_frames = 4;
     }
