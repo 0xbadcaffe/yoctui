@@ -150,8 +150,10 @@ pub(crate) fn footer_context_items(app: &App, width: u16) -> Vec<String> {
         }
     }
 
-    if app.terminal_console_fullscreen() && app.focus == FocusTarget::Workspace
-        && app.terminal.mode == yoctui_model::TerminalWorkbenchMode::Live
+    if app.focus == FocusTarget::Workspace
+        && (app.platform_menuconfig_visible()
+            || (app.terminal_console_fullscreen()
+                && app.terminal.mode == yoctui_model::TerminalWorkbenchMode::Live))
     {
         return footer_shortcuts(app).split(" | ").map(str::to_owned).collect();
     }

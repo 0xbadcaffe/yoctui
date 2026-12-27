@@ -26,8 +26,7 @@ pub(crate) fn platform_menuconfig_key(app: &mut App, key: KeyEvent) -> Option<Op
         return None;
     }
     if !app.selected_terminal_is_writer() {
-        app.notification =
-            Some("Waiting for menuconfig keyboard control; Ctrl+G returns to Yoctui.".into());
+        // The terminal header tracks the current writer without a sticky notification.
         return Some(None);
     }
     let application_cursor = app

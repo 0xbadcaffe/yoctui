@@ -37,6 +37,7 @@ async fn menuconfig_native_keyboard_and_reattach() {
         )
         .unwrap();
     let screen = wait_for(&mut supervisor, id, "Second submenu").await;
+    wait_for(&mut supervisor, id, "First submenu").await;
     assert!(
         screen.application_cursor,
         "ncurses must report application cursor mode"

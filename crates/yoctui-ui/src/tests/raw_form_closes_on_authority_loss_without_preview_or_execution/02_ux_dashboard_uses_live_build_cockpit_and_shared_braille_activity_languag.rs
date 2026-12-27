@@ -168,6 +168,8 @@ fn platform_menuconfig_terminal_renders_in_place_and_keeps_waiting_activity_visi
     let resumed = rendered_text(&app, 160, 50);
     assert!(resumed.contains("shell: bounded output"), "{resumed}");
     assert!(resumed.contains("Ctrl+G Yoctui"), "{resumed}");
+    assert!(!resumed.contains("Tab Focus"), "{resumed}");
+    assert!(!resumed.contains("Menuconfig input active"), "{resumed}");
 }
 
 #[test]

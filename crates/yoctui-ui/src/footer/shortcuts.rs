@@ -60,11 +60,11 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
         );
     }
     if app.platform_menuconfig_visible() {
-        return with_compatibility_footer(
-            app,
-            yoctui_model::workspace_screen_destination(app.screen),
-            with_focus_shortcuts(app, "Ctrl+G Yoctui | all other keys go to menuconfig"),
-        );
+        return if app.selected_terminal_is_writer() {
+            "Ctrl+G Yoctui | Enter select | Tab buttons | Esc Esc back | / search".into()
+        } else {
+            "Ctrl+G Yoctui | Waiting for keyboard control".into()
+        };
     }
     let shortcuts = match app.screen {
         Screen::Dashboard => {

@@ -289,11 +289,6 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         }
         Action::TogglePlatformMenuconfigForeground => {
             app.toggle_platform_menuconfig_foreground();
-            app.notification = Some(if app.platform_menuconfig_visible() {
-                "Menuconfig input active; Ctrl+G returns to Yoctui.".into()
-            } else {
-                "Menuconfig remains running; Ctrl+G resumes it.".into()
-            });
         }
         Action::OpenSelectedKernelFile => {
             if app.kernel.descend() {
