@@ -1,5 +1,5 @@
-╭ Dashboard   Tasks   Logs   Errors   History   Recipes   Layers   All screens  CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
-│ yoctui v0.1.398  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+╭ Dashboard   Tasks   Logs   Errors   History   Recipes   Layers   All screens  CPU 18% ●──⢀ RAM 42% ●───⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
+│ yoctui v0.1.399  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
@@ -15,7 +15,7 @@
 │▌   Images               │││  ⢠⣿⣿⣿ D ⣿⣿⣿⣦⠻⠟⠋    ⠈⠙⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣷ ││ F Other            22   6400000     5.06%  │││.ext4                                       │
 │  ▱ Hardware             │││  ⣀⠛⠛⠿⠿⣿⣿⣿⣿⣿⡟⠁         ⠈⢻⣿⣿⣿⣿ A ⣿⣿⣿⣿⡇││                                            │││Installed packages: available               │
 │    Kernel               │││ ⢀⣿⣿⣿⣿⣷⣶⣦⣤⣤⠛   37.02%    ⢻⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││                                            │││Filesystem tree: partial · 1 limitation(s)  │
-│    U-Boot / BIOS        │││ ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇             ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││                                            │││Offline system map: available               │
+│    U-Boot / BIOS        │││ ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇  44.6 MiB   ⢸⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││                                            │││Offline system map: available               │
 │    SDK                  │││ ⠈⣿⣿⣿ C ⣿⣿⣿⣧    Enter    ⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿││                                            │││                                            │
 │▾ BUILD                  │││  ⢿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡧⡀          ⣼⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⡇││                                            │││Exact totals                                │
 │  ▱ Workbench            │││  ⠘⣿⣿⣿⣿⣿⣿⣿⠟⣠⣾⣿⣦⣄⡀   ⢀⣠⣴⣿⣦⠻⣿⣿⣿⣿⣿⣿⣿⣿⣿⡿ ││                                            │││Package bytes: 126400000                    │

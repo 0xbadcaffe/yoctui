@@ -71,6 +71,9 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
             "Alt+b build | f favorites | t terminals | F2 Tasks | e errors | Ctrl+B prefix | F8 artifacts | l logs | F3 work | Alt+e environment | Alt+m sstate | Ctrl+P commands | Tab focus | c cancel | ? help | q quit"
         }
         Screen::BuildPerformance => "b Balanced | d existing config | 1/2/3 threshold | Left/Right adjust | Up/Down PgUp/PgDn scroll | c sstate cache | s signatures | Tab focus | Esc navigator",
+        Screen::Insights if app.overview_view == yoctui_model::OverviewView::BuildStats => {
+            "s Sort | p Older | n Newer | r Latest | ↑/↓ task | 1-9 view | Tab focus"
+        }
         Screen::Insights => "1-9 view | [/] previous/next | Tab focus | Esc dashboard",
         Screen::Tasks => {
             "↑/↓ select | f state | Alt+f field | / edit filter | d duration | c cancel | Tab focus"
@@ -143,11 +146,11 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
             } else if app.hardware.projects.import_browser.is_some() {
                 "↑/↓ select | Enter directory/copy | Backspace parent | Esc cancel"
             } else if app.hardware.projects.visible {
-                "↑/↓ select | Enter open | n new project/folder | a import | s bring-up | Backspace parent | p library"
+                "↑/↓ select | Enter open | y Yazi | n new project/folder | a import | s bring-up | Backspace parent | p library"
             } else if app.hardware.browser.is_some() {
                 "↑/↓ select | Enter directory | Backspace parent | ←/→ category | a add | Esc cancel"
             } else {
-                "←/→ category | ↑/↓ select | Enter view | a add | d remove | r reload | p Projects | F12 menu"
+                "←/→ category | ↑/↓ select | Enter view | y Yazi | a add | d remove | r reload | p Projects | F12 menu"
             }
         }
         Screen::Kernel => {
@@ -157,6 +160,8 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
                 "Menuconfig preparing in background | navigation available | F12 menu | Ctrl+G toggle auto-open"
             } else if app.platform_menuconfig_hidden() {
                 "Ctrl+G Resume menuconfig | Tab view | ↑/↓ select | Enter view | e edit | o explore | r refresh"
+            } else if app.kernel.view == yoctui_model::PlatformView::DeviceTrees {
+                "h Parent | l/Enter open | j/k move | c compile | d decompile | r refresh | Tab view"
             } else {
                 "Tab view | 3/b Debugging | ↑/↓ select | m menuconfig | Enter view | e edit | o explore | c compile DTS | d decompile DTB | r refresh"
             }
@@ -166,6 +171,8 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
                 "Menuconfig preparing in background | navigation available | F12 menu | Ctrl+G toggle auto-open"
             } else if app.platform_menuconfig_hidden() {
                 "Ctrl+G Resume menuconfig | Tab view | ↑/↓ select | Enter view | e edit | o explore | r refresh"
+            } else if app.firmware.view == yoctui_model::PlatformView::DeviceTrees {
+                "h Parent | l/Enter open | j/k move | c compile | d decompile | r refresh | Tab view"
             } else {
                 "Tab view | ↑/↓ select | m menuconfig | Enter view | e edit | o explore | c compile DTS | d decompile DTB | r refresh"
             }
