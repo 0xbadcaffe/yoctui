@@ -4,6 +4,7 @@ use super::*;
 mod artifact_refresh;
 mod build_dialogs;
 mod build_options_dialogs;
+mod build_stats;
 mod command_dialogs;
 mod command_io;
 #[cfg(unix)]
@@ -465,6 +466,7 @@ pub(crate) async fn tui(
         pending_workbench_terminal: None,
         layer_browser_io: crate::layer_browser_io::LayerBrowserIo::default(),
         hardware_io,
+        stats_reader: Default::default(),
         kernel_debug_io: kernel_debug_io::KernelDebugIo::default(),
         editor_gitui_io: EditorGitUiIo::default(),
         preferred_editor_attempt: None,

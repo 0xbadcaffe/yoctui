@@ -161,7 +161,7 @@ pub fn update(app: &mut App, action: Action) -> Option<Effect> {
         | Action::SelectFirmwareFile { .. }
         | Action::LaunchFirmwareMenuconfig | Action::OpenSelectedFirmwareFile | Action::ExploreSelectedFirmwareRoot
         | Action::CompileSelectedFirmwareDts | Action::DecompileSelectedFirmwareDtb | Action::ShiftOverviewView { .. }
-        | Action::SelectOverviewView(..) | Action::Open(..) | Action::SelectNavigator { .. }
+        | Action::BuildStats(..) | Action::SelectOverviewView(..) | Action::Open(..) | Action::SelectNavigator { .. }
         | Action::SelectNavigatorAt { .. } | Action::ToggleNavigatorGroup { .. } | Action::CollapseNavigatorGroup
         | Action::ExpandNavigatorGroup | Action::SelectPtySession { .. } | Action::SelectPtyPane { .. }
         | Action::TerminalTakeControl | Action::TerminalReleaseControl | Action::TerminalCreateBuildShell

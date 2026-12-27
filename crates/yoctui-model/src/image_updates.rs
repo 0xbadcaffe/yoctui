@@ -290,6 +290,9 @@ pub(crate) fn select_package_identity(
 pub(crate) fn current_collection_edge_action(app: &App, to_end: bool) -> Option<Action> {
     let delta = if to_end { isize::MAX } else { isize::MIN };
     Some(match app.screen {
+        Screen::Insights if app.overview_view == crate::OverviewView::BuildStats => {
+            Action::BuildStats(crate::BuildStatsAction::Move(delta))
+        }
         Screen::Dashboard | Screen::Insights | Screen::Tasks => Action::ScrollBuildTasks { delta },
         Screen::BuildHistory => Action::SelectBuildHistory { delta },
         Screen::BuildPerformance => Action::BuildPerformance(BuildPerformanceAction::Scroll(

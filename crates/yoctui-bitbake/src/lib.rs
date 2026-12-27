@@ -4,6 +4,8 @@ mod bitbake_restart;
 #[cfg(unix)]
 mod bitbake_socket;
 mod build_cache;
+mod buildstats;
+pub use buildstats::load_buildstats;
 mod build_environment;
 mod build_environment_discovery;
 pub use build_environment_discovery::discover_build_environment;

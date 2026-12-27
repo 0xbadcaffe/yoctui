@@ -50,6 +50,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         Action::ShiftOverviewView { delta } => {
             app.overview_view = app.overview_view.shifted(delta);
         }
+        Action::BuildStats(action) => app.build_stats.apply(action),
         Action::SelectOverviewView(view) => {
             app.overview_view = view;
         }

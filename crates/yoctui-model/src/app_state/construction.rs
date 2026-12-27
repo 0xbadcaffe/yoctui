@@ -40,6 +40,7 @@ impl App {
             preferences: WorkbenchPreferences::default(),
             screen: Screen::Dashboard,
             overview_view: OverviewView::default(),
+            build_stats: crate::BuildStatsState::default(),
             focus: FocusTarget::Navigator,
             focus_return: None,
             workspace_subfocus: WorkspaceSubfocus::Main,

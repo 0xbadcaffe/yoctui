@@ -12,10 +12,11 @@ pub enum OverviewView {
     PackageTopology,
     SupplyChain,
     DiskUsage,
+    BuildStats,
 }
 
 impl OverviewView {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Timeline,
         Self::RebuildCauses,
         Self::CacheAndDownloads,
@@ -24,6 +25,7 @@ impl OverviewView {
         Self::PackageTopology,
         Self::SupplyChain,
         Self::DiskUsage,
+        Self::BuildStats,
     ];
 
     pub const fn label(self) -> &'static str {
@@ -36,6 +38,7 @@ impl OverviewView {
             Self::PackageTopology => "Package topology",
             Self::SupplyChain => "Supply chain",
             Self::DiskUsage => "Disk usage",
+            Self::BuildStats => "Build costs",
         }
     }
 

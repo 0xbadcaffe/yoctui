@@ -146,6 +146,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         | Action::CancelDtcCompileOptions
         | Action::DtcDecompile(..)
         | Action::ShiftOverviewView { .. }
+        | Action::BuildStats(..)
         | Action::SelectOverviewView(..)
         | Action::Open(..)
         | Action::SelectNavigator { .. }

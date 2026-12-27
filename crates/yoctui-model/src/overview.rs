@@ -6,6 +6,8 @@ use crate::{
 use std::{collections::BTreeMap, time::SystemTime};
 
 include!("overview/types.rs");
+mod buildstats;
+pub use buildstats::*;
 include!("overview/projections.rs");
 include!("overview/critical_path.rs");
 

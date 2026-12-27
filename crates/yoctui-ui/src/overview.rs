@@ -1,6 +1,7 @@
-//! Read-only projections for the eight Overview insight surfaces.
+//! Read-only projections for the Overview insight surfaces.
 
 use super::*;
+mod costs;
 
 pub(super) fn overview_workspace(frame: &mut Frame, app: &App, area: Rect, now: SystemTime) {
     let block = pane_block(app, "Insights", app.focus == FocusTarget::Workspace);
@@ -25,6 +26,7 @@ pub(super) fn overview_workspace(frame: &mut Frame, app: &App, area: Rect, now: 
             render_package_topology(frame, app, sections[1])
         }
         yoctui_model::OverviewView::SupplyChain => render_supply_chain(frame, app, sections[1]),
+        yoctui_model::OverviewView::BuildStats => costs::render(frame, app, sections[1], false),
         yoctui_model::OverviewView::DiskUsage => render_disk(frame, app, sections[1]),
     }
 }
@@ -66,6 +68,9 @@ fn empty_insight(frame: &mut Frame, area: Rect, title: &str, guidance: &str) {
 
 fn render_timeline(frame: &mut Frame, app: &App, area: Rect, now: SystemTime) {
     let rows = app.overview_timeline(now);
+    if rows.is_empty() && app.build_stats.report.is_some() {
+        return costs::render(frame, app, area, true);
+    }
     if rows.is_empty() {
         empty_insight(
             frame,

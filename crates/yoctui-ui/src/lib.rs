@@ -15,6 +15,7 @@ mod hardware_render;
 mod kernel_debug_render;
 mod kernel_instrumentation_render;
 mod layout;
+mod level_bar;
 mod overview;
 pub mod primitives;
 mod setup_management_render;

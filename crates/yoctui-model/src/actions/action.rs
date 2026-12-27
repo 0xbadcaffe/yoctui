@@ -45,6 +45,7 @@ pub enum Action {
     LaunchFirmwareMenuconfig, OpenSelectedFirmwareFile, ExploreSelectedFirmwareRoot,
     CompileSelectedFirmwareDts, DecompileSelectedFirmwareDtb,
     ShiftOverviewView { delta: isize, },
+    BuildStats(crate::BuildStatsAction),
     SelectOverviewView(OverviewView), OpenRawFavorites,
 
     // Navigation and terminal interaction.

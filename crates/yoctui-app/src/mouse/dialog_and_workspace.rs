@@ -109,10 +109,12 @@ pub(crate) fn active_dialog_textarea(
 }
 
 pub fn workspace_collection_action(app: &yoctui_model::App, key: Input) -> Option<Action> {
-    let delta = collection_scroll_delta(key)?;
+    let Some(delta) = collection_scroll_delta(key) else {
+        return (app.screen == Screen::Insights).then(|| insights_action(app, key)).flatten();
+    };
     match app.screen {
         Screen::Dashboard | Screen::Tasks => tasks_action(app.task_filter_editing, key),
-        Screen::Insights => None,
+        Screen::Insights => insights_action(app, key),
         Screen::BuildHistory => Some(Action::SelectBuildHistory { delta }),
         Screen::Dependencies => dependency_workspace_action(app.dependency_graph_searching, key),
         Screen::Signatures => signature_workspace_action(key),
@@ -245,6 +247,27 @@ pub fn dashboard_workspace_action(key: Input) -> Option<Action> {
     }
 }
 
+fn insights_action(app: &yoctui_model::App, key: Input) -> Option<Action> {
+    use yoctui_model::BuildStatsAction as Cost;
+    if app.overview_view == yoctui_model::OverviewView::BuildStats {
+        let action = match key {
+            Input::Up | Input::Char('k') => Cost::Move(-1),
+            Input::Down | Input::Char('j') => Cost::Move(1),
+            Input::PageUp => Cost::Move(-10),
+            Input::PageDown => Cost::Move(10),
+            Input::Home => Cost::Move(isize::MIN),
+            Input::End => Cost::Move(isize::MAX),
+            Input::Char('s') => Cost::Sort,
+            Input::Char('r') => Cost::Refresh,
+            Input::Char('p') => Cost::Run(1),
+            Input::Char('n') => Cost::Run(-1),
+            _ => return overview_workspace_action(key),
+        };
+        return Some(Action::BuildStats(action));
+    }
+    overview_workspace_action(key)
+}
+
 pub fn overview_workspace_action(key: Input) -> Option<Action> {
     match key {
         Input::Left | Input::Char('[') | Input::Char('h') => {
@@ -253,7 +276,7 @@ pub fn overview_workspace_action(key: Input) -> Option<Action> {
         Input::Right | Input::Char(']') | Input::Char('l') => {
             Some(Action::ShiftOverviewView { delta: 1 })
         }
-        Input::Char(character @ '1'..='8') => {
+        Input::Char(character @ '1'..='9') => {
             yoctui_model::OverviewView::from_number(character as u8 - b'0')
                 .map(Action::SelectOverviewView)
         }

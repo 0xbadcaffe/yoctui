@@ -99,6 +99,7 @@ pub(super) struct InteractiveRuntime {
     )>,
     pub(super) layer_browser_io: crate::layer_browser_io::LayerBrowserIo,
     pub(super) hardware_io: hardware_io::HardwareIo,
+    pub(super) stats_reader: super::build_stats::StatsReader,
     pub(super) kernel_debug_io: kernel_debug_io::KernelDebugIo,
     pub(super) editor_gitui_io: EditorGitUiIo,
     pub(super) pending_preferred_editor:

@@ -126,5 +126,29 @@ fn overview_workspace_routes_tabs_and_numbered_views() {
     let mut app = yoctui_model::App::new(8, 1_000);
     app.screen = Screen::Insights;
     let _ = yoctui_model::update(&mut app, Action::ShiftOverviewView { delta: -1 });
-    assert_eq!(app.overview_view, yoctui_model::OverviewView::DiskUsage);
+    assert_eq!(app.overview_view, yoctui_model::OverviewView::BuildStats);
+}
+
+#[test]
+fn insights_routes_non_scrolling_keys_and_preserves_the_active_tab() {
+    use yoctui_model::{BuildStatsAction, OverviewView};
+    let mut app = yoctui_model::App::new(10, 1024);
+    app.screen = Screen::Insights;
+    assert_eq!(
+        workspace_collection_action(&app, Input::Char('9')),
+        Some(Action::SelectOverviewView(OverviewView::BuildStats))
+    );
+    assert_eq!(workspace_collection_action(&app, Input::Char('s')), None);
+    app.overview_view = OverviewView::BuildStats;
+    for (key, action) in [
+        ('s', BuildStatsAction::Sort),
+        ('p', BuildStatsAction::Run(1)),
+        ('n', BuildStatsAction::Run(-1)),
+        ('r', BuildStatsAction::Refresh),
+    ] {
+        assert_eq!(
+            workspace_collection_action(&app, Input::Char(key)),
+            Some(Action::BuildStats(action))
+        );
+    }
 }

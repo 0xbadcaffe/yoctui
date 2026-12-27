@@ -40,6 +40,7 @@ pub struct App {
     pub preferences: WorkbenchPreferences,
     pub screen: Screen,
     pub overview_view: OverviewView,
+    pub build_stats: crate::BuildStatsState,
     pub focus: FocusTarget,
     pub focus_return: Option<FocusTarget>,
     pub workspace_subfocus: WorkspaceSubfocus,

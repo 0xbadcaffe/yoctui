@@ -60,7 +60,7 @@ impl InteractiveRuntime {
                 _ => {}
             }
         } else if runtime.app.screen == Screen::Insights
-            && let Some(action) = overview_workspace_action(input)
+            && let Some(action) = workspace_collection_action(&runtime.app, input)
         {
             let _ = compatibility_workspace_action(&mut runtime.app, action);
         } else if runtime.app.screen != Screen::Layers
