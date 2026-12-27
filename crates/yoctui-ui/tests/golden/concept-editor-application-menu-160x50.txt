@@ -1,30 +1,30 @@
 ╭ Dashboard   Tasks   Logs   Errors   History   Recipes   Layers   All screens  CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
-│ yoctui v0.1.402  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.403  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ─────────╮╭Recipe editor: bash─────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │▾ OVERVIEW          ││┌Files 1/2─────────────┐┌▶ bash_5.2.bb — BitBake · INSERT · modified · Ln 10 Col 1───────────────────┐┌Recipe Inspector────────────────┐│
-│  ▱ Dashboard       │││▶ bash_5.2.bb         ││ 1 │ SUMMARY = "GNU Bourne Again Shell"                                     ││Recipe                          ││
+│  ◈ Dashboard       │││▶ bash_5.2.bb         ││ 1 │ SUMMARY = "GNU Bourne Again Shell"                                     ││Recipe                          ││
 │    Tasks           │││  files/0001-fix-build││ 2 │ LICENSE = "GPL-3.0-only"                                               ││Name: bash                      ││
-│  ▱ Insights        │││.patch                ││ 3 │ SRC_URI = "https://ftp.gnu.org/gnu/bash/bash-5.2.tar.gz"               ││Layer: poky                     ││
+│  ▥ Insights        │││.patch                ││ 3 │ SRC_URI = "https://ftp.gnu.org/gnu/bash/bash-5.2.tar.gz"               ││Layer: poky                     ││
 │▾ CONTENT           │││                      ││ 4 │ inherit autotools                                                      ││File: bash_5.2.bb               ││
 │    Layers          │││      ╔Yoctui Application Menu═══════════════════════════════════════════════════════════════════════════╗uage: BitBake               ││
 │▌   Recipes         │││      ║ Workspace  Build  Actions  Navigate  Config  View  Devtool  Tools  Help                          ║e: modified                 ││
 │    Packages        │││      ║Cancel active build · No active build is available to cancel.                                     ║                            ││
 │    Images          │││      ║  Build image                               Alt+b      No current environment capability snapshot:║                            ││
-│  ▱ Hardware        │││      ║  Select image                              i          No current environment capability snapshot:║status: unavailable; refresh││
+│  ▣ Hardware        │││      ║  Select image                              i          No current environment capability snapshot:║status: unavailable; refresh││
 │    Kernel          │││      ║  Build selected recipe                     b          No current environment capability snapshot:║ool status                  ││
 │    U-Boot / BIOS   │││      ║  Open Workbench                            F12 Build  Open multi-folder development sessions, edi║                            ││
 │    SDK             │││      ║  Build performance                         F12 Build  Inspect build pressure, memory, cache reuse║ons                         ││
 │▾ BUILD             │││      ║  Sstate cache                              F12 Build  Configure and inspect sstate reuse in the e║Validate                    ││
-│  ▱ Workbench       │││      ║> Cancel active build                       c          No active build is available to cancel.    ║Preview diff                ││
-│  ▱ Performance     │││      ║                                                                                                  ║l+S] Save                   ││
-│  ▱ Logs        LIVE│││      ║                                                                                                  ║l+B] Build recipe           ││
-│  ▱ Errors          │││      ║                                                                                                  ║External editor             ││
+│  ▤ Workbench       │││      ║> Cancel active build                       c          No active build is available to cancel.    ║Preview diff                ││
+│  ↗ Performance     │││      ║                                                                                                  ║l+S] Save                   ││
+│  ≣ Logs        LIVE│││      ║                                                                                                  ║l+B] Build recipe           ││
+│  △ Errors          │││      ║                                                                                                  ║External editor             ││
 │    Configuration   │││      ║                                                                                                  ║+g] Open repository in GitUI││
 │    Dependencies    │││      ║                                                                                                  ║                            ││
-│  ▱ Build directory │││      ║                                                                                                  ║                            ││
+│  ⊟ Build directory │││      ║                                                                                                  ║                            ││
 │▾ VALIDATE          │││      ║                                                                                                  ║                            ││
 │    Testing         │││      ║                                                                                                  ║                            ││
 │    Security        │││      ║                                                                                                  ║                            ││
@@ -35,12 +35,12 @@
 │    Devtool         │││      ║                                                                                                  ║                            ││
 │    QEMU / Wic      │││      ║                                                                                                  ║                            ││
 │    Maintenance     │││      ║                                                                                                  ║                            ││
-│  ▱ Build env       │││      ║Esc/F12 close · Enter open · ↑/↓ select · ←/→ groups                                              ║                            ││
-│  ▱ Compatibility   │││      ╚══════════════════════════════════════════════════════════════════════════════════════════════════╝                            ││
-│  ▱ Daemons         │││                      ││Diff preview: loaded → buffer                                               ││                                ││
-│  ▱ Diff tool       │││                      ││+  10 BROKEN_OVERRIDE =                                                     ││                                ││
-│  ▱ GitUI           │││                      ││Structural diagnostics only; BitBake/compiler output remains authoritative  ││                                ││
-│  ▱ Settings        │││                      ││                                                                            ││                                ││
+│  ⊕ Build env       │││      ║Esc/F12 close · Enter open · ↑/↓ select · ←/→ groups                                              ║                            ││
+│  ≈ Compatibility   │││      ╚══════════════════════════════════════════════════════════════════════════════════════════════════╝                            ││
+│  ⊙ Daemons         │││                      ││Diff preview: loaded → buffer                                               ││                                ││
+│  ± Diff tool       │││                      ││+  10 BROKEN_OVERRIDE =                                                     ││                                ││
+│  ⋔ GitUI           │││                      ││Structural diagnostics only; BitBake/compiler output remains authoritative  ││                                ││
+│  ⚙ Settings        │││                      ││                                                                            ││                                ││
 │                    │││                      │└────────────────────────────────────────────────────────────────────────────┘│                                ││
 │                    │││                      │Ctrl+S save · Ctrl+B build recipe · Tab files                                 │                                ││
 │                    ││└──────────────────────┘Ctrl+F file · Alt+f workspace · / global · Alt+g GitUI                        └────────────────────────────────┘│

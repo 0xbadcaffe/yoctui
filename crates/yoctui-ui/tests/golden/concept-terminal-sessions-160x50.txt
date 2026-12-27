@@ -1,30 +1,30 @@
 ╭ Terminal Sessions                                                             CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
-│ yoctui v0.1.402  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.403  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ──────────────╮Terminal Sessions · CURRENT · LIVE · WRITER · scrollback 0 · search: busybox · 0 visible match(es)
 │▾ OVERVIEW               │╭  shell #1 Running  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│  ▱ Dashboard            ││BuildShell · writer · 2 viewer(s) · 88x18 · /workspace/yocto/build                                                                 │
+│  ◈ Dashboard            ││BuildShell · writer · 2 viewer(s) · 88x18 · /workspace/yocto/build                                                                 │
 │    Tasks                ││build-shell$ bitbake-layers show-layers                                                                                            │
-│  ▱ Insights             ││layer                 path                                                                                                         │
+│  ▥ Insights             ││layer                 path                                                                                                         │
 │▾ CONTENT                ││meta                  /workspace/yocto/meta                                                                                        │
 │    Layers               ││meta-poky             /workspace/yocto/meta-poky                                                                                   │
 │    Recipes              ││meta-yocto-bsp        /workspace/yocto/meta-yocto-bsp                                                                              │
 │    Packages             ││build-shell$                                                                                                                       │
 │    Images               ││                                                                                                                                   │
-│  ▱ Hardware             ││                                                                                                                                   │
+│  ▣ Hardware             ││                                                                                                                                   │
 │    Kernel               ││                                                                                                                                   │
 │    U-Boot / BIOS        ││                                                                                                                                   │
 │    SDK                  ││                                                                                                                                   │
 │▾ BUILD                  ││                                                                                                                                   │
-│  ▱ Workbench            ││                                                                                                                                   │
-│  ▱ Performance          ││                                                                                                                                   │
-│  ▱ Logs             LIVE││                                                                                                                                   │
-│  ▱ Errors               ││                                                                                                                                   │
+│  ▤ Workbench            ││                                                                                                                                   │
+│  ↗ Performance          ││                                                                                                                                   │
+│  ≣ Logs             LIVE││                                                                                                                                   │
+│  △ Errors               ││                                                                                                                                   │
 │    Configuration        ││                                                                                                                                   │
 │    Dependencies         │╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
-│  ▱ Build directory      │╭  devshell:busybox #2 Running  ────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│  ⊟ Build directory      │╭  devshell:busybox #2 Running  ────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │▾ VALIDATE               ││Devshell · read-only · 2 viewer(s) · 88x18 · history 312 · dropped ≥14 · /workspace/yocto/build                                    │
 │    Testing              ││busybox-devshell$ make CONFIG_PREFIX=/tmp/rootfs                                                                                   │
 │    Security             ││CC      coreutils/ls.o                                                                                                             │
@@ -35,12 +35,12 @@
 │    Devtool              ││                                                                                                                                   │
 │    QEMU / Wic           ││                                                                                                                                   │
 │    Maintenance          ││                                                                                                                                   │
-│  ▱ Build environment    ││                                                                                                                                   │
-│  ▱ Compatibility        ││                                                                                                                                   │
-│  ▱ Daemons              ││                                                                                                                                   │
-│  ▱ Diff tool            ││                                                                                                                                   │
-│  ▱ GitUI                ││                                                                                                                                   │
-│  ▱ Settings             ││                                                                                                                                   │
+│  ⊕ Build environment    ││                                                                                                                                   │
+│  ≈ Compatibility        ││                                                                                                                                   │
+│  ⊙ Daemons              ││                                                                                                                                   │
+│  ± Diff tool            ││                                                                                                                                   │
+│  ⋔ GitUI                ││                                                                                                                                   │
+│  ⚙ Settings             ││                                                                                                                                   │
 │                         ││                                                                                                                                   │
 │                         ││                                                                                                                                   │
 │                         ││                                                                                                                                   │
