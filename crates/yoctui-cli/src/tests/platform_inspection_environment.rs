@@ -295,3 +295,15 @@ async fn metadata_environment_cancellation_reaps_the_owned_initializer() {
     .await
     .expect("cancelled initializer remained alive");
 }
+
+#[test]
+fn platform_inspection_defers_only_during_daemon_inventory() {
+    use yoctui_model::ClientMetadataStatus::*;
+    for status in [Connecting, Loading] {
+        assert!(waiting_for_inventory(true, &status));
+        assert!(!waiting_for_inventory(false, &status));
+    }
+    for status in [Ready, Failed("retry".into()), Unknown] {
+        assert!(!waiting_for_inventory(true, &status));
+    }
+}

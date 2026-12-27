@@ -3,6 +3,13 @@ use yoctui_model::{
     BuildEnvironmentProfile, BuildEnvironmentState, PlatformInspectionStage, PlatformInventoryState,
 };
 
+// A second Tinfoil connection can race the daemon's initial recipe parse.
+// Leave the request queued until the daemon succeeds or reports a failure.
+fn waiting_for_inventory(attached: bool, status: &yoctui_model::ClientMetadataStatus) -> bool {
+    use yoctui_model::ClientMetadataStatus::{Connecting, Loading};
+    attached && matches!(status, Connecting | Loading)
+}
+
 fn stage_timeout(stage: PlatformInspectionStage) -> Duration {
     // Multiple versions of one provider require BitBake's full recipe parse.
     // Only that lookup needs the same cold-cache budget as daemon startup.
@@ -83,6 +90,7 @@ impl InteractiveRuntime {
 
     pub(super) fn start_next_platform_inspection(&mut self) {
         if self.platform_inspection_operation.is_some()
+            || waiting_for_inventory(self.daemon_attached, &self.app.daemon.metadata)
             || self.configuration_io.active()
             || self.recipe_inspection_operation.is_some()
         {
