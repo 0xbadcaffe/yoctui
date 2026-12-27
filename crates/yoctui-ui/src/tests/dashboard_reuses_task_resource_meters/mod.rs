@@ -179,9 +179,16 @@ fn load_cursor_never_overreports_completion_or_overflows_the_track() {
     assert_eq!(bar(102, 100), "━━━━━●");
     let mut app = App::new(10, 1024);
     app.host_telemetry.cpu_utilization_percent = Some(50);
+    app.host_telemetry.memory_total_bytes = Some(100);
+    app.host_telemetry.memory_available_bytes = Some(50);
     let header = rendered_region_rows(100, 1, |frame, area| {
         assert!(render_resource_meters(frame, &app, area));
     })
     .concat();
-    assert!(header.contains("━●"), "{header}");
+    let history = header.split("DISK").next().unwrap();
+    assert!(
+        history.contains("CPU 50%") && history.contains("RAM 50%"),
+        "{header}"
+    );
+    assert!(!history.contains('●'), "{header}");
 }
