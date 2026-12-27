@@ -13901,7 +13901,7 @@
     "properties": [
       {
         "name": "yoctui:cargo-lock-sha256",
-        "value": "1e74ccefcd7d326f3eb4ab18e0539c4e18da64222a8a3f30850f6bbd0eb9e05f"
+        "value": "f8a1090a9cafd3a2d828a1e87c8193e627a8a97266849aaf3197c2034438f359"
       }
     ],
     "tools": {
@@ -13914,7 +13914,7 @@
       ]
     }
   },
-  "serialNumber": "urn:uuid:bd54aef6-f4c7-5d51-9857-4214c58f01b5",
+  "serialNumber": "urn:uuid:ba6285ee-86b4-5bc0-afb2-0db8ff2b4fe4",
   "specVersion": "1.5",
   "version": 1
 }
