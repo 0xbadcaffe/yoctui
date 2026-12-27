@@ -119,19 +119,46 @@ fn rootfs_slice_color(app: &App, index: usize, selected: bool) -> Color {
         ]
     };
     let rgb: u32 = colors[index];
-    let channel = |value: u8| {
-        if app.reduced_motion || !selected {
-            return value;
-        }
-        let target = if light { 0 } else { 255 };
-        let weight = u16::from(app.rootfs_pie_frames.min(4));
-        ((u16::from(value) * (12 - weight) + target * weight) / 12) as u8
+    let base = Color::Rgb((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8);
+    if selected {
+        tint(base, if light { Color::Black } else { Color::White }, 2)
+    } else {
+        base
+    }
+}
+
+// Sixteen steps keep adjacent dots in one terminal color run. The palette
+// itself supplies the low and high ends for both light and dark themes.
+fn tint(base: Color, target: Color, weight: u8) -> Color {
+    let Color::Rgb(r, g, b) = base else {
+        return base;
     };
-    Color::Rgb(
-        channel((rgb >> 16) as u8),
-        channel((rgb >> 8) as u8),
-        channel(rgb as u8),
-    )
+    let (tr, tg, tb) = match target {
+        Color::White => (255, 255, 255),
+        Color::Black => (0, 0, 0),
+        Color::Rgb(r, g, b) => (r, g, b),
+        _ => return base,
+    };
+    let w = u16::from(weight.min(16));
+    let mix =
+        |channel: u8, dest: u8| ((u16::from(channel) * (16 - w) + u16::from(dest) * w) / 16) as u8;
+    Color::Rgb(mix(r, tr), mix(g, tg), mix(b, tb))
+}
+
+// The light travels across a fixed mask. Geometry is shared with pointer
+// picking, so neither a transition nor a different theme moves a click target.
+fn ring_shades(base: Color, palette: ThemePalette, selected: bool, frames: u8) -> [Color; 8] {
+    std::array::from_fn(|band| {
+        let shade = if selected { 2 } else { 5 } - (band / 3) as u8;
+        let color = tint(base, palette.background, shade);
+        if selected && frames != 0 {
+            let wave = 8usize.saturating_sub(usize::from(frames) * 2);
+            let power = 6usize.saturating_sub(band.abs_diff(wave) * 2);
+            tint(color, palette.primary_foreground, power as u8)
+        } else {
+            color
+        }
+    })
 }
 
 fn render_rootfs_pie(frame: &mut Frame, app: &App, pie: &yoctui_app::RootfsPie<'_>, area: Rect) {
@@ -158,17 +185,35 @@ fn render_rootfs_pie(frame: &mut Frame, app: &App, pie: &yoctui_app::RootfsPie<'
     let colors: Vec<_> = (0..pie.slices.len())
         .map(|i| rootfs_slice_color(app, i, i == pie.selected))
         .collect();
+    let palette = ThemePalette::for_app(app);
+    let frames = if app.reduced_motion {
+        0
+    } else {
+        app.rootfs_pie_frames
+    };
+    let shades: Vec<_> = colors
+        .iter()
+        .enumerate()
+        .map(|(i, &color)| ring_shades(color, palette, i == pie.selected, frames))
+        .collect();
     let buffer = frame.buffer_mut();
+    let radius = u32::from(plot.width).min(u32::from(plot.height) * 2);
+    let padding = (u32::from(plot.width) - radius) as u16 / 2;
+    let radius_squared = (radius * radius).max(1);
     for y in 0..plot.height {
-        for x in 0..plot.width {
+        let dy = (u32::from(y) * 4 + 2).abs_diff(u32::from(plot.height) * 2);
+        for x in padding..plot.width - padding {
             if let Some((i, mask)) = geometry.cell(x, y) {
+                let dx = (u32::from(x) * 2 + 1).abs_diff(u32::from(plot.width));
+                let band = ((dx * dx + dy * dy) * 9 / radius_squared)
+                    .saturating_sub(1)
+                    .min(7);
                 buffer[(plot.x + x, plot.y + y)]
                     .set_char(char::from_u32(0x2800 + u32::from(mask)).unwrap())
-                    .set_fg(colors[i]);
+                    .set_fg(shades[i][band as usize]);
             }
         }
     }
-    let palette = ThemePalette::for_app(app);
     for (i, &color) in colors.iter().enumerate() {
         if let Some((x, y)) = geometry.badge(i) {
             let mut style = Style::default().fg(color).add_modifier(Modifier::BOLD);
@@ -201,6 +246,7 @@ fn render_rootfs_pie(frame: &mut Frame, app: &App, pie: &yoctui_app::RootfsPie<'
     } else {
         "Enter"
     };
+    let size = format_bytes(pie.slices[pie.selected].bytes);
     let center = plot.height / 2;
     for (text, y, color) in [
         (
@@ -208,6 +254,7 @@ fn render_rootfs_pie(frame: &mut Frame, app: &App, pie: &yoctui_app::RootfsPie<'
             center.saturating_sub(1),
             colors[pie.selected],
         ),
+        (size.as_str(), center, palette.heading),
         (action, center + 1, palette.informational),
     ] {
         let len = text.chars().count() as u16;
@@ -258,6 +305,11 @@ fn render_rootfs_legend(
     } else {
         format!("Exact composition table · {}", format_bytes(pie.total))
     };
+    let share_width = if chart {
+        area.width.saturating_sub(48).min(15)
+    } else {
+        0
+    };
     let mut header = vec![if drilled { "Package" } else { "Category" }];
     let mut widths = vec![Constraint::Min(9)];
     if !drilled {
@@ -266,11 +318,16 @@ fn render_rootfs_legend(
     }
     header.extend(["Exact bytes", "%"]);
     widths.extend([Constraint::Length(11), Constraint::Length(7)]);
+    if share_width >= 6 {
+        header.push("Share");
+        widths.push(Constraint::Length(share_width));
+    }
     let block = pane_frame(app, false).title(title);
     let inner = block.inner(area);
     // Leave one space between each column and three cells for the marker.
     let name_width = inner
         .width
+        .saturating_sub(if share_width >= 6 { share_width + 1 } else { 0 })
         .saturating_sub(20 + if drilled { 0 } else { 5 } + if chart { 3 } else { 0 });
     let rows = pie.slices.iter().enumerate().map(|(i, slice)| {
         let selected = i == pie.selected;
@@ -301,6 +358,17 @@ fn render_rootfs_legend(
             Cell::from(slice.bytes.to_string()),
             Cell::from(rootfs_percent(slice.bytes, pie.total)),
         ]);
+        if share_width >= 6 {
+            let palette = ThemePalette::for_app(app);
+            cells.push(Cell::from(Line::from(crate::level_bar::level_bar(
+                share_width,
+                slice.bytes,
+                pie.total,
+                true,
+                Style::default().fg(rootfs_slice_color(app, i, selected)),
+                palette.role(palette.disabled, Modifier::DIM),
+            ))));
+        }
         Row::new(cells).style(selected_style(app, selected))
     });
     frame.render_widget(

@@ -319,6 +319,14 @@ pub(crate) fn set_rootfs_composition(
         limitations.push("One rootfs authority is partial or unavailable.".into());
     }
     let limitations = normalize_rootfs_limitations(limitations);
+    // The filesystem follow-up should not replay the package entrance effect.
+    if app.images_view == ImagesView::RootfsPackages
+        && !app.reduced_motion
+        && composition.package_inventory().is_some()
+        && matches!(app.rootfs_composition, RootfsCompositionState::Loading { .. })
+    {
+        app.rootfs_pie_frames = 4;
+    }
     app.record_overview_image_size(&composition);
     app.rootfs_composition = if composition.is_unavailable() {
         let mut reasons = Vec::new();
