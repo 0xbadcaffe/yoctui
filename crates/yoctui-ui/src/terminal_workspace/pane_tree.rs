@@ -84,6 +84,11 @@ pub(crate) fn pane_frame(app: &App, focused: bool) -> Block<'static> {
     let focused = focused && !background_input_suspended(app);
     let title_style = if focused {
         palette.selected().add_modifier(Modifier::BOLD)
+    } else if app.theme == Theme::MidnightViolet {
+        palette
+            .title_strip()
+            .fg(palette.accent)
+            .add_modifier(Modifier::BOLD)
     } else if app.theme == Theme::DarkPro {
         palette
             .surface()

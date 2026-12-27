@@ -34,6 +34,7 @@ pub(crate) fn render_task_table(
     let columns = task_table_columns(area.width, rows);
     let show_elapsed_in_progress = !columns.contains(&TaskTableColumn::Elapsed);
     let focused = pane_has_focus(app, FocusTarget::Workspace);
+    let palette = ThemePalette::for_app(app);
     let table_rows = rows
         .iter()
         .enumerate()
@@ -55,7 +56,13 @@ pub(crate) fn render_task_table(
                     selected && focused,
                 )
             }))
-            .style(task_table_row_style(app, state, selected))
+            .style(if index % 2 == 1 && !selected {
+                palette
+                    .navigation_surface()
+                    .patch(task_table_row_style(app, state, false))
+            } else {
+                task_table_row_style(app, state, selected)
+            })
         });
     let constraints = columns
         .iter()
@@ -71,13 +78,46 @@ pub(crate) fn render_task_table(
     frame.render_widget(
         Table::new(table_rows, constraints).header(
             Row::new(headers).style(
-                ThemePalette::for_app(app)
+                palette
                     .title_strip()
+                    .fg(palette.informational)
                     .add_modifier(Modifier::BOLD),
             ),
         ),
         table_area,
     );
+    if rows.is_empty()
+        && table_area.height >= 5
+        && table_area.width >= 48
+        && app.screen == Screen::Tasks
+    {
+        let (title, hint) = if !app.tasks.is_empty() || !app.completed_tasks.is_empty() {
+            ("No tasks match the current view", "Check the task filters.")
+        } else if app.is_offline() {
+            ("No live task data", "Connect a daemon to follow a build.")
+        } else if app.build.status == BuildStatus::Idle {
+            (
+                "No build in progress",
+                "Alt+b  Build options     F3  Job history",
+            )
+        } else {
+            ("No task events to display", "F3  Job history")
+        };
+        let y = table_area.y + (table_area.height - 1) / 2;
+        frame.render_widget(
+            Paragraph::new(vec![
+                Line::styled(
+                    title,
+                    Style::default()
+                        .fg(palette.informational)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Line::styled(hint, Style::default().fg(palette.secondary_foreground)),
+            ])
+            .centered(),
+            Rect::new(table_area.x, y, table_area.width, 2),
+        );
+    }
 }
 
 pub(crate) fn render_task_log(
