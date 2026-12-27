@@ -79,6 +79,13 @@ pub(crate) fn platform_workspace(
             frame.render_widget(Paragraph::new(lines).wrap(Wrap { trim: true }), inner);
             return;
         }
+        PlatformInventoryState::Available(_) if workbench.view == yoctui_model::PlatformView::DeviceTrees
+            && workbench.tree.selected(selection).is_some() => {
+            let [tabs, body] = Layout::vertical([Constraint::Length(1), Constraint::Min(0)]).areas(inner);
+            frame.render_widget(Paragraph::new(lines), tabs);
+            tree_browser::render(frame, app, workbench, body);
+            return;
+        }
         PlatformInventoryState::Available(inventory) => {
             lines.push(Line::from(format!(
                 "Target {} | provider {} | menuconfig {} | dtc {}",

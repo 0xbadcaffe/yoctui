@@ -12,6 +12,8 @@ include!("sdk_render/wic_create.rs");
 include!("sdk_render/wic_device.rs");
 
 include!("sdk_render/platform_workspace.rs");
+#[path = "sdk_render/tree_browser.rs"]
+mod tree_browser;
 
 #[cfg(test)]
 #[path = "tests/platform_inspection_progress.rs"]

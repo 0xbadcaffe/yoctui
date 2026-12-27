@@ -117,6 +117,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
         | Action::InspectKernel
         | Action::KernelLoaded(..)
         | Action::KernelFailed(..)
+        | Action::DeviceTreeParent
         | Action::CycleKernelView
         | Action::SetKernelView(..)
         | Action::SelectKernelFile { .. }

@@ -31,7 +31,7 @@ pub enum Action {
 
     // Platform workbenches.
     InspectKernel, KernelLoaded(PlatformInventory), KernelFailed(String),
-    CycleKernelView, SetKernelView(PlatformView),
+    CycleKernelView, DeviceTreeParent, SetKernelView(PlatformView),
     SelectKernelFile { delta: isize, },
     LaunchKernelMenuconfig, TogglePlatformMenuconfigForeground, OpenSelectedKernelFile, ExploreSelectedKernelRoot,
     CompileSelectedKernelDts, DecompileSelectedKernelDtb,

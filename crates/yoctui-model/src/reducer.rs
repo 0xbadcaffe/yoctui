@@ -151,7 +151,7 @@ pub fn update(app: &mut App, action: Action) -> Option<Effect> {
         | Action::ProjectProfileLoadFailed(..) | Action::PreviewProjectProfileGeneration(..) | Action::ConfirmProjectProfileGeneration { .. }
         | Action::ProjectProfileGenerated(..) | Action::ProjectProfileGenerationFailed(..) | Action::SelectProjectProfileItem { .. }
         | Action::ActivateProjectProfileItem | Action::OpenRawFavorites | Action::InspectKernel
-        | Action::KernelLoaded(..) | Action::KernelFailed(..) | Action::CycleKernelView
+        | Action::KernelLoaded(..) | Action::KernelFailed(..) | Action::DeviceTreeParent | Action::CycleKernelView
         | Action::SetKernelView(..)
         | Action::SelectKernelFile { .. } | Action::LaunchKernelMenuconfig | Action::TogglePlatformMenuconfigForeground | Action::OpenSelectedKernelFile
         | Action::ExploreSelectedKernelRoot | Action::CompileSelectedKernelDts | Action::DecompileSelectedKernelDtb

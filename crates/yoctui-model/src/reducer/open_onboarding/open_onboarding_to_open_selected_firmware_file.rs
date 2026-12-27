@@ -204,17 +204,15 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 PlatformInventoryState::Loading(PlatformInspectionStage::Waiting);
             return Some(Effect::InspectKernel);
         }
-        Action::KernelLoaded(mut inventory) => {
-            inventory
-                .files
-                .sort_by(|left, right| left.path.cmp(&right.path));
-            app.kernel.inventory = PlatformInventoryState::Available(inventory);
-            app.kernel.config_selection = 0;
-            app.kernel.device_tree_selection = 0;
-        }
+        Action::KernelLoaded(inventory) => app.kernel.load_inventory(inventory),
         Action::KernelFailed(message) => {
             app.kernel.inventory = PlatformInventoryState::Failed(message);
         }
+        Action::DeviceTreeParent => match app.screen {
+            Screen::Firmware => app.firmware.ascend(),
+            Screen::Kernel => app.kernel.ascend(),
+            _ => {}
+        },
         Action::CycleKernelView => {
             if app.kernel_debug.visible {
                 app.kernel_debug.visible = false;
@@ -288,6 +286,9 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             });
         }
         Action::OpenSelectedKernelFile => {
+            if app.kernel.descend() {
+                return None;
+            }
             let Some(file) = app.kernel.selected_file().cloned() else {
                 app.notification = Some("Select a kernel file first.".into());
                 return None;
@@ -327,14 +328,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 PlatformInventoryState::Loading(PlatformInspectionStage::Waiting);
             return Some(Effect::InspectFirmware);
         }
-        Action::FirmwareLoaded(mut inventory) => {
-            inventory
-                .files
-                .sort_by(|left, right| left.path.cmp(&right.path));
-            app.firmware.inventory = PlatformInventoryState::Available(inventory);
-            app.firmware.config_selection = 0;
-            app.firmware.device_tree_selection = 0;
-        }
+        Action::FirmwareLoaded(inventory) => app.firmware.load_inventory(inventory),
         Action::FirmwareFailed(message) => {
             app.firmware.inventory = PlatformInventoryState::Failed(message);
         }
@@ -396,6 +390,9 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
             }
         }
         Action::OpenSelectedFirmwareFile => {
+            if app.firmware.descend() {
+                return None;
+            }
             let Some(file) = app.firmware.selected_file().cloned() else {
                 app.notification = Some("Select a firmware file first.".into());
                 return None;

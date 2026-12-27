@@ -1,4 +1,6 @@
+mod tree;
 use std::path::PathBuf;
+pub use tree::{DeviceTreeEntry, DeviceTreeIndex};
 
 use crate::{TerminalCompletion, TerminalCreationKind, TerminalLaunchRequest};
 
@@ -400,6 +402,7 @@ pub struct PlatformWorkbench {
     pub inventory: PlatformInventoryState,
     pub config_selection: usize,
     pub device_tree_selection: usize,
+    pub tree: DeviceTreeIndex,
     pub menuconfig_terminal: PlatformTerminalState,
 }
 
@@ -431,6 +434,10 @@ impl PlatformWorkbench {
     }
 
     pub fn selected_file(&self) -> Option<&PlatformFile> {
+        if self.view == PlatformView::DeviceTrees && self.tree.current().is_some() {
+            let index = self.tree.selected(self.device_tree_selection)?.file?;
+            return self.inventory()?.files.get(index);
+        }
         let selection = match self.view {
             PlatformView::Configuration => self.config_selection,
             PlatformView::DeviceTrees => self.device_tree_selection,
@@ -439,7 +446,10 @@ impl PlatformWorkbench {
     }
 
     pub fn select(&mut self, delta: isize) {
-        let count = self.visible_files().count();
+        let count = match (self.view, self.tree.current()) {
+            (PlatformView::DeviceTrees, Some(node)) => self.tree.children(node).len(),
+            _ => self.visible_files().count(),
+        };
         let selection = match self.view {
             PlatformView::Configuration => &mut self.config_selection,
             PlatformView::DeviceTrees => &mut self.device_tree_selection,
