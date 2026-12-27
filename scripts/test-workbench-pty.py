@@ -182,7 +182,7 @@ def main():
                 terminal.wait_for("Explorer", absent="Devtool & workspace actions")
             if live:
                 send(terminal, b"\x1bt")
-                terminal.wait_for("Choose terminal destination")
+                terminal.wait_for("Embedded in Yoctui")
                 send(terminal, b"\r")
                 terminal.wait_for("WRITER")
                 send(terminal, b"printf 'WORKBENCH_SHELL_OK\\n'\r")

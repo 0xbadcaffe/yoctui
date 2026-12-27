@@ -58,7 +58,7 @@ def configure_debug(terminal, binary, local, endpoint):
     send(terminal, b"\x15")
     paste(terminal, "/compiled/source")
     send(terminal, b"\r")
-    terminal.wait_for("Choose terminal destination")
+    terminal.wait_for("Embedded in Yoctui")
     terminal.wait_for("Workbench GDB")
     send(terminal, b"\r")
     terminal.wait_for("(gdb)")
