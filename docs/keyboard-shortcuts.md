@@ -44,7 +44,7 @@ F2 opens Tasks under OVERVIEW. In Insights, press `9` for Build costs,
 
 In Kernel or U-Boot / BIOS, choose `2` for Device trees. Use `j`/`k` to move,
 `l` or Enter to open and `h` for the parent folder. In Hardware, press `y` on
-a PDF or image to preview it in Yazi and `q` to return.
+a PDF or image to preview it in place and Esc to return.
 Tools → GitUI in the navigator opens the same launcher as Alt+g or F12 → Tools → Open GitUI.
 Choose Embedded to run the full GitUI interface inside Yoctui.
 

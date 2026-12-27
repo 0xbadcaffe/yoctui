@@ -78,7 +78,9 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         }
         return match input {
             Input::Esc | Input::Backspace => hardware(HardwareAction::CloseViewer),
-            Input::Char('y') => hardware(HardwareAction::PreviewInYazi),
+            Input::Char('o') if viewer.document.kind == yoctui_model::HardwareDocumentKind::Pdf => {
+                hardware(HardwareAction::OpenDesktop)
+            }
             Input::Char('e') => hardware(HardwareAction::EditSelected),
             Input::PageUp | Input::Char('[') => hardware(HardwareAction::ChangePage { delta: -1 }),
             Input::PageDown | Input::Char(']') => hardware(HardwareAction::ChangePage { delta: 1 }),
@@ -115,16 +117,12 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         };
     }
     if state.projects.visible {
-        if matches!(input, Input::Char('e' | 'y'))
+        if input == Input::Char('e')
             && state.projects.form.is_none()
             && state.projects.import_browser.is_none()
             && !state.projects.loading
         {
-            return hardware(if input == Input::Char('y') {
-                HardwareAction::PreviewInYazi
-            } else {
-                HardwareAction::EditSelected
-            });
+            return hardware(HardwareAction::EditSelected);
         }
         return projects::action(app, input);
     }
@@ -157,7 +155,6 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         };
     }
     match input {
-        Input::Char('y') => hardware(HardwareAction::PreviewInYazi),
         Input::Char('e') => hardware(HardwareAction::EditSelected),
         Input::Char('p') => hardware(HardwareAction::Project(
             yoctui_model::HardwareProjectAction::Toggle,
@@ -171,7 +168,7 @@ pub fn hardware_workspace_action(app: &App, input: Input) -> Option<Action> {
         Input::Left => hardware(HardwareAction::SelectCategory { delta: -1 }),
         Input::Right | Input::Tab => hardware(HardwareAction::SelectCategory { delta: 1 }),
         Input::BackTab => hardware(HardwareAction::SelectCategory { delta: -1 }),
-        Input::Enter => hardware(HardwareAction::OpenSelected),
+        Input::Enter | Input::Char('y') => hardware(HardwareAction::OpenSelected),
         Input::Char('r') => hardware(HardwareAction::OpenSelected),
         Input::Char('a') => hardware(HardwareAction::OpenBrowser {
             directory: state

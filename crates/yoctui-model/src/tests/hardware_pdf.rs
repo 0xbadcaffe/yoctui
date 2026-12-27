@@ -9,7 +9,7 @@ fn pdf() -> HardwareDocument {
 }
 
 #[test]
-fn hardware_pdf_library_open_and_edit_always_use_the_desktop_without_taking_focus() {
+fn hardware_pdf_library_previews_without_opening_editor_or_desktop() {
     for capability in [
         HardwareGraphicsCapability::Unknown,
         HardwareGraphicsCapability::Unavailable,
@@ -30,13 +30,12 @@ fn hardware_pdf_library_open_and_edit_always_use_the_desktop_without_taking_focu
         ];
         app.hardware.selection = 1;
         for action in [HardwareAction::OpenSelected, HardwareAction::EditSelected] {
-            assert_eq!(
+            assert!(matches!(
                 update(&mut app, Action::Hardware(action)),
-                Some(Effect::Hardware(HardwareEffect::OpenDesktop {
-                    document: pdf(),
-                    root: None
-                }))
-            );
+                Some(Effect::Hardware(HardwareEffect::Load(request))) if request.document == pdf()
+            ));
+            assert!(app.hardware.viewer.as_ref().unwrap().fit_width);
+            update(&mut app, Action::Hardware(HardwareAction::CloseViewer));
             assert_eq!(app.focus, FocusTarget::Workspace);
             assert_eq!(app.hardware.selection, 1);
             assert!(app.hardware.viewer.is_none());
@@ -66,8 +65,13 @@ fn hardware_pdf_project_keeps_root_and_selection_even_when_the_reader_fails() {
         HardwareAction::Project(HardwareProjectAction::Open),
         HardwareAction::EditSelected,
     ] {
-        assert_eq!(
+        assert!(matches!(
             update(&mut app, Action::Hardware(action)),
+            Some(Effect::Hardware(HardwareEffect::LoadProject {root: ref project, request}))
+                if project == &root && request.document.kind == HardwareDocumentKind::Pdf
+        ));
+        assert_eq!(
+            update(&mut app, Action::Hardware(HardwareAction::OpenDesktop)),
             Some(Effect::Hardware(HardwareEffect::OpenDesktop {
                 document: HardwareDocument {
                     category: HardwareCategory::Other,
@@ -89,7 +93,8 @@ fn hardware_pdf_project_keeps_root_and_selection_even_when_the_reader_fails() {
         let error = app.notification.as_deref().unwrap();
         assert!(error.contains("No desktop"));
         assert!(notification_requires_acknowledgement(error));
-        assert!(app.hardware.viewer.is_none());
+        assert!(app.hardware.viewer.is_some());
+        update(&mut app, Action::Hardware(HardwareAction::CloseViewer));
         assert!(app.hardware.projects.visible);
         assert_eq!(
             app.hardware.projects.entries[app.hardware.projects.selection].path,
@@ -116,48 +121,11 @@ fn hardware_pdf_schematic_export_reuses_project_root_and_ignores_stale_results()
     };
     assert!(update(&mut app, export(99)).is_none());
     assert!(app.hardware.viewer.is_some());
-    assert_eq!(
+    assert!(matches!(
         update(&mut app, export(1)),
-        Some(Effect::Hardware(HardwareEffect::OpenDesktop {
-            document: pdf(),
-            root: Some(root),
-        }))
-    );
-    assert!(app.hardware.viewer.is_none());
-    assert!(app.hardware.project_view_root.is_none());
+        Some(Effect::Hardware(HardwareEffect::LoadProject {root: ref project, request}))
+            if project == &root && request.document == pdf()
+    ));
+    assert_eq!(app.hardware.project_view_root, Some(root));
     assert!(update(&mut app, export(1)).is_none());
-}
-
-#[test]
-fn hardware_yazi_preview_preserves_document_and_rejects_non_images() {
-    let mut app = App::new(16, 8192);
-    app.screen = Screen::Hardware;
-    app.focus = FocusTarget::Workspace;
-    for (ext, kind) in [
-        ("PDF", HardwareDocumentKind::Pdf),
-        ("png", HardwareDocumentKind::Raster),
-        ("svg", HardwareDocumentKind::Svg),
-        ("txt", HardwareDocumentKind::Text),
-    ] {
-        let doc = HardwareDocument {
-            path: format!("/data/board/Board Guide.{ext}").into(),
-            kind,
-            ..pdf()
-        };
-        app.hardware.documents = vec![doc.clone()];
-        let effect = update(&mut app, Action::Hardware(HardwareAction::PreviewInYazi));
-        if kind == HardwareDocumentKind::Text {
-            assert!(effect.is_none());
-        } else {
-            assert_eq!(
-                effect,
-                Some(Effect::Hardware(HardwareEffect::PreviewInYazi {
-                    document: doc,
-                    root: None
-                }))
-            );
-        }
-        assert!(app.hardware.viewer.is_none());
-        assert_eq!(app.focus, FocusTarget::Workspace);
-    }
 }

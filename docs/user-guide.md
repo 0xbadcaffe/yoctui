@@ -447,21 +447,17 @@ See [Hardware projects](hardware-projects.md) for imports, schematics, and manua
 
 ## View Hardware PDFs
 
-In **Hardware** or **Hardware → Projects**, select a PDF or an image and
-press `y` to preview it in Yazi in the same terminal. Press `q` to return
-to Yoctui. Install `yazi` on the client and `pdftoppm` (Poppler) for PDFs.
-Without a supported graphics protocol, Yazi can use Chafa for a character
-preview. Use the desktop reader for small print.
+In **Hardware** or **Hardware → Projects**, press Enter or `y` on a PDF or
+image. Yoctui renders the document in the current pane. Esc returns to the list.
+Use PgUp/PgDn to change pages, `+` and `-` to zoom, arrows to pan, `w` for
+page width and `0` for a whole page. Terminals without SIXEL show a lower
+resolution character preview. Press `v` for readable text or `/` to search
+the current page when it contains a text layer.
 
-To open a PDF in a separate window, select it and press Enter.
-Yoctui opens it in your desktop's default PDF reader and keeps your place
-in the list. Use the reader to zoom, search, copy text or print. You can
-switch back to Yoctui while the document stays open.
-
-The computer running the Yoctui client needs a graphical desktop session,
-GLib's `gio` command and a registered PDF reader. Run `gio mime application/pdf`
-to check the default application. If the reader cannot start, Yoctui shows
-an error and leaves the list open.
+Install Poppler tools (`pdfinfo`, `pdftoppm`, `pdftotext`) on the machine
+running the client. For a separate desktop window press `o` in the PDF
+preview. This also works if conversion fails. The optional desktop reader
+needs a graphical session, GLib's `gio` and a registered PDF application.
 
 ## Application menu
 

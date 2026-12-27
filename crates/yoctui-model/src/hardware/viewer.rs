@@ -10,23 +10,20 @@ pub(super) fn open(
         return None;
     }
     // The explicit edit shortcut also passes through here with kind Text.
-    // A PDF must never fall through to a text editor or a preview worker.
+    // A PDF must never fall through to a text editor even when opened with e.
     if HardwareDocumentKind::from_path(&document.path) == Some(HardwareDocumentKind::Pdf) {
         document.kind = HardwareDocumentKind::Pdf;
-        return Some(Effect::Hardware(HardwareEffect::OpenDesktop {
-            document,
-            root,
-        }));
     }
     let state = &mut app.hardware;
     let generation = next_generation(&mut state.viewer_generation);
+    let fit_width = document.kind == HardwareDocumentKind::Pdf;
     let viewer = HardwareViewerState {
         document,
         generation,
         page: 1,
         page_count: 1,
         zoom_percent: 100,
-        fit_width: false,
+        fit_width,
         presentation: HardwarePresentation::Page,
         pan_x: 0,
         pan_y: 0,

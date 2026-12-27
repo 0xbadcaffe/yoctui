@@ -18,8 +18,6 @@ use yoctui_model::{
     MAX_HARDWARE_TEXT_BYTES,
 };
 mod desktop;
-mod yazi;
-pub(crate) use yazi::preview_in_yazi;
 mod projects;
 mod schematics;
 pub(crate) mod text;
@@ -84,7 +82,21 @@ async fn load_document(request: HardwareLoadRequest) -> Result<HardwareAction> {
         HardwareDocumentKind::Altium | HardwareDocumentKind::Expedition => {
             return schematics::load_export(path, generation);
         }
-        HardwareDocumentKind::Pdf => bail!("PDFs open only in the desktop reader."),
+        HardwareDocumentKind::Pdf => {
+            let path = tokio::task::spawn_blocking(move || {
+                desktop::validated_pdf(&request.document, None)
+            })
+            .await??;
+            if !program_exists("pdfinfo") || !program_exists("pdftoppm") {
+                bail!(
+                    "Install Poppler (pdfinfo and pdftoppm) for PDF previews or press o for the desktop reader."
+                );
+            }
+            let pages = pdf_page_count(&path).await?.max(1);
+            let page = request.page.clamp(1, pages);
+            let (raster, text) = tokio::join!(render_pdf_page(&path, page), pdf_text(&path, page));
+            (pages, HardwarePreview::Raster(raster?.into()), text)
+        }
         HardwareDocumentKind::Raster => {
             let raster = decode_raster(request.document.path).await?;
             (1, HardwarePreview::Raster(raster.into()), Vec::new())
@@ -124,8 +136,28 @@ fn validate_source(path: &Path, kind: HardwareDocumentKind) -> Result<()> {
     Ok(())
 }
 
-// KiCad uses a temporary multipage export as its internal sheet format.
-// No user PDF is loaded by the preview renderer.
+// A missing text layer (including scanned pages) must not prevent a preview.
+async fn pdf_text(path: &Path, page: usize) -> Vec<String> {
+    let page = OsString::from(page.to_string());
+    let Ok(output) = run_command(
+        "pdftotext",
+        [
+            "-layout".into(),
+            "-f".into(),
+            page.clone(),
+            "-l".into(),
+            page,
+            path.as_os_str().to_owned(),
+            "-".into(),
+        ],
+    )
+    .await
+    else {
+        return Vec::new();
+    };
+    bounded_lines(&String::from_utf8_lossy(&output.stdout))
+}
+
 async fn pdf_page_count(path: &Path) -> Result<usize> {
     if !program_exists("pdfinfo") {
         return Ok(1);
@@ -139,8 +171,9 @@ async fn pdf_page_count(path: &Path) -> Result<usize> {
         .context("invalid PDF page count")
 }
 
-async fn render_kicad_sheet(path: &Path, page: usize) -> Result<HardwareRaster> {
-    let prefix = temporary_path("kicad-sheet");
+async fn render_pdf_page(path: &Path, page: usize) -> Result<HardwareRaster> {
+    let directory = tempfile::tempdir()?;
+    let prefix = directory.path().join("page");
     let output_path = prefix.with_extension("ppm");
     let page = page.to_string();
     let result = run_command(
@@ -188,7 +221,7 @@ async fn load_kicad(
         .await;
         if result.is_ok() {
             let pages = pdf_page_count(&pdf).await.unwrap_or(1).max(1);
-            let rendered = render_kicad_sheet(&pdf, page.clamp(1, pages)).await;
+            let rendered = render_pdf_page(&pdf, page.clamp(1, pages)).await;
             let _ = fs::remove_file(pdf);
             if let Ok(raster) = rendered {
                 return Ok((pages, HardwarePreview::Raster(raster.into()), text));
@@ -308,7 +341,10 @@ where
     S: AsRef<std::ffi::OsStr>,
 {
     let mut command = Command::new(program);
-    command.args(arguments).kill_on_drop(true);
+    command
+        .args(arguments)
+        .env("LC_ALL", "C")
+        .kill_on_drop(true);
     let output = tokio::time::timeout(DOCUMENT_TOOL_TIMEOUT, command.output())
         .await
         .with_context(|| format!("{program} timed out after 30 seconds"))??;

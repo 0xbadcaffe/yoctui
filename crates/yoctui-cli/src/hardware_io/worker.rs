@@ -139,8 +139,9 @@ impl HardwareIo {
                     message: format!("Hardware worker failed: {error}"),
                 })
             });
-        if let Some(effect @ Effect::Hardware(HardwareEffect::OpenDesktop { .. })) =
-            yoctui_model::update(app, action)
+        if let Some(
+            effect @ Effect::Hardware(HardwareEffect::Load(_) | HardwareEffect::LoadProject { .. }),
+        ) = yoctui_model::update(app, action)
         {
             self.submit(effect);
         }

@@ -73,8 +73,8 @@ retain exact review.
 
 Writers receive ordinary keys; Ctrl+B introduces Yoctui controls. Focus does not
 grant ownership. Closing/detaching keeps processes; multiline paste and termination
-require confirmation. Native render/mouse/resize geometry agrees. PDFs open in
-the desktop reader. If the reader cannot start, Yoctui shows the error and
+require confirmation. Native render/mouse/resize geometry agrees. PDFs open in the current pane.
+Press `o` to launch the desktop reader. If the reader cannot start, Yoctui shows the error and
 keeps the selected document visible.
 
 ## Preferences and freshness

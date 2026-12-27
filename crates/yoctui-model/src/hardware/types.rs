@@ -90,11 +90,7 @@ impl HardwareDocumentKind {
     }
 
     pub fn project_kind(path: &Path) -> Option<Self> {
-        match Self::from_path(path) {
-            Some(Self::Raster) => None,
-            Some(Self::Svg) | None => Some(Self::Text),
-            kind => kind,
-        }
+        Self::from_path(path).or(Some(Self::Text))
     }
 
     pub fn library_kind(path: &Path) -> Option<Self> {
@@ -367,7 +363,7 @@ pub enum HardwareAction {
     CancelBrowser,
     OpenSelected,
     EditSelected,
-    PreviewInYazi,
+    OpenDesktop,
     Reload,
     PreviewLoaded {
         generation: u64,
@@ -417,10 +413,6 @@ pub enum HardwareAction {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HardwareEffect {
-    PreviewInYazi {
-        document: HardwareDocument,
-        root: Option<PathBuf>,
-    },
     OpenDesktop {
         document: HardwareDocument,
         root: Option<PathBuf>,

@@ -2,7 +2,7 @@ use super::*;
 
 pub(super) fn load_export(path: &Path, generation: u64) -> Result<HardwareAction> {
     // A sibling export is a user document. Route it through the same validated
-    // desktop handoff as a PDF selected directly in the project tree.
+    // preview as a PDF selected directly in the project tree.
     for extension in ["pdf", "PDF"] {
         let pdf = path.with_extension(extension);
         if pdf.try_exists()? {

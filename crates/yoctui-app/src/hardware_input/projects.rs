@@ -58,7 +58,7 @@ pub(super) fn action(app: &App, input: Input) -> Option<Action> {
             Input::PageDown => A::Select { delta: 10 },
             Input::Home => A::Select { delta: isize::MIN },
             Input::End => A::Select { delta: isize::MAX },
-            Input::Enter => A::Open,
+            Input::Enter | Input::Char('y') => A::Open,
             Input::Backspace | Input::Esc => A::Parent,
             Input::Char('r') => A::Reload,
             _ => return None,

@@ -6,18 +6,15 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
     }
     if matches!(
         action,
-        HardwareAction::OpenSelected | HardwareAction::EditSelected | HardwareAction::PreviewInYazi
+        HardwareAction::OpenSelected | HardwareAction::EditSelected
     ) {
         let edit = matches!(action, HardwareAction::EditSelected);
-        let preview = matches!(action, HardwareAction::PreviewInYazi);
-        let (mut document, root) = if (edit || preview)
-            && let Some(viewer) = &app.hardware.viewer
-        {
+        let (mut document, root) = if edit && let Some(viewer) = &app.hardware.viewer {
             (
                 viewer.document.clone(),
                 app.hardware.project_view_root.clone(),
             )
-        } else if (edit || preview) && app.hardware.projects.visible {
+        } else if edit && app.hardware.projects.visible {
             let project = app.hardware.projects.project.as_ref()?;
             let entry = app
                 .hardware
@@ -38,26 +35,6 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
         } else {
             (app.hardware.selected_document()?.clone(), None)
         };
-        if preview {
-            let Some(
-                kind @ (HardwareDocumentKind::Pdf
-                | HardwareDocumentKind::Svg
-                | HardwareDocumentKind::Raster),
-            ) = HardwareDocumentKind::from_path(&document.path)
-            else {
-                app.notification = Some("Select a PDF or image to preview in Yazi.".into());
-                return None;
-            };
-            document.kind = kind;
-            if let Err(error) = document.validate() {
-                app.notification = Some(error);
-                return None;
-            }
-            return Some(Effect::Hardware(HardwareEffect::PreviewInYazi {
-                document,
-                root,
-            }));
-        }
         if edit {
             document.kind = HardwareDocumentKind::Text;
         }
@@ -78,6 +55,16 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             state.viewer = None;
             let root = state.project_view_root.take();
             return viewer::open(app, document, root);
+        }
+        HardwareAction::OpenDesktop => {
+            let viewer = state.viewer.as_ref()?;
+            if viewer.document.kind != HardwareDocumentKind::Pdf {
+                return None;
+            }
+            return Some(Effect::Hardware(HardwareEffect::OpenDesktop {
+                document: viewer.document.clone(),
+                root: state.project_view_root.clone(),
+            }));
         }
         HardwareAction::DesktopOpened { path, result } => {
             app.notification = Some(match result {
@@ -260,9 +247,7 @@ pub(crate) fn reduce_hardware(app: &mut App, action: HardwareAction) -> Option<E
             )));
         }
         HardwareAction::CancelBrowser => state.browser = None,
-        HardwareAction::OpenSelected
-        | HardwareAction::EditSelected
-        | HardwareAction::PreviewInYazi => {
+        HardwareAction::OpenSelected | HardwareAction::EditSelected => {
             unreachable!("viewer creation routed above")
         }
         HardwareAction::Reload => {

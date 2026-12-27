@@ -315,13 +315,13 @@ fn hardware_project_import_browser_lists_any_regular_file_and_view_policy_is_res
             .kind
             .is_none()
     );
-    assert!(
+    assert_eq!(
         entries
             .iter()
             .find(|entry| entry.name == "image.png")
             .unwrap()
-            .kind
-            .is_none()
+            .kind,
+        Some(HardwareDocumentKind::Raster)
     );
     assert_eq!(
         entries

@@ -23,10 +23,7 @@ fn hardware_library_and_browser_render_responsively() {
     assert!(wide.contains("romulus-board.pdf"));
     for (width, height) in [(80, 24), (160, 42)] {
         let library = rendered_text(&app, width, height);
-        assert!(
-            library.contains("Enter open PDF in desktop reader"),
-            "{library}"
-        );
+        assert!(library.contains("Enter preview PDF"), "{library}");
         assert!(!library.contains("Read text"));
     }
 

@@ -141,7 +141,7 @@ fn hardware_project_name_progress_and_preview_policy_are_bounded() {
     );
     assert_eq!(
         HardwareDocumentKind::project_kind(Path::new("board.png")),
-        None
+        Some(HardwareDocumentKind::Raster)
     );
     assert_eq!(
         HardwareDocumentKind::library_kind(Path::new("notes.txt")),

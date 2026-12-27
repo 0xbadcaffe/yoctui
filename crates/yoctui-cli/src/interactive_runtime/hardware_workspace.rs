@@ -1,7 +1,7 @@
 use super::*;
 
 impl InteractiveRuntime {
-    pub(super) async fn route_hardware_workspace(&mut self, input: Input) -> bool {
+    pub(super) fn route_hardware_workspace(&mut self, input: Input) -> bool {
         let runtime = self;
         if !hardware_route_owns_input(&runtime.app, input) {
             return false;
@@ -10,16 +10,6 @@ impl InteractiveRuntime {
             return false;
         };
         match compatibility_workspace_action(&mut runtime.app, action) {
-            Some(Effect::Hardware(yoctui_model::HardwareEffect::PreviewInYazi {
-                document,
-                root,
-            })) => {
-                if let Err(error) =
-                    crate::hardware_io::preview_in_yazi(&runtime.guard, document, root).await
-                {
-                    runtime.app.notification = Some(format!("Yazi preview failed: {error:#}"));
-                }
-            }
             Some(effect @ Effect::Hardware(yoctui_model::HardwareEffect::Browse { .. }))
             | Some(effect @ Effect::Hardware(yoctui_model::HardwareEffect::Load(_)))
             | Some(effect @ Effect::Hardware(yoctui_model::HardwareEffect::Project(_)))

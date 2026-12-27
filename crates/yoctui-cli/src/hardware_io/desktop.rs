@@ -65,7 +65,7 @@ pub(super) fn validated_pdf(
         .take(1024)
         .read_to_end(&mut header)?;
     if !header.windows(5).any(|bytes| bytes == b"%PDF-") {
-        bail!("This file has no PDF header; refusing to open it in a desktop application.");
+        bail!("This file has no PDF header.");
     }
     fs::canonicalize(&document.path).context("Could not resolve the PDF path")
 }

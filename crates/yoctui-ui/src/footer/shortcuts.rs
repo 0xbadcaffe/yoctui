@@ -139,18 +139,20 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
             }
         },
         Screen::Hardware => {
-            if app.hardware.viewer.is_some() {
+            if app.hardware.viewer.as_ref().is_some_and(|v| v.document.kind == yoctui_model::HardwareDocumentKind::Pdf) {
+                "Esc back | PgUp/PgDn page | +/- zoom | arrows pan | v text | / search | o desktop | 0 fit | w width"
+            } else if app.hardware.viewer.is_some() {
                 "Esc library | PgUp/PgDn page | +/- zoom | 0 fit | w width | arrows pan | / search | v text"
             } else if app.hardware.projects.form.is_some() {
                 "Enter save/create | Esc cancel | progress: ↑/↓ stage · ←/→ ±5 · digits 0–100"
             } else if app.hardware.projects.import_browser.is_some() {
                 "↑/↓ select | Enter directory/copy | Backspace parent | Esc cancel"
             } else if app.hardware.projects.visible {
-                "↑/↓ select | Enter open | y Yazi | n new project/folder | a import | s bring-up | Backspace parent | p library"
+                "↑/↓ select | Enter open | y preview | n new project/folder | a import | s bring-up | Backspace parent | p library"
             } else if app.hardware.browser.is_some() {
                 "↑/↓ select | Enter directory | Backspace parent | ←/→ category | a add | Esc cancel"
             } else {
-                "←/→ category | ↑/↓ select | Enter view | y Yazi | a add | d remove | r reload | p Projects | F12 menu"
+                "←/→ category | ↑/↓ select | Enter view | y preview | a add | d remove | r reload | p Projects | F12 menu"
             }
         }
         Screen::Kernel => {

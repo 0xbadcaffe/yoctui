@@ -52,7 +52,7 @@ pub(super) fn reduce(app: &mut App, action: HardwareProjectAction) -> Option<Eff
                     return viewer::open(app, document, Some(root));
                 } else {
                     state.error = Some(
-                        "Stored only: this file is not readable text or a supported PDF/schematic."
+                        "Stored only: this file is not readable text or a supported PDF, image or schematic."
                             .into(),
                     );
                 }

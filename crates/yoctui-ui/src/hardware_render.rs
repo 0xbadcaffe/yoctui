@@ -108,14 +108,7 @@ fn render_library(frame: &mut Frame, app: &App, area: Rect) {
     );
     let selected = app.hardware.selected_document();
     let controls = if selected.is_some_and(|doc| doc.kind == HardwareDocumentKind::Pdf) {
-        "y Yazi preview · q return  Enter open PDF in desktop reader  ←/→ category  ↑/↓ select  a add  d remove  p Projects"
-    } else if selected.is_some_and(|doc| {
-        matches!(
-            doc.kind,
-            HardwareDocumentKind::Raster | HardwareDocumentKind::Svg
-        )
-    }) {
-        "y Yazi preview · q return  Enter view  ←/→ category  ↑/↓ select  a add  d remove  p Projects"
+        "Enter preview PDF  ←/→ category  ↑/↓ select  a add  d remove  p Projects"
     } else {
         "←/→ category  ↑/↓ select  Enter view  e edit text  a add  d remove  r reload  p Projects  F12 menu"
     };

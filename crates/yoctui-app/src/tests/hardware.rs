@@ -277,11 +277,11 @@ fn hardware_schematic_toolbar_buttons_are_mouse_clickable() {
 }
 
 #[test]
-fn hardware_yazi_key_is_contextual_to_browsing() {
+fn hardware_preview_key_is_contextual_to_browsing() {
     let mut app = hardware_app();
     assert_eq!(
         hardware_workspace_action(&app, Input::Char('y')),
-        Some(Action::Hardware(HardwareAction::PreviewInYazi))
+        Some(Action::Hardware(HardwareAction::OpenSelected))
     );
     app.hardware.removal_pending = Some(HardwareDocument {
         path: "/docs/pinout.pdf".into(),

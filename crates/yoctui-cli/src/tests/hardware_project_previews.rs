@@ -120,9 +120,11 @@ async fn hardware_desktop_failure_does_not_strand_the_latest_queued_preview() {
         category: yoctui_model::HardwareCategory::Board,
         kind: HardwareDocumentKind::Raster,
     });
+    yoctui_model::update(&mut app, Action::Hardware(HardwareAction::OpenSelected));
     io.submit(
-        yoctui_model::update(&mut app, Action::Hardware(HardwareAction::OpenSelected)).unwrap(),
+        yoctui_model::update(&mut app, Action::Hardware(HardwareAction::OpenDesktop)).unwrap(),
     );
+    yoctui_model::update(&mut app, Action::Hardware(HardwareAction::CloseViewer));
     assert!(app.hardware.viewer.is_none());
     app.hardware.selection = 1;
     for action in [HardwareAction::OpenSelected, HardwareAction::Reload] {
@@ -150,10 +152,10 @@ async fn hardware_desktop_failure_does_not_strand_the_latest_queued_preview() {
 }
 
 #[tokio::test]
-async fn hardware_pdf_cannot_use_the_preview_loader() {
+async fn hardware_pdf_rejects_invalid_header_before_conversion() {
     let temporary = tempfile::tempdir().unwrap();
     let path = temporary.path().join("board.pdf");
-    fs::write(&path, b"%PDF-1.4").unwrap();
+    fs::write(&path, b"invalid").unwrap();
     let error = load_document(HardwareLoadRequest {
         generation: 1,
         document: yoctui_model::HardwareDocument {
@@ -165,5 +167,70 @@ async fn hardware_pdf_cannot_use_the_preview_loader() {
     })
     .await
     .unwrap_err();
-    assert!(error.to_string().contains("desktop reader"));
+    assert!(error.to_string().contains("no PDF header"));
+}
+
+#[tokio::test]
+async fn hardware_pdf_converts_only_the_requested_page_and_its_text() {
+    if !["pdftoppm", "pdftotext", "pdfinfo"]
+        .into_iter()
+        .all(program_exists)
+    {
+        return;
+    }
+    // Two pages of different shapes. A first-page-only renderer would be square.
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("board guide.PDF");
+    let stream = "BT /F1 12 Tf 10 40 Td (Connector) Tj ET";
+    let mut pdf = String::from("%PDF-1.4\n");
+    let mut offsets = Vec::new();
+    for object in [
+        "<< /Type /Catalog /Pages 2 0 R >>",
+        "<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> >>",
+        "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Resources << /Font << /F1 5 0 R >> >> /Contents 6 0 R >>",
+        "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+        &format!(
+            "<< /Length {} >>\nstream\n{stream}\nendstream",
+            stream.len()
+        ),
+    ] {
+        offsets.push(pdf.len());
+        pdf.push_str(&format!("{} 0 obj\n{object}\nendobj\n", offsets.len()));
+    }
+    let start = pdf.len();
+    pdf.push_str("xref\n0 7\n0000000000 65535 f \n");
+    for offset in offsets {
+        pdf.push_str(&format!("{offset:010} 00000 n \n"));
+    }
+    pdf.push_str(&format!(
+        "trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n{start}\n%%EOF\n"
+    ));
+    fs::write(&path, pdf).unwrap();
+    let action = load_document(HardwareLoadRequest {
+        generation: 9,
+        document: yoctui_model::HardwareDocument {
+            path,
+            category: yoctui_model::HardwareCategory::Board,
+            kind: HardwareDocumentKind::Pdf,
+        },
+        page: 2,
+    })
+    .await
+    .unwrap();
+    let HardwareAction::PreviewLoaded {
+        generation: 9,
+        page_count: 2,
+        preview: HardwarePreview::Raster(raster),
+        searchable_text,
+    } = action
+    else {
+        panic!("expected a two-page PDF preview")
+    };
+    assert_eq!(raster.width, raster.height * 2);
+    assert!(
+        searchable_text
+            .iter()
+            .any(|line| line.contains("Connector"))
+    );
 }
