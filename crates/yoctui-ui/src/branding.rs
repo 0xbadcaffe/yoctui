@@ -48,7 +48,16 @@ pub(crate) fn render_brand_logo(frame: &mut Frame, app: &App, area: Rect) {
                 Line::styled(
                     text,
                     palette.role(
-                        if row < 5 {
+                        if crate::retro::enabled(app) {
+                            [
+                                palette.primary_foreground,
+                                palette.informational,
+                                palette.informational,
+                                palette.accent,
+                                palette.accent,
+                                palette.error,
+                            ][row]
+                        } else if row < 5 {
                             palette.accent
                         } else {
                             palette.success
@@ -137,6 +146,7 @@ pub fn render_startup(frame: &mut Frame, app: &App) {
         width,
         height,
     );
+    crate::retro::boot_card(frame, app, content);
     let body = if expanded {
         let regions = Layout::vertical([
             Constraint::Length(if width >= 48 { 6 } else { LOGO_HEIGHT }),
@@ -162,7 +172,11 @@ pub fn render_startup(frame: &mut Frame, app: &App) {
             ),
         ])
         .alignment(Alignment::Center)
-        .style(palette.base()),
+        .style(if crate::retro::enabled(app) {
+            Style::default()
+        } else {
+            palette.base()
+        }),
         body,
     );
 }

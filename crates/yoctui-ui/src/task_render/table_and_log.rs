@@ -103,7 +103,7 @@ pub(crate) fn render_task_table(
         } else {
             ("No task events to display", "F3  Job history")
         };
-        let y = table_area.y + (table_area.height - 1) / 2;
+        let y = crate::retro::empty_console(frame, app, table_area);
         frame.render_widget(
             Paragraph::new(vec![
                 Line::styled(

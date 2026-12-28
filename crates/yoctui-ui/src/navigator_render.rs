@@ -168,16 +168,21 @@ pub(crate) fn navigator(
             NavigatorRow::Group { name, index } => {
                 let expanded = app.navigator_groups_expanded[*index];
                 let selected = !expanded && app.navigator_group_index() == *index;
+                let tail = if crate::retro::enabled(app) && width >= name.len() + 7 {
+                    " ///"
+                } else {
+                    ""
+                };
                 Line::from(Span::styled(
                     format!(
-                        "{} {name:<width$}",
+                        "{} {name:<width$}{tail}",
                         match (expanded, unicode) {
                             (true, true) => "▾",
                             (false, true) => "▸",
                             (true, false) => "-",
                             (false, false) => "+",
                         },
-                        width = width.saturating_sub(2)
+                        width = width.saturating_sub(2 + tail.len())
                     ),
                     if selected {
                         selection_style(app, true, pane_has_focus(app, FocusTarget::Navigator))

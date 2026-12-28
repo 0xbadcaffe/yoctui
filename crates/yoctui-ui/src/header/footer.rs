@@ -75,5 +75,9 @@ pub(crate) fn workbench_footer(frame: &mut Frame, app: &App, area: Rect, _now: S
     } else {
         "F1 Help | shortcuts hidden".into()
     };
-    frame.render_widget(Paragraph::new(shortcut_rail(app, &shortcuts)), inner);
+    let rail = shortcut_rail(app, &shortcuts);
+    if crate::retro::enabled(app) && usize::from(inner.width) >= shortcuts.len() + 14 {
+        crate::retro::stripes(frame, inner.right() - 11, inner.y, palette);
+    }
+    frame.render_widget(Paragraph::new(rail), inner);
 }

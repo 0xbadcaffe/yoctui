@@ -40,10 +40,10 @@ fn ridge(points: &[i32], u: i32) -> i32 {
     points[i] + (points[i + 1] - points[i]) * (scaled % 1000) / 1000
 }
 
+#[derive(Clone, Copy, PartialEq)]
 struct Scene {
     width: i32,
     height: i32,
-    phase: i32,
     violet: bool,
 }
 
@@ -69,16 +69,16 @@ impl Scene {
             let v = y * 24 / self.height;
             let dy = y - self.height * 45 / 100;
             let mut rgb = if v < 10 {
-                mix([30, 32, 87], peak, v * 10)
+                mix([19, 25, 81], peak, v * 10)
             } else {
                 mix(peak, [255, 150, 130], (v - 10) * 13)
             };
             let glow = 100 - dx.abs() * 155 / self.width - (v - 14).abs() * 4;
             rgb = mix(rgb, [255, 106, 124], glow);
             if v < 9 && noise(x, y) < 5 {
-                rgb = mix(rgb, [255, 245, 225], 48 + (x + self.phase) % 28);
+                rgb = mix(rgb, [255, 245, 225], 50 + x % 28);
             }
-            if dx * dx + dy * dy <= sun * sun && !(dy > 1 && dy % 3 == 0) {
+            if dx * dx + dy * dy <= sun * sun && !(dy >= 0 && dy % 3 == 0) {
                 rgb = mix([255, 252, 187], [255, 149, 103], (dy + sun) * 50 / sun);
             }
             if v >= far {
@@ -102,52 +102,126 @@ impl Scene {
             }
             let (lx, ly) = (x - left, y - (self.height - 12) / 2);
             rgb = mix(rgb, INK, (left + 48 - x) * 5 + 40);
+            // A perspective floor under the logo fades into the shoreline.
+            if x < left + 51 && v >= 18 {
+                let lane = (lx - 22).abs();
+                let spacing = 6 + (v - 18) * 2;
+                let grid = (2 * lane + 1) % (2 * spacing) <= 2 || matches!(v, 18 | 20 | 23);
+                if grid {
+                    rgb = mix(INK, [117, 86, 218], 18 + (v - 18) * 5);
+                }
+            }
+            // Circuit traces along the left edge of the nameplate.
+            if x < left - 2 && (ly == 1 || ly == 4 || ly == 7) && x < left - (ly - 4).abs() - 2 {
+                rgb = if x == left - (ly - 4).abs() - 3 {
+                    [97, 222, 255]
+                } else {
+                    [47, 52, 113]
+                };
+            }
+            if letter(lx, ly - 2) {
+                rgb = [68, 40, 137];
+            }
             if letter(lx, ly - 1) {
-                rgb = [92, 71, 180];
+                rgb = [113, 61, 182];
             }
             if letter(lx, ly) {
-                rgb = mix([242, 253, 255], [84, 224, 255], ly * 12);
+                rgb = match ly {
+                    0..=3 => mix([250, 255, 255], [80, 213, 255], ly * 32),
+                    4 => [77, 123, 231],
+                    _ => mix([248, 162, 255], [162, 134, 255], (ly - 5) * 31),
+                };
             }
             Color::Rgb(rgb[0], rgb[1], rgb[2])
         }
     }
 }
 
+// Keep just the last size and palette. A frame now copies cached cell
+// colors and repaints a few lights instead of recomputing every pixel.
+struct Landscape {
+    scene: Scene,
+    pixels: Vec<(Color, Color)>,
+    lights: Vec<(u16, u16)>,
+}
+
+impl Landscape {
+    fn new(scene: Scene) -> Self {
+        let width = scene.width as usize;
+        let height = scene.height as usize / 2;
+        let mut pixels = vec![(Color::Reset, Color::Reset); width * height];
+        let mut lights = Vec::new();
+        for x in 0..width {
+            let pixel = scene.column(x as i32);
+            for row in 0..height {
+                let y = row as i32 * 2;
+                pixels[row * width + x] = (pixel(y + 1), pixel(y));
+                if y * 24 < scene.height * 6 && x > width / 6 + 43 && noise(x as i32, y) < 5 {
+                    lights.push((x as u16, row as u16));
+                }
+            }
+        }
+        Self {
+            scene,
+            pixels,
+            lights,
+        }
+    }
+
+    fn paint(&self, frame: &mut Frame, area: Rect, phase: usize) {
+        let buffer = frame.buffer_mut();
+        let stride = usize::from(buffer.area.width);
+        let start =
+            usize::from(area.y - buffer.area.y) * stride + usize::from(area.x - buffer.area.x);
+        for (row, colors) in self
+            .pixels
+            .chunks_exact(usize::from(area.width))
+            .enumerate()
+        {
+            let offset = start + row * stride;
+            for (cell, &(fg, bg)) in buffer.content[offset..offset + colors.len()]
+                .iter_mut()
+                .zip(colors)
+            {
+                cell.set_symbol("▄").set_fg(fg).set_bg(bg);
+            }
+        }
+        if !self.lights.is_empty() {
+            let (x, y) = self.lights[phase % self.lights.len()];
+            buffer[(area.x + x, area.y + y)].set_bg(Color::Rgb(255, 246, 210));
+        }
+    }
+}
+
+thread_local! {
+    static LAST: std::cell::RefCell<Option<Landscape>> = const {std::cell::RefCell::new(None)};
+}
+
 pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) -> Rect {
     let height = area.height.saturating_sub(27).min(12);
-    if height < 8
-        || area.width < 82
-        || !app.color_enabled
-        || !matches!(
-            app.theme,
-            Theme::DarkPro | Theme::MidnightViolet | Theme::VscodeDark
-        )
-        || app.preferences.symbols != SymbolPreference::Unicode
-        || app.preferences.density == yoctui_model::UiDensity::Compact
-    {
+    if height < 8 || area.width < 82 || !crate::retro::enabled(app) {
         return area;
     }
     let scene = Scene {
         width: i32::from(area.width),
         height: i32::from(height) * 2,
-        phase: if app.reduced_motion {
-            0
-        } else {
-            (app.animation_frame / 4 % 28) as i32
-        },
         violet: app.theme == Theme::MidnightViolet,
     };
-    let buffer = frame.buffer_mut();
-    for x in 0..area.width {
-        let pixel = scene.column(i32::from(x));
-        for y in 0..height {
-            let top = i32::from(y) * 2;
-            buffer[(area.x + x, area.y + y)]
-                .set_symbol("▄")
-                .set_fg(pixel(top + 1))
-                .set_bg(pixel(top));
+    let phase = if app.reduced_motion {
+        0
+    } else {
+        (app.animation_frame / 8) as usize
+    };
+    LAST.with_borrow_mut(|slot| {
+        if let Some(cached) = slot.as_ref()
+            && cached.scene == scene
+        {
+            cached.paint(frame, area, phase);
+        } else {
+            slot.insert(Landscape::new(scene)).paint(frame, area, phase);
         }
-    }
+    });
+    let buffer = frame.buffer_mut();
     let platform = ["DISTRO", "MACHINE"]
         .iter()
         .filter_map(|key| app.workspace.variables.get(*key))

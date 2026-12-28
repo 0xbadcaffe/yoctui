@@ -119,3 +119,30 @@ fn empty_task_view_distinguishes_idle_from_build_in_progress() {
     assert!(!running.contains("No build in progress"));
     assert!(!running.contains("Overall  0%"));
 }
+
+#[test]
+#[ignore = "manual terminal rendering benchmark"]
+fn retro_frame_cost() {
+    for screen in [Screen::Dashboard, Screen::Tasks] {
+        let mut app = dashboard();
+        app.screen = screen;
+        for (width, height) in [(80, 24), (160, 48), (240, 80)] {
+            let mut t = Terminal::new(TestBackend::new(width, height)).unwrap();
+            let now = literal_now();
+            let mut samples = Vec::new();
+            for tick in 0..81 {
+                app.animation_frame = tick;
+                let started = std::time::Instant::now();
+                t.draw(|f| render_at(f, &app, now)).unwrap();
+                if tick > 0 {
+                    samples.push(started.elapsed().as_micros());
+                }
+            }
+            samples.sort_unstable();
+            println!(
+                "{screen:?} {width}x{height} median={}us p95={}us",
+                samples[40], samples[75]
+            );
+        }
+    }
+}
