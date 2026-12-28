@@ -10,6 +10,7 @@ mod kernel_instrumentation;
 mod kgdb_serial;
 mod qemu_debug;
 mod terminal_graphics;
+mod terminal_palette;
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use crossterm::{

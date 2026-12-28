@@ -473,7 +473,9 @@ impl InteractiveRuntime {
             ) {
                 runtime.terminal.clear()?;
             }
-            runtime.terminal.draw(|f| render(f, &runtime.app))?;
+            runtime
+                .terminal
+                .draw(|f| runtime.palette.draw(f, &mut runtime.app, render))?;
             runtime
                 .hardware_native_graphics
                 .paint_frame(&runtime.app, size.width, size.height);

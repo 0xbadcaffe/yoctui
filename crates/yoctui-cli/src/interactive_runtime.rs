@@ -150,11 +150,13 @@ pub(crate) async fn tui(
         app.workspace.build_dir = Some(build_dir.clone());
     }
     app.backend = backend_kind.to_string();
+    let palette = terminal_palette::Output::detect();
+    let color_forced_off = color_forced_off || palette == terminal_palette::Output::Plain;
     app.color_forced_off = color_forced_off;
     app.install_preferences(preferences)
         .map_err(anyhow::Error::msg)
         .context("could not install workbench preferences")?;
-    app.color_enabled = color;
+    app.color_enabled = color && !color_forced_off;
     debug_assert_eq!(app.theme, theme);
     debug_assert_eq!(app.animation_speed, animation_speed);
     debug_assert_eq!(app.reduced_motion, reduced_motion);
@@ -167,7 +169,8 @@ pub(crate) async fn tui(
     {
         app.pane_layout = layout;
     }
-    terminal.draw(|frame| yoctui_ui::render_startup(frame, &app))?;
+
+    terminal.draw(|frame| palette.draw(frame, &mut app, yoctui_ui::render_startup))?;
     let startup_visible_since = Instant::now();
     #[cfg(unix)]
     let daemon_runtime = match client_runtime::InteractiveDaemonRuntime::connect(
@@ -380,6 +383,7 @@ pub(crate) async fn tui(
     let render_measurement_started = Instant::now();
     let prefix_state = PrefixState::default();
     let runtime = InteractiveRuntime {
+        palette,
         guard,
         terminal,
         app,

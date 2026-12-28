@@ -5,6 +5,7 @@ pub(super) type CrosstermTerminal = Terminal<ratatui::backend::CrosstermBackend<
 pub(super) struct InteractiveRuntime {
     pub(super) guard: TerminalGuard,
     pub(super) terminal: CrosstermTerminal,
+    pub(super) palette: terminal_palette::Output,
     pub(super) app: App,
     #[cfg(unix)]
     pub(super) daemon_runtime: Option<client_runtime::InteractiveDaemonRuntime>,
