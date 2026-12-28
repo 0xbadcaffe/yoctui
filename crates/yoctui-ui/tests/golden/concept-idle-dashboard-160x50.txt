@@ -1,14 +1,14 @@
 ╭ Dashboard   Tasks   Logs   Errors   History   Recipes   Layers   All screens  CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
-│ yoctui v0.1.403  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.404  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ──────────────╮▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄╭ Project Inspector ─────────────────────────╮
-│▾ OVERVIEW               │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Environment                                 │
+│▾ OVERVIEW            ///│▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Environment                                 │
 │▌ ◈ Dashboard            │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Project          : core-image-minimal       │
 │    Tasks                │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Machine          : qemux86-64               │
 │  ▥ Insights             │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Distro           : poky                     │
-│▾ CONTENT                │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Yocto release    : scarthgap                │
+│▾ CONTENT             ///│▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Yocto release    : scarthgap                │
 │    Layers               │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Layers enabled   : 7                        │
 │    Recipes              │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│                                            │
 │    Packages             │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Workspace                                   │
@@ -17,7 +17,7 @@
 │    Kernel               │▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄│Disk             : 55.5 GiB free            │
 │    U-Boot / BIOS        │╭ Build Overview ─────────────────────────────────────────────────────────────────────╮│                                            │
 │    SDK                  ││Overall  build not started · 0%                                                      ││Enabled Actions                             │
-│▾ BUILD                  ││Active 0  Waiting 0  Warnings 0  Errors 0  Elapsed --                                ││[Alt+b] Build image                         │
+│▾ BUILD               ///││Active 0  Waiting 0  Warnings 0  Errors 0  Elapsed --                                ││[Alt+b] Build image                         │
 │  ▤ Workbench            ││Current Build : core-image-minimal        │ Last Build / Job                         ││[F2] Monitor tasks                          │
 │  ↗ Performance          ││Current Task  : none                      │ ✓ Succeeded core-image-minimal · 00:04:55││[l] View logs                               │
 │  ≣ Logs             LIVE││Build Status  : Idle · Exit code: none    │ Work · core-image-minimal                ││[e] View errors                             │
@@ -25,11 +25,11 @@
 │    Configuration        ││Warnings: 0  Errors: 0                    │                                          ││[t] Open terminal                           │
 │    Dependencies         │╰─────────────────────────────────────────────────────────────────────────────────────╯│[d] Open devtool                            │
 │  ⊟ Build directory      │╭ Recent Builds · Job History ──────────────────────╮╭ Quick Actions ─────────────────╮│                                            │
-│▾ VALIDATE               ││#   Image / Operation     Result         Duration  ││[Alt+b] Build image             ││Active Tasks                                │
+│▾ VALIDATE            ///││#   Image / Operation     Result         Duration  ││[Alt+b] Build image             ││Active Tasks                                │
 │    Testing              ││1   core-image-minimal    ✓ Succeeded    00:04:55  ││Run the selected BitBake target ││No active task events                       │
 │    Security             ││2   busybox               ✓ Succeeded    00:00:17  ││                                ││Next Action                                 │
 │    QA                   ││3   core-image-minimal    ✕ Failed       00:01:48  ││[t] Open terminal               ││Build image [Alt+b]                         │
-│▾ TOOLS                  ││4   virtual/kernel        ✓ Succeeded    00:00:54  ││Open the initialized Yocto shell││Attention                                   │
+│▾ TOOLS               ///││4   virtual/kernel        ✓ Succeeded    00:00:54  ││Open the initialized Yocto shell││Attention                                   │
 │    Raw Mode             ││                                                   ││                                ││No retained warnings or errors              │
 │    Terminal Sessions    ││                                                   ││[Alt+e] Verify environment      ││Workbench Center                            │
 │    Devtool              ││                                                   ││Check layers and configuration  ││Context: Work · core-image-minimal          │
@@ -46,5 +46,5 @@
 │                         ││                                                   ││                                ││                                            │
 ╰─────────────────────────╯╰───────────────────────────────────────────────────╯╰────────────────────────────────╯╰────────────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│↑/↓ select   h/l groups   Enter open   Ctrl+B prefix   q Quit   F1 Help · F12 Menu                                                                            │
+│↑/↓ select   h/l groups   Enter open   Ctrl+B prefix   q Quit   F1 Help · F12 Menu                                                                 ////////// │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

@@ -1,14 +1,14 @@
 ╭ Terminal Sessions                                                             CPU 18%    ⢀ RAM 42%     ⢠ DISK 63%   ⢰ RX n/a              TX n/a             ╮
-│ yoctui v0.1.403  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.404  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: – Exited                                                                                                                 │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                           Tasks: 0/— · Elapsed: --:--:-- · Workers: 0│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ──────────────╮Terminal Sessions · CURRENT · LIVE · WRITER · scrollback 0 · search: busybox · 0 visible match(es)
-│▾ OVERVIEW               │╭  shell #1 Running  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
+│▾ OVERVIEW            ///│╭  shell #1 Running  ───────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
 │  ◈ Dashboard            ││BuildShell · writer · 2 viewer(s) · 88x18 · /workspace/yocto/build                                                                 │
 │    Tasks                ││build-shell$ bitbake-layers show-layers                                                                                            │
 │  ▥ Insights             ││layer                 path                                                                                                         │
-│▾ CONTENT                ││meta                  /workspace/yocto/meta                                                                                        │
+│▾ CONTENT             ///││meta                  /workspace/yocto/meta                                                                                        │
 │    Layers               ││meta-poky             /workspace/yocto/meta-poky                                                                                   │
 │    Recipes              ││meta-yocto-bsp        /workspace/yocto/meta-yocto-bsp                                                                              │
 │    Packages             ││build-shell$                                                                                                                       │
@@ -17,7 +17,7 @@
 │    Kernel               ││                                                                                                                                   │
 │    U-Boot / BIOS        ││                                                                                                                                   │
 │    SDK                  ││                                                                                                                                   │
-│▾ BUILD                  ││                                                                                                                                   │
+│▾ BUILD               ///││                                                                                                                                   │
 │  ▤ Workbench            ││                                                                                                                                   │
 │  ↗ Performance          ││                                                                                                                                   │
 │  ≣ Logs             LIVE││                                                                                                                                   │
@@ -25,11 +25,11 @@
 │    Configuration        ││                                                                                                                                   │
 │    Dependencies         │╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 │  ⊟ Build directory      │╭  devshell:busybox #2 Running  ────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│▾ VALIDATE               ││Devshell · read-only · 2 viewer(s) · 88x18 · history 312 · dropped ≥14 · /workspace/yocto/build                                    │
+│▾ VALIDATE            ///││Devshell · read-only · 2 viewer(s) · 88x18 · history 312 · dropped ≥14 · /workspace/yocto/build                                    │
 │    Testing              ││busybox-devshell$ make CONFIG_PREFIX=/tmp/rootfs                                                                                   │
 │    Security             ││CC      coreutils/ls.o                                                                                                             │
 │    QA                   ││CC      coreutils/cp.o                                                                                                             │
-│▾ TOOLS                  ││LD      busybox_unstripped                                                                                                         │
+│▾ TOOLS               ///││LD      busybox_unstripped                                                                                                         │
 │    Raw Mode             ││busybox-devshell$                                                                                                                  │
 │▌   Terminal Sessions    ││                                                                                                                                   │
 │    Devtool              ││                                                                                                                                   │
@@ -46,5 +46,5 @@
 │                         ││                                                                                                                                   │
 ╰─────────────────────────╯╰───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│Terminal input   Alt+o sessions   Alt+/ find output   Ctrl+B ? shortcuts   Ctrl+B [ copy   Ctrl+B r rename                                                    │
+│Terminal input   Alt+o sessions   Alt+/ find output   Ctrl+B ? shortcuts   Ctrl+B [ copy   Ctrl+B r rename                                         ////////// │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯

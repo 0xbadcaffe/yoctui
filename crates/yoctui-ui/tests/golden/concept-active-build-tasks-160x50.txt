@@ -1,14 +1,14 @@
 ╭ Dashboard   Tasks 1   Logs   Errors   History   Recipes          All screens  CPU 24%    ⢀ RAM n/a       DISK n/a     RX n/a              TX n/a             ╮
-│ yoctui v0.1.403  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
+│ yoctui v0.1.404  · Project: yocto · Machine: qemux86-64                                                                                           Local 19:28│
 │Daemon: ✓ Connected/Local · BitBake: ✓ Running · ⣧ Build running · 1 active                                                                                   │
 │Target: core-image-minimal · Workspace: /workspace/yocto                                                          Tasks: 4/10 · Elapsed: 00:16:18 · Workers: 1│
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
 ╭ Navigator ─────────╮╭ Tasks: core-image-minimal · All ───────────────────────────────────────────────────────────────╮╭ Inspector: Task ─────────────────────╮
-│▾ OVERVIEW          ││Overall  40%  4/10 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────││Task        do_compile                │
+│▾ OVERVIEW       ///││Overall  40%  4/10 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━●───────────────────────────────────────────────││Task        do_compile                │
 │  ◈ Dashboard       ││Active 1  Waiting 5  Warnings 0  Errors 0  Elapsed 00:16:18  avg 0.2/m · ETA 00:24:27           ││Recipe      bash_5.2.21-2             │
 │▌   Tasks          1││Task                    Recipe                  Status        Time      Progress                ││PN          bash_5.2.21-2             │
 │  ▥ Insights        ││▌ do_compile            bash_5.2.21-2           ▶ Running     00:09:50  ━━━━━━━─── 72%          ││PV          unavailable               │
-│▾ CONTENT           ││5 waiting tasks         unavailable             ▫ Waiting     --        metadata unavailable    ││PR          unavailable               │
+│▾ CONTENT        ///││5 waiting tasks         unavailable             ▫ Waiting     --        metadata unavailable    ││PR          unavailable               │
 │    Layers          ││  do_fetch              bash_5.2.21-2           ✓ Succeeded   00:00:01  ━━━━━━━━━━ 100%         ││State       ▶ Running                 │
 │    Recipes         ││  do_unpack             bash_5.2.21-2           ✓ Succeeded   00:00:01  ━━━━━━━━━━ 100%         ││Progress    72%                       │
 │    Packages        ││  do_patch              bash_5.2.21-2           ✓ Succeeded   00:00:01  ━━━━━━━━━━ 100%         ││                                      │
@@ -17,7 +17,7 @@
 │    Kernel          ││                                                                                                ││Started     19:18:37                  │
 │    U-Boot / BIOS   ││                                                                                                ││Elapsed     00:09:50                  │
 │    SDK             ││                                                                                                ││Workdir     unavailable               │
-│▾ BUILD             ││                                                                                                ││Log file                              │
+│▾ BUILD          ///││                                                                                                ││Log file                              │
 │  ▤ Workbench       ││                                                                                                ││/workspace/yocto/build/tmp/work/qemux8│
 │  ↗ Performance     ││                                                                                                ││6-64-poky-linux/bash/5.2.21-r2/temp/lo│
 │  ≣ Logs        LIVE││                                                                                                ││g.do_compile.85873                    │
@@ -25,11 +25,11 @@
 │    Configuration   ││                                                                                                ││                                      │
 │    Dependencies    ││                                                                                                ││                                      │
 │  ⊟ Build directory ││                                                                                                ││                                      │
-│▾ VALIDATE          │╰────────────────────────────────────────────────────────────────────────────────────────────────╯│                                      │
+│▾ VALIDATE       ///│╰────────────────────────────────────────────────────────────────────────────────────────────────╯│                                      │
 │    Testing         │╭ Log Viewer — do_compile (bash_5.2.21-2) · ▶ Follow ────────────────────────────────────────────╮│                                      │
 │    Security        │││ NOTE: Executing Tasks                                                                         ││                                      │
 │    QA              │││ NOTE: Started: do_compile                                                                     ││Actions───────────────────────────────│
-│▾ TOOLS             │││ |  CC     builtins/histfile.o                                                                 ││? Cancel active build  [c] — Unknown  │
+│▾ TOOLS          ///│││ |  CC     builtins/histfile.o                                                                 ││? Cancel active build  [c] — Unknown  │
 │    Raw Mode        │││ |  CC     builtins/jobs.o                                                                     ││  Reason: No current environment capab│
 │    Terminals       │││ |  CC     execute_cmd.o                                                                       ││✓ Open Logs            [l] — Local    │
 │    Devtool         │││ [ 72%] Linking bash                                                                           ││✓ Build History        [h] — Local    │
@@ -46,5 +46,5 @@
 │                    ││                                                                                                ││! Build FS unavailable · Workspace /w…│
 ╰────────────────────╯╰────────────────────────────────────────────────────────────────────────────────────────────────╯╰──────────────────────────────────────╯
 ╭──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╮
-│Tab Focus   ↑/↓ select   f state   Alt+f field   / edit filter   q Quit   F1 Help · F12 Menu                                                                  │
+│Tab Focus   ↑/↓ select   f state   Alt+f field   / edit filter   q Quit   F1 Help · F12 Menu                                                       ////////// │
 ╰──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────╯
