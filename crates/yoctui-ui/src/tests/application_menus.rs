@@ -94,3 +94,33 @@ fn application_menu_uses_selected_theme_with_optional_color_respecting_override(
         }
     }
 }
+
+#[test]
+fn menu_detail_uses_only_spare_rows_and_shows_the_selected_reason() {
+    let mut app = App::new(10, 1024);
+    update(&mut app, Action::OpenApplicationMenu);
+    let mut items = app.active_menu_items();
+    items.truncate(1);
+    items[0].disabled_reason =
+        Some("The selected build does not have a configured source directory".into());
+    let mut t = Terminal::new(TestBackend::new(160, 48)).unwrap();
+    t.draw(|f| crate::menu_render::application_menu_overlay(f, &app, f.area(), &items))
+        .unwrap();
+    let rows = t
+        .backend()
+        .buffer()
+        .content
+        .chunks(160)
+        .map(|r| r.iter().map(|c| c.symbol()).collect::<String>())
+        .collect::<Vec<_>>();
+    let (_, top, _, height) =
+        yoctui_app::application_menu_bounds(&app, 160, 48, items.len()).unwrap();
+    assert!(rows[usize::from(top + 3)].contains(items[0].label));
+    let detail = &rows[usize::from(top + height - 8)..usize::from(top + height - 2)];
+    assert!(detail.iter().any(|r| r.contains("Unavailable")));
+    assert!(
+        detail
+            .iter()
+            .any(|r| r.contains(items[0].disabled_reason.as_deref().unwrap()))
+    );
+}

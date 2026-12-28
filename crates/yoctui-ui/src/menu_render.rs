@@ -224,6 +224,12 @@ pub(crate) fn application_menu_overlay(
             || "Yoctui Application Menu".into(),
             |cue| format!("Yoctui Application Menu · {cue}"),
         );
+    let themed = app.color_enabled
+        && app.preferences.symbols == SymbolPreference::Unicode
+        && matches!(
+            app.preferences.menu_theme.unwrap_or(app.theme),
+            Theme::DarkPro | Theme::MidnightViolet | Theme::VscodeDark
+        );
     let menu_base = palette.surface();
     let menu_selected = palette.selected().add_modifier(Modifier::BOLD);
     let outer = Block::default()
@@ -237,6 +243,9 @@ pub(crate) fn application_menu_overlay(
         .style(menu_base);
     let inner = outer.inner(popup);
     frame.render_widget(outer, popup);
+    if themed && width >= 64 {
+        crate::retro::stripes(frame, popup.right() - 13, popup.top(), palette);
+    }
     if inner.is_empty() {
         return;
     }
@@ -251,9 +260,23 @@ pub(crate) fn application_menu_overlay(
         .enumerate()
         .map(|(index, group)| {
             if index == app.menu.group_selection {
-                Span::styled(format!(" {} ", group.label()), menu_selected)
+                Span::styled(
+                    format!(" {} ", group.label()),
+                    if themed {
+                        palette.keycap(palette.focused_border)
+                    } else {
+                        menu_selected
+                    },
+                )
             } else {
-                Span::styled(format!(" {} ", group.label()), menu_base)
+                Span::styled(
+                    format!(" {} ", group.label()),
+                    if themed {
+                        palette.title_strip()
+                    } else {
+                        menu_base
+                    },
+                )
             }
         })
         .collect::<Vec<_>>();
@@ -272,7 +295,11 @@ pub(crate) fn application_menu_overlay(
         format!("Jump: {}_", app.menu.typed_prefix)
     };
     frame.render_widget(
-        Paragraph::new(vec![Line::from(groups), Line::styled(prefix, menu_base)]).style(menu_base),
+        Paragraph::new(vec![
+            Line::from(groups),
+            Line::styled(prefix, menu_base.fg(palette.secondary_foreground)),
+        ])
+        .style(menu_base),
         regions[0],
     );
     debug_assert_eq!(item_viewport_height, usize::from(regions[1].height).max(1));
@@ -282,6 +309,10 @@ pub(crate) fn application_menu_overlay(
         .max()
         .unwrap_or(10)
         .clamp(10, 22);
+    let label_width = (regions[1].width * 44 + 50) / 100;
+    let detail_width = regions[1]
+        .width
+        .saturating_sub(label_width + shortcut_width + 2);
     let rows = items[viewport.clone()]
         .iter()
         .enumerate()
@@ -291,14 +322,24 @@ pub(crate) fn application_menu_overlay(
                 .disabled_reason
                 .as_deref()
                 .unwrap_or(item.description.as_str());
+            let mut shortcut = Cell::from(item.shortcut.to_owned());
+            let mut description = Cell::from(bounded_cell_text(suffix, detail_width));
+            if themed && item.enabled() && index != selected {
+                shortcut = shortcut.style(
+                    Style::default()
+                        .fg(palette.informational)
+                        .add_modifier(Modifier::BOLD),
+                );
+                description = description.style(Style::default().fg(palette.secondary_foreground));
+            }
             Row::new([
-                format!(
+                Cell::from(format!(
                     "{} {}",
                     if index == selected { ">" } else { " " },
                     item.label
-                ),
-                item.shortcut.to_owned(),
-                suffix.to_owned(),
+                )),
+                shortcut,
+                description,
             ])
             .style(if index == selected {
                 menu_selected
@@ -319,9 +360,61 @@ pub(crate) fn application_menu_overlay(
         ),
         regions[1],
     );
+    // Only use otherwise empty rows below the last action. Keep the hit
+    // regions and scrolling geometry identical for every menu group.
+    if item_viewport_height >= viewport.len() + 7
+        && let Some(item) = items.get(selected)
+    {
+        let area = Rect::new(
+            regions[1].x + 1,
+            regions[1].bottom() - 6,
+            regions[1].width - 2,
+            5,
+        );
+        selected_action_detail(frame, area, palette, item);
+    }
     frame.render_widget(
-        Paragraph::new("Esc/F12 close · Enter open · ↑/↓ select · ←/→ groups")
-            .style(menu_base.add_modifier(Modifier::DIM)),
+        Paragraph::new("Esc/F12 close · Enter open · ↑/↓ select · ←/→ groups").style(if themed {
+            menu_base.fg(palette.informational)
+        } else {
+            menu_base.add_modifier(Modifier::DIM)
+        }),
         regions[2],
+    );
+}
+
+fn selected_action_detail(
+    frame: &mut Frame,
+    area: Rect,
+    p: ThemePalette,
+    item: &yoctui_model::MenuItem,
+) {
+    use yoctui_model::OperatorActionSafety;
+    let (kind, tone) = if !item.enabled() {
+        ("Unavailable", p.warning)
+    } else {
+        match item.safety {
+            OperatorActionSafety::ReadOnly => ("Read-only", p.informational),
+            OperatorActionSafety::ConfirmationRequired => ("Confirmation required", p.warning),
+            OperatorActionSafety::DestructiveConfirmation => ("Destructive action", p.error),
+        }
+    };
+    let display = item.disabled_reason.as_deref().unwrap_or(&item.description);
+    let title = Line::from(vec![
+        Span::styled(format!(" {kind} "), p.keycap(tone)),
+        Span::styled(
+            format!(" {} ", item.label),
+            p.surface().add_modifier(Modifier::BOLD),
+        ),
+    ]);
+    frame.render_widget(
+        Paragraph::new(display).wrap(Wrap { trim: true }).block(
+            Block::bordered()
+                .title(title)
+                .border_style(Style::default().fg(tone))
+                .style(p.navigation_surface())
+                .padding(ratatui::widgets::Padding::horizontal(1)),
+        ),
+        area,
     );
 }
