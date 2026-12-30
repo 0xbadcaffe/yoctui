@@ -252,7 +252,7 @@
             "modal bindings trap unmatched global shortcuts"
         );
 
-        let rendered = |screen| {
+        let rendered = |screen, footer_only: bool| {
             let mut app = yoctui_model::App::new(32, 8192);
             app.screen = screen;
             app.focus = yoctui_model::FocusTarget::Workspace;
@@ -260,15 +260,19 @@
             terminal
                 .draw(|frame| yoctui_ui::render_at(frame, &app, UNIX_EPOCH))
                 .unwrap();
-            terminal
-                .backend()
-                .buffer()
-                .content
+            let buffer = terminal.backend().buffer();
+            // Workspace hints (e.g. "F3  Job history") are independent of the shortcut rail.
+            let first_row = if footer_only {
+                buffer.area.height - yoctui_app::workbench_footer_height(buffer.area.height)
+            } else {
+                0
+            };
+            buffer.content[usize::from(first_row) * usize::from(buffer.area.width)..]
                 .iter()
                 .map(|cell| cell.symbol())
                 .collect::<String>()
         };
-        let help = rendered(AppScreen::Help);
+        let help = rendered(AppScreen::Help, false);
         for shortcut in yoctui_model::FUNCTION_SHORTCUTS {
             let documented = format!("{} {}", shortcut.key_label, shortcut.action_label);
             assert!(help.contains(&documented), "Help lost {documented}: {help}");
@@ -282,9 +286,10 @@
             AppScreen::Recipes,
             AppScreen::Images,
         ] {
-            let footer = rendered(screen);
+            let footer = rendered(screen, true);
+            assert!(footer.contains("F1 Help") && footer.contains("F12 Menu"), "{screen:?}: {footer}");
             for shortcut in yoctui_model::FUNCTION_SHORTCUTS {
-                if footer.contains(shortcut.key_label) {
+                if footer.split(|c: char| !c.is_ascii_alphanumeric()).any(|key| key == shortcut.key_label) {
                     let documented = format!("{} {}", shortcut.key_label, shortcut.action_label);
                     assert!(
                         footer.contains(&documented),
