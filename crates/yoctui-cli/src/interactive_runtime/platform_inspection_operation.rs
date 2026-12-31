@@ -98,6 +98,9 @@ impl InteractiveRuntime {
         {
             return;
         }
+        if let Some(request) = take_menuconfig_refresh(&mut self.app) {
+            self.begin_platform_inspection(request);
+        }
         let Some(request) = self.pending_platform_inspections.pop_front() else {
             return;
         };
@@ -276,6 +279,25 @@ async fn initialize_platform_profile(
         "platform inspection initializer selected a different BUILDDIR"
     );
     Ok(response.environment)
+}
+
+// Hidden workspaces use normal lazy inspection when reopened. Never start a
+// metadata query behind an unrelated screen or bypass the capability check.
+fn take_menuconfig_refresh(app: &mut App) -> Option<PlatformInspectionRequest> {
+    let (workbench, action) = match app.screen {
+        Screen::Kernel if !app.kernel_debug.visible => (&mut app.kernel, Action::InspectKernel),
+        Screen::Firmware => (&mut app.firmware, Action::InspectFirmware),
+        _ => return None,
+    };
+    if !std::mem::take(&mut workbench.refresh_after_menuconfig)
+        || !matches!(workbench.inventory, PlatformInventoryState::NotLoaded)
+        || app.is_offline()
+    {
+        return None;
+    }
+    compatibility_workspace_action(app, action)
+        .as_ref()
+        .and_then(PlatformInspectionRequest::from_effect)
 }
 
 fn failed_action(request: PlatformInspectionRequest, message: String) -> Action {

@@ -119,13 +119,13 @@ impl App {
 
     pub fn reconcile_platform_menuconfigs(&mut self) {
         reconcile_platform_terminal(
-            &mut self.kernel.menuconfig_terminal,
+            &mut self.kernel,
             &self.daemon,
             self.workspace.build_dir.as_deref(),
             "kernel menuconfig",
         );
         reconcile_platform_terminal(
-            &mut self.firmware.menuconfig_terminal,
+            &mut self.firmware,
             &self.daemon,
             self.workspace.build_dir.as_deref(),
             "u-boot menuconfig",
@@ -316,7 +316,7 @@ impl App {
 }
 
 fn reconcile_platform_terminal(
-    terminal: &mut PlatformTerminalState,
+    workbench: &mut PlatformWorkbench,
     daemon: &ClientDaemonView,
     build_dir: Option<&Path>,
     platform_name: &str,
@@ -324,6 +324,7 @@ fn reconcile_platform_terminal(
     if daemon.status != ClientReplicaStatus::Current {
         return;
     }
+    let terminal = &mut workbench.menuconfig_terminal;
     if terminal.name.is_none() {
         let recovered = daemon
             .pty_sessions
@@ -362,6 +363,19 @@ fn reconcile_platform_terminal(
             return;
         };
         if session.lifecycle.is_terminal() {
+            // The first successful menuconfig can create the recipe's source
+            // and build roots. The pre-launch inventory is now stale.
+            if session.lifecycle == ClientDaemonLifecycle::Exited
+                && daemon.pty_details.iter().any(|details| {
+                    details.id == session_id
+                        && details.kind == ClientDaemonPtyKind::Menuconfig
+                        && details.exit_code == Some(0)
+                        && build_dir == Some(Path::new(&details.cwd))
+                })
+            {
+                workbench.inventory = PlatformInventoryState::NotLoaded;
+                workbench.refresh_after_menuconfig = true;
+            }
             *terminal = PlatformTerminalState::default();
         }
         return;

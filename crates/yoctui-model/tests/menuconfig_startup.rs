@@ -158,3 +158,51 @@ fn firmware_launch_does_not_queue_a_second_bitbake_behind_the_kernel() {
     );
     assert!(app.firmware.menuconfig_terminal.name.is_none());
 }
+
+#[test]
+fn clean_menuconfig_exit_invalidates_only_its_build_inventory_once() {
+    for screen in [Screen::Kernel, Screen::Firmware] {
+        let mut app = preparing(screen);
+        if screen == Screen::Firmware {
+            app.firmware.menuconfig_terminal = std::mem::take(&mut app.kernel.menuconfig_terminal);
+            app.daemon.pty_sessions[0].name = "u-boot menuconfig".into();
+        }
+        app.kernel.inventory = PlatformInventoryState::Failed("old kernel".into());
+        app.firmware.inventory = PlatformInventoryState::Failed("old firmware".into());
+        app.screen = Screen::Tasks;
+        app.daemon.pty_sessions[0].lifecycle = ClientDaemonLifecycle::Exited;
+        app.daemon.pty_details[0].exit_code = Some(0);
+        app.reconcile_platform_menuconfigs();
+        assert_eq!(app.screen, Screen::Tasks);
+        let (changed, untouched) = if screen == Screen::Kernel {
+            (&mut app.kernel, &app.firmware)
+        } else {
+            (&mut app.firmware, &app.kernel)
+        };
+        assert_eq!(changed.inventory, PlatformInventoryState::NotLoaded);
+        assert!(std::mem::take(&mut changed.refresh_after_menuconfig));
+        assert!(matches!(
+            untouched.inventory,
+            PlatformInventoryState::Failed(_)
+        ));
+        app.reconcile_platform_menuconfigs();
+        assert!(!app.kernel.refresh_after_menuconfig && !app.firmware.refresh_after_menuconfig);
+    }
+}
+
+#[test]
+fn failed_lost_or_unrelated_menuconfig_does_not_start_metadata_work() {
+    for (state, code, cwd) in [
+        (ClientDaemonLifecycle::Exited, Some(1), "/work/build"),
+        (ClientDaemonLifecycle::Lost, None, "/work/build"),
+        (ClientDaemonLifecycle::Exited, Some(0), "/other/build"),
+    ] {
+        let mut app = preparing(Screen::Kernel);
+        app.daemon.pty_sessions[0].lifecycle = state;
+        app.daemon.pty_details[0].exit_code = code;
+        app.daemon.pty_details[0].cwd = cwd.into();
+        app.reconcile_platform_menuconfigs();
+        assert!(!app.kernel.refresh_after_menuconfig);
+        assert!(!app.platform_menuconfig_busy());
+    }
+}

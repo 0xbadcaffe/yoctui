@@ -404,6 +404,7 @@ pub struct PlatformWorkbench {
     pub device_tree_selection: usize,
     pub tree: DeviceTreeIndex,
     pub menuconfig_terminal: PlatformTerminalState,
+    pub refresh_after_menuconfig: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
