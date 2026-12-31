@@ -30,15 +30,18 @@ assert sys.argv[4] == '-R'
 config = Path(sys.argv[5]).read_text()
 assert 'OE_TERMINAL = "custom"' in config
 assignments = {}
+immediate = {'BB_NUMBER_THREADS', 'BB_NUMBER_PARSE_THREADS', 'PARALLEL_MAKE'}
 for line in config.splitlines():
-    match = re.fullmatch(r'([A-Za-z_:\-]+) = "(.*)"', line)
+    match = re.fullmatch(r'([A-Za-z_:\-]+) (:=|=) "(.*)"', line)
     assert match, f'not a .conf assignment: {line}'
-    key, value = match.groups()
+    key, operator, value = match.groups()
+    assert operator == (':=' if key in immediate else '='), line
     if value.startswith('${@bytes.fromhex('):
         expression = re.fullmatch(r"\$\{@bytes.fromhex\('([0-9a-f]*)'\).decode\('utf-8'\)\}", value)
         assert expression, value
         value = bytes.fromhex(expression[1]).decode('utf-8')
     assignments[key] = value
+assert immediate <= assignments.keys()
 assert assignments['OE_TERMINAL_CUSTOMCMD'] == os.environ['OE_TERMINAL_CUSTOMCMD']
 assert "PATH:prepend:task-devshell" in config
 assert os.environ['OE_TERMINAL'] == 'custom'
