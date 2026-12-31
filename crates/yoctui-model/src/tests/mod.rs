@@ -359,6 +359,7 @@ pub(crate) fn ux_terminal_fixture(
     });
     app
 }
+mod build_authority_loss;
 mod coexistence_diagnostic_distinguishes_nominal_busy_and_unknown;
 mod completed_builds_are_retained_in_session_history;
 mod config_compare_explains_scope_loading_and_missing_detail;
