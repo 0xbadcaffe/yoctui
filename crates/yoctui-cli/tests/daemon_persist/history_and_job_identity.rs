@@ -233,6 +233,22 @@ fn daemon_job_identity_real_daemon_preserves_recovery_across_report_owners() {
         (after.jobs[3].id, after.jobs[3].kind),
         (JobId(4), JobKind::Security)
     );
+    // Check while the daemon is still alive. A shutdown-only save loses these
+    // jobs if the laptop loses power or the service is killed.
+    let state_paths = persist_paths_for(&root.join("state")).unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    loop {
+        let saved = read_persisted_state(&state_paths).unwrap().unwrap();
+        if saved.job_history == after.jobs {
+            break;
+        }
+        assert!(
+            std::time::Instant::now() < deadline,
+            "{:?}",
+            saved.job_history
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
     drop(connection);
     drop(daemon);
 }

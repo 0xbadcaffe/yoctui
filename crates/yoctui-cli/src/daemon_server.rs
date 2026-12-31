@@ -22,6 +22,7 @@ use yoctui_protocol::{
 
 mod background;
 mod budget;
+mod checkpoint;
 mod client_requests;
 mod commands;
 mod compatibility;
@@ -137,16 +138,15 @@ pub(crate) async fn run_daemon_foreground(
             .iter()
             .map(|session| session.id.0),
     );
-    write_persisted_state(
-        &persist_paths,
-        &DaemonPersistedState::capture(
-            daemon_journal.snapshot(),
-            unix_ms(),
-            record.boot_id.clone(),
-            Vec::new(),
-            PersistedPreferences::default(),
-        ),
-    )?;
+    let initial_state = DaemonPersistedState::capture(
+        daemon_journal.snapshot(),
+        unix_ms(),
+        record.boot_id.clone(),
+        Vec::new(),
+        PersistedPreferences::default(),
+    );
+    write_persisted_state(&persist_paths, &initial_state)?;
+    let mut checkpoint = checkpoint::Checkpoint::new(initial_state);
     write_runtime_record(&paths, &record)?;
     eprintln!(
         "{} Yoctui daemon ready: pid {} instance {}",
@@ -443,7 +443,16 @@ pub(crate) async fn run_daemon_foreground(
             ));
         }
         clients = remaining_clients;
+        checkpoint
+            .poll(
+                services.daemon_journal.snapshot(),
+                &persist_paths,
+                &record.boot_id,
+            )
+            .await;
     }
+    // Never let an older background write overwrite the final state.
+    checkpoint.finish().await;
     write_persisted_state(
         &persist_paths,
         &DaemonPersistedState::capture(
