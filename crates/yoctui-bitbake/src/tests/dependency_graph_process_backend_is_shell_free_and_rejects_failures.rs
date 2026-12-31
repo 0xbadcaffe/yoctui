@@ -156,14 +156,10 @@ async fn process_backend_cancellation_acknowledges_a_hung_child() {
 #[tokio::test]
 async fn process_backend_escalates_after_configured_cancellation_timeout() {
     let script = fixture_script("term-ignoring-bitbake");
-    fs::write(
+    crate::test_support::write_executable(
         &script,
-        "#!/bin/sh\ntrap '' TERM\nwhile :; do sleep 1; done\n",
-    )
-    .unwrap();
-    let mut permissions = fs::metadata(&script).unwrap().permissions();
-    permissions.set_mode(0o700);
-    fs::set_permissions(&script, permissions).unwrap();
+        "#!/bin/sh\ntrap '' TERM\necho ready\nexec sleep 15\n",
+    );
     let mut backend =
         shell_backend(script.clone()).with_cancellation_timeout(Duration::from_millis(20));
     backend
@@ -174,10 +170,22 @@ async fn process_backend_escalates_after_configured_cancellation_timeout() {
         })
         .await
         .unwrap();
-    tokio::time::timeout(Duration::from_secs(2), backend.cancel_build())
-        .await
-        .unwrap()
-        .unwrap();
+    // Wait for the signal handler, then await the actual child exit. The
+    // cancellation request only schedules work on this test's Tokio runtime.
+    tokio::time::timeout(Duration::from_secs(2), async {
+        assert!(matches!(
+            backend.next_event().await.unwrap(),
+            BackendEvent::BuildStarted
+        ));
+        assert!(
+            matches!(backend.next_event().await.unwrap(), BackendEvent::Log(line)
+            if line.message.contains("ready"))
+        );
+        backend.cancel_build().await.unwrap();
+        assert_eq!(backend.collect().await.unwrap(), (false, None));
+    })
+    .await
+    .expect("SIGTERM-resistant fixture must be killed and reaped");
     fs::remove_file(script).unwrap();
 }
 
