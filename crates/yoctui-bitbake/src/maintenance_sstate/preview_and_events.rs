@@ -102,16 +102,3 @@ where
         result => result,
     }
 }
-
-async fn spawn_process(process: &mut Command) -> std::io::Result<Child> {
-    for attempt in 1..=SPAWN_ATTEMPTS {
-        match process.spawn() {
-            Ok(child) => return Ok(child),
-            Err(error) if attempt < SPAWN_ATTEMPTS && is_transient_spawn_error(&error) => {
-                tokio::time::sleep(SPAWN_RETRY_DELAY).await;
-            }
-            Err(error) => return Err(error),
-        }
-    }
-    unreachable!("the bounded spawn loop always returns")
-}

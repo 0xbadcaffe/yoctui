@@ -11,7 +11,7 @@ pub(crate) fn terminal_session_panes(frame: &mut Frame, app: &App, area: Rect) {
         let session_index = app.terminal_pane_session_index(id, index, pane_count);
         let session = session_index.and_then(|index| app.daemon.pty_sessions.get(index));
         let title = session
-            .map(|session| format!(" {} #{} {:?} ", session.name, id.0, session.lifecycle))
+            .map(|session| format!(" {} #{} {:?} ", session.name, session.id, session.lifecycle))
             .unwrap_or_else(|| format!(" pane #{} ", id.0));
         let screen = session.and_then(|session| app.terminal_screen(session.id));
         let details = session.and_then(|session| {

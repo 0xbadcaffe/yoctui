@@ -94,10 +94,19 @@ fn artifact_context(app: &App, width: u16) -> [Line<'static>; 2] {
         hint("Ctrl+u", "Clear");
     } else {
         if app.build_environment.connected() {
-            hint(
-                "i",
-                &format!("Select image ({})", app.available_images.len()),
-            );
+            use yoctui_model::ClientMetadataStatus as Metadata;
+            match &app.daemon.metadata {
+                Metadata::Connecting | Metadata::Loading if app.available_images.is_empty() => {
+                    hint("i", "Loading recipes…");
+                }
+                Metadata::Failed(_) if app.available_images.is_empty() => {
+                    hint("i", "Recipe scan failed");
+                }
+                _ => hint(
+                    "i",
+                    &format!("Select image ({})", app.available_images.len()),
+                ),
+            }
             hint("b", "Review build");
         }
         if app.image_artifact_selection.is_some() {
@@ -128,6 +137,9 @@ pub(crate) fn image_artifacts_workspace(frame: &mut Frame, app: &App, area: Rect
         area.width.saturating_sub(2),
     ));
     match &app.image_artifacts {
+        ImageArtifactInventoryState::NotLoaded if app.waiting_for_image_machine() => {
+            lines.push(Line::from("Waiting for BitBake to report MACHINE…"));
+        }
         ImageArtifactInventoryState::NotLoaded => {
             lines.push(Line::from("Artifacts not loaded. Press Alt+r to scan."));
         }

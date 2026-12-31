@@ -6,6 +6,15 @@ mod reset_pane_subfocus_to_rootfs_composition_unavailable;
 mod rootfs_composition;
 mod rootfs_composition_failed_to_append_sdk_publish_toml_editor;
 
+fn empty_picker_notice(app: &App, empty: &str) -> Option<String> {
+    match &app.daemon.metadata {
+        // Let the live header show progress and clear it when inventory arrives.
+        ClientMetadataStatus::Connecting | ClientMetadataStatus::Loading => None,
+        ClientMetadataStatus::Failed(reason) => Some(format!("Recipe inventory failed. {reason}")),
+        _ => Some(empty.into()),
+    }
+}
+
 pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
     match &action {
         Action::ResetPaneSubfocus

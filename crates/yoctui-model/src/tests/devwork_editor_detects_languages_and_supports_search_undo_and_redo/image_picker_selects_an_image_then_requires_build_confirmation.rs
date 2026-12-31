@@ -95,3 +95,54 @@ fn recipe_operations_choose_their_recipe_without_leaving_the_current_flow() {
             if targets == &vec!["systemd".to_owned()]
     ));
 }
+
+#[test]
+fn empty_image_picker_distinguishes_pending_failed_and_finished_scans() {
+    let mut app = App::new(10, 1000);
+    for status in [
+        ClientMetadataStatus::Connecting,
+        ClientMetadataStatus::Loading,
+    ] {
+        app.daemon.metadata = status;
+        let _ = update(&mut app, Action::OpenImagePicker(vec![]));
+        assert!(app.notification.is_none());
+        assert!(app.active_dialog().is_none());
+    }
+    app.daemon.metadata = ClientMetadataStatus::Failed("parse failed".into());
+    let _ = update(&mut app, Action::OpenImagePicker(vec![]));
+    assert!(
+        app.notification
+            .as_deref()
+            .unwrap()
+            .contains("parse failed")
+    );
+    app.daemon.metadata = ClientMetadataStatus::Ready;
+    let _ = update(&mut app, Action::OpenImagePicker(vec![]));
+    assert!(
+        app.notification
+            .as_deref()
+            .unwrap()
+            .contains("No image recipes")
+    );
+}
+
+#[test]
+fn image_scan_waits_for_initial_machine_without_consuming_a_generation() {
+    let mut app = App::new(10, 1000);
+    app.daemon.metadata = ClientMetadataStatus::Connecting;
+    assert!(app.waiting_for_image_machine());
+    assert!(update(&mut app, Action::BeginImageArtifactInventory).is_none());
+    assert!(app.notification.is_none());
+    assert_eq!(app.image_artifact_request_generation, 0);
+    app.daemon.metadata = ClientMetadataStatus::Ready;
+    assert!(!app.waiting_for_image_machine());
+    assert!(update(&mut app, Action::RefreshImageArtifactInventory).is_none());
+    assert!(app.notification.take().unwrap().contains("MACHINE"));
+    app.workspace
+        .variables
+        .insert("MACHINE".into(), "qemux86-64".into());
+    assert!(
+        matches!(update(&mut app, Action::RefreshImageArtifactInventory),
+        Some(Effect::GetImageArtifacts(request)) if request.generation == 1 && request.machine == "qemux86-64")
+    );
+}

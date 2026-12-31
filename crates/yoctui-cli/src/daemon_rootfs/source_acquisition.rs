@@ -192,7 +192,8 @@ async fn run_source_command(
         ),
         "rootfs metadata query cancelled"
     );
-    let mut child = tokio::process::Command::new(command.executable)
+    let mut process = tokio::process::Command::new(command.executable);
+    process
         .args(command.arguments)
         .current_dir(build)
         .env_clear()
@@ -201,9 +202,15 @@ async fn run_source_command(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .process_group(0)
-        .kill_on_drop(true)
-        .spawn()
-        .context("could not start authorized rootfs variable query")?;
+        .kill_on_drop(true);
+    let mut child = tokio::select! {
+        biased;
+        _ = &mut *cancelled => anyhow::bail!("rootfs metadata query cancelled"),
+        _ = tokio::time::sleep_until(deadline) => anyhow::bail!("rootfs metadata query timed out"),
+        result = yoctui_bitbake::spawn_with_busy_retry(&mut process) => {
+            result.context("could not start authorized rootfs variable query")?
+        }
+    };
     let group = child
         .id()
         .context("rootfs query child identity unavailable")? as i32;

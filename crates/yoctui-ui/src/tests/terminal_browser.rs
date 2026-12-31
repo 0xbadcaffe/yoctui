@@ -21,6 +21,7 @@ fn terminal_browser_tree_filters_old_sessions_and_console_keeps_navigator() {
     for (width, height) in [(80, 24), (100, 30), (160, 48), (240, 80)] {
         let text = rendered_text(&app, width, height);
         assert!(text.contains("VISIBLE_SESSION_26"), "{text}");
+        assert!(text.contains("shell-26 #26 Running"), "{text}");
         assert!(text.contains("Navigator"), "{text}");
         assert!(!text.contains("Inspector:"), "{text}");
         assert!(!text.contains("session tree"), "{text}");

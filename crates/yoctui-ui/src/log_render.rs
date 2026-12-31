@@ -126,15 +126,14 @@ pub(crate) fn log_actions(
     selected.map_or_else(
         || "Actions unavailable — no selected entry · E Export view".into(),
         |entry| {
-            let bookmark = if app.logs.is_bookmarked(entry.id) {
-                "Remove"
-            } else {
-                "Bookmark"
+            let bookmark = match (app.logs.is_bookmarked(entry.id), width >= 96) {
+                (true, true) => "Remove bookmark",
+                (true, false) => "Remove",
+                (false, _) => "Bookmark",
             };
             if width >= 96 {
-                let mut value = format!(
-                    "Actions C Copy entry · E Export view · m {bookmark} bookmark · [/] bookmarks"
-                );
+                let mut value =
+                    format!("Actions C Copy entry · E Export view · m {bookmark} · [/] bookmarks");
                 if entry.path.is_some() {
                     value.push_str(" · o Open source log");
                 }

@@ -411,6 +411,15 @@ pub(crate) fn transient_status_tone(kind: TransientStatusKind) -> StatusTone {
 
 fn header_bitbake_status(app: &App) -> (&'static str, StatusTone) {
     if app.daemon.status == yoctui_model::ClientReplicaStatus::Current {
+        if app.daemon.bitbake == yoctui_model::ClientDaemonLifecycle::Disconnected {
+            use yoctui_model::ClientMetadataStatus as Metadata;
+            match app.daemon.metadata {
+                Metadata::Connecting => return ("Connecting", StatusTone::Pending),
+                Metadata::Loading => return ("Loading", StatusTone::Pending),
+                Metadata::Ready => return ("Idle", StatusTone::Info),
+                _ => {}
+            }
+        }
         (
             daemon_lifecycle_label(app.daemon.bitbake),
             daemon_lifecycle_tone(app.daemon.bitbake),

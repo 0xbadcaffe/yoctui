@@ -78,7 +78,7 @@ def start_terminal(root, environment, width, height, *arguments):
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", height, width, 0, 0))
     try:
         process = subprocess.Popen(
-            [binary_path(root), *arguments], stdin=slave, stdout=slave, stderr=slave,
+            [binary_path(root, environment), *arguments], stdin=slave, stdout=slave, stderr=slave,
             preexec_fn=become_session_leader, env=environment,
         )
     except BaseException:
@@ -194,5 +194,12 @@ class TerminalAcceptance:
         if self.process.returncode != 0:
             tail = bytes(self.raw[-4096:]).decode("utf-8", "replace")
             raise AssertionError(f"PTY did not exit cleanly: {self.process.returncode}\n{tail}")
-        if b"\x1b[?1049h" not in self.raw or b"\x1b[?1049l" not in self.raw:
+        entered = self.raw.rfind(b"\x1b[?1049h")
+        if entered < 0 or self.raw.rfind(b"\x1b[?1049l") < entered:
             raise AssertionError("PTY alternate screen was not entered and restored")
+        # A previous cleanup (e.g. around launching an editor) cannot prove
+        # the last active terminal mode was released before returning to Bash.
+        for mode in (1000, 1002, 1003, 1006, 2004):
+            prefix = f"\x1b[?{mode}".encode()
+            if self.raw.rfind(prefix + b"h") > self.raw.rfind(prefix + b"l"):
+                raise AssertionError(f"PTY left terminal mode {mode} enabled")

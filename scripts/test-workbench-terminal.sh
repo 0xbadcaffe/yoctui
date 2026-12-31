@@ -23,7 +23,7 @@ if [[ -z "$test_binary" ]]; then
   cargo test -q -p yoctui-protocol --lib next_generation_pty
   cargo test -q -p yoctui-e2e --lib next_generation_pty
   cargo build -q -p yoctui
-  test_binary="$repo_root/target/debug/yoctui"
+  test_binary="$(realpath "${CARGO_TARGET_DIR:-target}/debug/yoctui")"
 else
   test_binary="$(realpath -- "$test_binary")"
   test -x "$test_binary"

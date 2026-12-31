@@ -196,3 +196,34 @@ fn short_terminals_keep_target_notice_and_shortcuts_on_distinct_rows() {
         assert!(keys.contains("F12 Menu"), "{keys}");
     }
 }
+
+#[test]
+fn images_show_scan_state_until_inventory_is_ready() {
+    use yoctui_model::ClientMetadataStatus as Metadata;
+    let mut app = App::new(32, 8192);
+    app.daemon.status = yoctui_model::ClientReplicaStatus::Current;
+    app.screen = Screen::Images;
+    for (stage, expected) in [
+        (Metadata::Connecting, "Loading recipes"),
+        (Metadata::Loading, "Loading recipes"),
+        (Metadata::Failed("timeout".into()), "Recipe scan failed"),
+        (Metadata::Ready, "Select image (0)"),
+    ] {
+        app.daemon.metadata = stage;
+        let mut terminal = Terminal::new(TestBackend::new(160, 48)).unwrap();
+        terminal
+            .draw(|frame| render_at(frame, &app, UNIX_EPOCH))
+            .unwrap();
+        let text: String = terminal
+            .backend()
+            .buffer()
+            .content
+            .iter()
+            .map(|cell| cell.symbol())
+            .collect();
+        assert!(text.contains(expected), "{text}");
+        if !matches!(app.daemon.metadata, Metadata::Failed(_)) {
+            assert!(!text.contains("BitBake: – Disconnected"), "{text}");
+        }
+    }
+}

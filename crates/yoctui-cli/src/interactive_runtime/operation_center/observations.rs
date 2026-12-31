@@ -292,6 +292,14 @@ impl OperationCenter {
                 let key = Key::Daemon(job.id);
                 observed.insert(key);
                 let state = match job.lifecycle {
+                    ClientDaemonLifecycle::Connecting
+                        if job.kind == ClientDaemonJobKind::BitBakeBuild =>
+                    {
+                        State::Active {
+                            stage: "Preparing",
+                            units: None,
+                        }
+                    }
                     ClientDaemonLifecycle::Connecting => State::Active {
                         stage: "Queued",
                         units: None,

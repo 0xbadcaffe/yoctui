@@ -8,6 +8,9 @@ use std::{
     time::Duration,
 };
 
+#[cfg(test)]
+use crate::process_output::SPAWN_RETRY_DELAY;
+use crate::process_output::spawn_process;
 use thiserror::Error;
 use tokio::{
     io::{AsyncWrite, AsyncWriteExt},
@@ -22,13 +25,12 @@ use yoctui_model::{
     PrServiceOperation, PrServiceRequest, SstateCleanupMode, SstateCleanupPreview,
     SstateCleanupRequest, SstateReadinessMode, SstateReadinessRequest,
 };
+#[cfg(test)]
 use yoctui_utils::is_transient_spawn_error;
 
 const SSTATE_EVENT_CHANNEL_CAPACITY: usize = 64;
 const SSTATE_OPERATION_TIMEOUT: Duration = Duration::from_secs(60 * 60);
 const MAX_PREVIEW_OUTPUT_BYTES: usize = 8 * 1024 * 1024;
-const SPAWN_ATTEMPTS: usize = 4;
-const SPAWN_RETRY_DELAY: Duration = Duration::from_millis(5);
 
 include!("maintenance_sstate/capability_inspection.rs");
 include!("maintenance_sstate/filesystem_validation.rs");

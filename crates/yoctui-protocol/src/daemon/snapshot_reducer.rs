@@ -235,7 +235,11 @@ fn preserve_build_timing(snapshot: &DaemonSnapshot, event: &mut DaemonEvent) {
 fn apply_build_event(snapshot: &mut DaemonSnapshot, event: DaemonBuildEvent) {
     update_build_progress(snapshot, &event);
     if matches!(event, DaemonBuildEvent::Reset { .. }) {
-        snapshot.build_events.clear();
+        // A new job resets its task history, not the environment. Clients can
+        // attach before BitBake finishes parsing and publishes a new inventory.
+        snapshot
+            .build_events
+            .retain(|item| matches!(item, DaemonBuildEvent::Workspace { .. }));
     }
 
     match &event {

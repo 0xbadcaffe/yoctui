@@ -72,3 +72,45 @@ fn daemon_jobs_populate_shared_job_history() {
     assert_eq!(app.job_summary().active, 1);
     assert_eq!(app.job_summary().recent_completed, 1);
 }
+
+#[test]
+fn running_job_uses_completion_events_between_bitbake_stats_samples() {
+    use yoctui_protocol::daemon::{
+        DaemonBuildProgress, JobId, JobKind, JobSummary, LifecycleState,
+    };
+    let mut snapshot =
+        compatibility_workspace_daemon_snapshot(&compatibility_workspace_authority(1));
+    let running = JobSummary {
+        id: JobId(10),
+        kind: JobKind::BitBakeBuild,
+        label: "BitBake build core-image-minimal".into(),
+        lifecycle: LifecycleState::Running,
+        progress_current: Some(0),
+        progress_total: Some(4375),
+        exit_code: None,
+    };
+    snapshot.jobs = vec![
+        JobSummary {
+            id: JobId(8),
+            lifecycle: LifecycleState::Exited,
+            ..running.clone()
+        },
+        JobSummary {
+            id: JobId(9),
+            kind: JobKind::Raw,
+            ..running.clone()
+        },
+        running,
+    ];
+    snapshot.build_progress = Some(DaemonBuildProgress {
+        completed: 191,
+        total: Some(4375),
+        ..Default::default()
+    });
+    let mut app = yoctui_model::App::new(16, 4096);
+    DaemonClientSnapshot::default().replace_app(&mut app, snapshot);
+    assert_eq!(app.build.completed, 191);
+    assert_eq!(app.daemon.jobs[0].progress_current, Some(0));
+    assert_eq!(app.daemon.jobs[1].progress_current, Some(0));
+    assert_eq!(app.daemon.jobs[2].progress_current, Some(191));
+}

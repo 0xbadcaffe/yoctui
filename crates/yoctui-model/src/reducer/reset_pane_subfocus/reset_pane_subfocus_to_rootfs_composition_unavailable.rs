@@ -41,7 +41,10 @@ fn open_image_picker(app: &mut App, images: &mut Vec<String>) {
         .and_then(|target| images.iter().position(|image| image == target))
         .unwrap_or(0);
     if images.is_empty() {
-        app.notification = Some("No image recipes were discovered in the active layers.".into());
+        app.notification = empty_picker_notice(
+            app,
+            "No image recipes were discovered in the active layers.",
+        );
     } else {
         open_dialog(
             app,
@@ -129,8 +132,10 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                 .and_then(|identity| recipes.iter().position(|recipe| recipe == identity))
                 .unwrap_or(0);
             if recipes.is_empty() {
-                app.notification =
-                    Some("No recipes with authoritative provider paths were discovered.".into());
+                app.notification = empty_picker_notice(
+                    app,
+                    "No recipes with authoritative provider paths were discovered.",
+                );
             } else {
                 open_dialog(
                     app,

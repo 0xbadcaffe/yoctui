@@ -110,3 +110,82 @@ fn current_inventory_updates_keep_the_selected_provider_and_reject_old_results()
     );
     assert_eq!(app.workspace.recipes[app.recipe_selection].name, "c");
 }
+
+#[test]
+fn reattach_during_build_preparation_keeps_machine_and_image_picker() {
+    let mut snapshot =
+        compatibility_workspace_daemon_snapshot(&compatibility_workspace_authority(1));
+    snapshot.build_events.clear();
+    let mut client = crate::DaemonClientSnapshot::default();
+    let mut live = App::new(100, 4096);
+    client.replace_app(&mut live, snapshot.clone());
+    let target = "core-image-minimal";
+    let mut send = |index, event| {
+        client
+            .apply_event_to_app(
+                &mut live,
+                &SequencedEvent {
+                    sequence: snapshot.sequence + index,
+                    generation: snapshot.generation + index,
+                    event: DaemonEvent::Build(event),
+                },
+            )
+            .unwrap();
+    };
+    send(
+        1,
+        DaemonBuildEvent::Workspace {
+            data: WorkspaceData {
+                build_dir: Some("/fixture/build".into()),
+                source_dir: Some("/fixture/source".into()),
+                variables: [("MACHINE".into(), "qemux86-64".into())].into(),
+                variable_provenance: Default::default(),
+                variable_provenance_chain: Default::default(),
+                bitbake_version: None,
+                release: None,
+                layers: vec![],
+                recipes: vec![RecipeData {
+                    name: target.into(),
+                    file: Some(format!("/fixture/source/{target}.bb")),
+                    version: None,
+                    layer: None,
+                    preferred_version: None,
+                    append_count: None,
+                }],
+            },
+        },
+    );
+    send(
+        2,
+        DaemonBuildEvent::ParseProgress {
+            current: Some(8),
+            total: Some(10),
+        },
+    );
+    send(
+        3,
+        DaemonBuildEvent::Reset {
+            targets: vec![target.into()],
+        },
+    );
+    let retained = client.snapshot.unwrap();
+    assert!(
+        !retained
+            .build_events
+            .iter()
+            .any(|e| matches!(e, DaemonBuildEvent::ParseProgress { .. }))
+    );
+    let mut attached = App::new(100, 4096);
+    crate::DaemonClientSnapshot::default().replace_app(&mut attached, retained);
+    assert_eq!(
+        attached
+            .workspace
+            .variables
+            .get("MACHINE")
+            .map(String::as_str),
+        Some("qemux86-64")
+    );
+    assert_eq!(attached.available_images, [target]);
+    assert_eq!(attached.build.target.as_deref(), Some(target));
+    assert_eq!(live.available_images, attached.available_images);
+}

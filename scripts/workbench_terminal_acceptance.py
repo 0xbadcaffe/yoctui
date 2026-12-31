@@ -1,7 +1,7 @@
 """Live multi-client terminal regression, launched by test-workbench-terminal.sh."""
 
+import atexit
 import codecs
-import hashlib
 import json
 import fcntl
 import os
@@ -194,25 +194,15 @@ def semantic(raw):
 
 def send_and_expect(master, process, keys, expected, label, seconds=2):
     os.write(master, keys)
-    raw = collect(master, seconds)
-    text = screens[master].text()
-    if expected not in text:
-        raise SystemExit(
-            f"{label} did not render {expected!r} (returncode={process.poll()}): "
-            f"text={text[-4000:]!r} raw={raw[-1000:]!r}"
-        )
-    if "�" in text:
-        raise SystemExit(f"{label} emitted a replacement glyph")
-    return text
+    return expect_eventually(master, process, expected, label, seconds)
 
 
-def expect_eventually(master, process, expected, label, seconds=8):
-    raw = bytearray()
+def expect_eventually(master, process, expected, label, seconds=8, *, copies=1):
     deadline = time.monotonic() + seconds
     while time.monotonic() < deadline:
-        raw.extend(collect(master, .25))
+        collect(master, .25)
         text = screens[master].text()
-        if expected in text:
+        if text.count(expected) >= copies:
             if "�" in text:
                 raise SystemExit(f"{label} emitted a replacement glyph")
             return text
@@ -244,6 +234,17 @@ def become_session_leader():
     fcntl.ioctl(0, termios.TIOCSCTTY, 0)
 
 
+def close_client(process):
+    # Reap clients before the caller removes its temporary XDG directories.
+    if process.poll() is None:
+        process.terminate()
+        try:
+            process.wait(timeout=3)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=2)
+
+
 def start_client(label):
     master, slave = pty.openpty()
     screens[master] = Screen()
@@ -262,19 +263,20 @@ def start_client(label):
         env=os.environ.copy(),
         preexec_fn=become_session_leader,
     )
+    atexit.register(close_client, process)
     os.close(slave)
     startup = bytearray()
     deadline = time.monotonic() + 8
     while time.monotonic() < deadline and (
         b"\x1b[?1049h" not in startup
         or b"yoctui" not in startup.lower()
-        or b"connected" not in startup.lower()
+        or "Connected/Local" not in screens[master].text()
     ):
         startup.extend(collect(master, .2))
     if (
         b"\x1b[?1049h" not in startup
         or b"yoctui" not in startup.lower()
-        or b"connected" not in startup.lower()
+        or "Connected/Local" not in screens[master].text()
     ):
         raise SystemExit(
             f"{label} did not attach to the isolated daemon: "
@@ -283,17 +285,20 @@ def start_client(label):
     return master, process
 
 
-master, process = start_client("writer client")
-send_and_expect(master, process, b"\x02t", "Terminal Sessions", "terminal prefix route")
-os.write(master, b"\x02c")
-collect(master, .5)
-expect_eventually(master, process, "build shell #1 Running", "first daemon-owned PTY")
-expect_eventually(master, process, "Running", "first daemon-owned PTY readiness")
-os.write(master, b"\x02o")
-collect(master, .5)
-expect_eventually(master, process, "WRITER", "first writer state")
-os.write(master, b"\t")
-collect(master, .2)
+def create_shell(master, process, number):
+    send_and_expect(master, process, b"\x02c", "Choose terminal destination", "new shell review")
+    return send_and_expect(master, process, b"\r", f"build shell #{number} Running", "embedded shell", 8)
+
+
+def open_shell(number):
+    master, process = start_client(f"writer {number}")
+    send_and_expect(master, process, b"\x02t", "session tree", "terminal prefix route")
+    create_shell(master, process, number)
+    send_and_expect(master, process, b"\x02o", "WRITER", "writer control", 8)
+    return master, process
+
+
+master, process = open_shell(1)
 
 # Read the actual child-side bytes. /bin/sh need not implement readline.
 # Assemble output markers so matching the echoed command cannot pass.
@@ -303,61 +308,42 @@ os.write(master, b"\x01\x05")
 expect_eventually(master, process, "01 05", "child received Ctrl+A and Ctrl+E bytes")
 expect_eventually(master, process, "CONTROL_KEY_DONE", "child restored terminal settings")
 
-os.write(master, b"\x02c")
-expect_eventually(master, process, "2:build shell", "second daemon-owned PTY tab")
-os.write(master, b"\x02n")
-# Pane #1 stays pane #1 when its session changes; inspect the session identity.
-os.write(master, b"\x1bi")
-expect_eventually(master, process, "Session: build shell (2)", "next session selects second")
-os.write(master, b"\x1bi")
-collect(master, .3)
-
-viewer_master, viewer_process = start_client("remote writer client")
-send_and_expect(viewer_master, viewer_process, b"\x02t", "Terminal Sessions", "remote terminal route")
-os.write(viewer_master, b"\t")
-os.write(viewer_master, b"\x02n")
-collect(viewer_master, .5)
-os.write(viewer_master, b"\x02o")
-collect(viewer_master, .5)
-expect_eventually(viewer_master, viewer_process, "WRITER", "remote writer state")
+second_master, second_process = open_shell(2)
+expect_eventually(master, process, "build shell #1 Running", "first client retains session")
 
 os.write(master, b"\x02%")
+expect_eventually(master, process, "build shell #1 Running", "both panes after split", copies=2)
+send_and_expect(master, process, b"\x02n", "build shell #2 Running", "select second client’s shell", 5)
 collect(master, .5)
 expect_eventually(master, process, "read-only", "split read-only state")
 expect_eventually(master, process, "writer", "split writer state")
 expect_eventually(master, process, "1 viewer(s)", "split viewer accounting")
 
-scrollback_command = b"seq 1 3000\nsleep 0.2; printf 'needle\\n'\n"
-os.write(viewer_master, b"\x1b[200~" + scrollback_command + b"\x1b[201~")
-expect_eventually(viewer_master, viewer_process, "PASTE REVIEW", "terminal paste review")
-os.write(viewer_master, b"\r")
+scrollback_command = b"seq 1 3000\nsleep 0.2; printf 'nee%s\\n' dle\n"
+os.write(second_master, b"\x1b[200~" + scrollback_command + b"\x1b[201~")
+expect_eventually(second_master, second_process, "PASTE REVIEW", "terminal paste review")
+os.write(second_master, b"\r")
 expect_eventually(
-    viewer_master,
-    viewer_process,
+    second_master,
+    second_process,
     "dropped line-feeds ≥",
     "bounded scrollback generator",
     60,
 )
-os.write(master, b"\x02n")
-collect(master, .5)
+expect_eventually(master, process, "needle", "the second shell output reaches the first client", 15)
 search = send_and_expect(
     master,
     process,
-    b"/needle",
+    b"\x02/needle",
     "visible match(es)",
     "terminal search match",
     seconds=4,
 )
-if "history 2000 · dropped ≥" not in search:
-    search += expect_eventually(
-        master,
-        process,
-        "history 2000 · dropped ≥",
-        "terminal dropped-history accounting",
-        8,
-    )
-if "needle" not in search or "visible match(es)" not in search:
-    raise SystemExit(f"terminal search evidence is incomplete: {search[-4000:]}")
+# The split status line clips the dropped count. Verify it on the full
+# writer pane and the retained history size on the narrower reader.
+expect_eventually(second_master, second_process, "history 2000 · dropped ≥", "full history accounting")
+if "history 2000" not in search or not re.search(r"needle▏ · [1-9][0-9]* visible match", search):
+    raise SystemExit(f"terminal search evidence is incomplete: {search[:2000]}")
 os.write(master, b"\x1b")
 collect(master, .3)
 
@@ -398,7 +384,7 @@ if evidence:
         "interactions": [
             "attach two real clients to one daemon",
             "verify child-side Ctrl+A/Ctrl+E input bytes are 01 05",
-            "create two daemon-owned PTYs and transfer one writer lease",
+            "create two daemon-owned PTYs and claim a distinct writer lease in each client",
             "split the first client into writer and read-only panes",
             "generate bounded scrollback, search for needle, and open Ctrl+B prefix help",
         ],
@@ -420,27 +406,25 @@ if evidence:
         json.dump(report, output, indent=2, sort_keys=True)
         output.write("\n")
     for path in (split_path, help_path, ansi_path, cells_path, meta_path, report_path):
-        if not hashlib.sha256(open(path, "rb").read()).hexdigest():
+        if os.path.getsize(path) == 0:
             raise SystemExit(f"terminal evidence is missing: {path}")
 os.write(master, b"\x1b")
 collect(master, .3)
 
 fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 24, 80, 0, 0))
 screens[master].resize(24, 80)
-collect(master, 1)
-narrow = screens[master].text()
+narrow = expect_eventually(master, process, "Terminal Sessions", "narrow terminal")
 if "Terminal Sessions" not in narrow or "�" in narrow:
     raise SystemExit(f"terminal workbench resize lost identity: {narrow[-4000:]}")
 fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack("HHHH", 50, 160, 0, 0))
 screens[master].resize(50, 160)
-collect(master, .3)
+expect_eventually(master, process, "build shell #2 Running", "restore split after resize")
 
 # Unrelated journal output must not reject PTY creation or the explicit
 # termination of this isolated daemon's second test-owned shell.
-os.write(viewer_master, b"while :; do printf 'GENERATION_NOISE\\n'; sleep .01; done\r")
-expect_eventually(viewer_master, viewer_process, "GENERATION_NOISE", "journal noise source")
-os.write(master, b"\x02c")
-expect_eventually(master, process, "3:build shell", "PTY creation during unrelated output")
+os.write(second_master, b"while :; do printf 'GENERATION_%s\\n' NOISE; sleep .01; done\r")
+expect_eventually(second_master, second_process, "GENERATION_NOISE", "journal noise source")
+create_shell(master, process, 3)
 kill_result = subprocess.run(
     [binary, "session", "kill", "2", "--force"],
     capture_output=True, text=True, timeout=10,
@@ -449,31 +433,34 @@ if kill_result.returncode != 0 or "Accepted" not in kill_result.stdout:
     raise SystemExit(f"scoped CLI kill failed during output: {kill_result.stdout} {kill_result.stderr}")
 if evidence:
     report["interactions"].append("create a PTY and explicitly kill test session 2 during unrelated output")
-    report["observed_assertions"].extend(["3:build shell", "session 2: Accepted"])
+    report["observed_assertions"].extend(["build shell #3 Running", "session 2: Accepted"])
     with open(report_path, "w", encoding="utf-8") as output:
         json.dump(report, output, indent=2, sort_keys=True)
         output.write("\n")
 
-os.write(viewer_master, b"\x02\x1bo")
-collect(viewer_master, .5)
-os.write(viewer_master, b"q")
+tree = expect_eventually(second_master, second_process, "Daemon terminals (2)", "only the stopped shell disappears")
+if "#2 build shell" in tree or not all(name in tree for name in ("#1 build shell", "#3 build shell")):
+    raise SystemExit(f"unexpected terminal tree after stopping session 2: {tree[:1800]}")
+
+os.write(second_master, b"q")
 expect_eventually(
-    viewer_master,
-    viewer_process,
+    second_master,
+    second_process,
     "Are you sure you want to exit yoctui?",
     "remote terminal exit confirmation",
 )
-os.write(viewer_master, b"y")
+os.write(second_master, b"y")
 try:
-    viewer_process.wait(timeout=3)
+    second_process.wait(timeout=3)
 except subprocess.TimeoutExpired:
-    viewer_process.kill()
-    viewer_process.wait(timeout=2)
-viewer_shutdown = collect(viewer_master, .2)
-os.close(viewer_master)
-if viewer_process.returncode != 0 or b"\x1b[?1049l" not in viewer_shutdown:
-    raise SystemExit(f"remote terminal client exited with {viewer_process.returncode}")
+    second_process.kill()
+    second_process.wait(timeout=2)
+second_shutdown = collect(second_master, .2)
+os.close(second_master)
+if second_process.returncode != 0 or b"\x1b[?1049l" not in second_shutdown:
+    raise SystemExit(f"remote terminal client exited with {second_process.returncode}")
 
+send_and_expect(master, process, b"\x1bo", "session tree", "return to sessions")
 os.write(master, b"q")
 expect_eventually(
     master,

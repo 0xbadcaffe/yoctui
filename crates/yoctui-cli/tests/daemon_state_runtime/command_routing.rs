@@ -42,26 +42,44 @@ fn rejected_command_families_keep_one_reply_and_preserve_the_client_connection()
             name: "missing".into(),
         },
     ];
+    let mut requests = (1..).map(RequestId);
     for (index, command) in commands.into_iter().enumerate() {
-        let request_id = RequestId(index as u64 + 1);
-        connection
-            .send(&ClientMessage::Command(CommandRequest {
-                request_id,
-                expected_generation: None,
-                command,
-            }))
-            .unwrap();
+        // An attached daemon may still be probing compatibility. Wait only
+        // for this specific startup conflict, with a new ID on each retry.
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
         let reply = loop {
-            match connection.receive::<ServerMessage>().unwrap() {
-                ServerMessage::Event(_) => continue,
-                ServerMessage::CommandResult(result) => break result,
-                other => panic!("unexpected command response: {other:?}"),
+            let request_id = requests.next().unwrap();
+            connection
+                .send(&ClientMessage::Command(CommandRequest {
+                    request_id,
+                    expected_generation: None,
+                    command: command.clone(),
+                }))
+                .unwrap();
+            let reply = loop {
+                match connection.receive::<ServerMessage>().unwrap() {
+                    ServerMessage::Event(_) => continue,
+                    ServerMessage::CommandResult(result) => break result,
+                    other => panic!("unexpected command response: {other:?}"),
+                }
+            };
+            assert_eq!(reply.request_id, request_id);
+            if index == 0
+                && matches!(&reply.outcome,
+                CommandOutcome::Rejected { code: ProtocolErrorCode::Conflict, message, .. }
+                    if message.starts_with("Initial compatibility or recipe inventory is still loading"))
+                && std::time::Instant::now() < deadline
+            {
+                std::thread::sleep(Duration::from_millis(10));
+                continue;
             }
+            break reply;
         };
-        assert_eq!(reply.request_id, request_id);
         if index == 0 {
             assert!(
-                matches!(&reply.outcome, CommandOutcome::Rejected { code: ProtocolErrorCode::MalformedMessage, message, .. } if message.contains("build-directory authority"))
+                matches!(&reply.outcome, CommandOutcome::Rejected { code: ProtocolErrorCode::MalformedMessage, message, .. } if message.contains("build-directory authority")),
+                "unexpected build rejection: {:?}",
+                reply.outcome
             );
         }
         assert!(

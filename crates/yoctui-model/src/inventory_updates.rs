@@ -145,13 +145,36 @@ pub(crate) fn next_image_artifact_generation(app: &mut App) -> u64 {
     app.image_artifact_request_generation
 }
 
+impl App {
+    pub fn waiting_for_image_machine(&self) -> bool {
+        matches!(
+            self.daemon.metadata,
+            ClientMetadataStatus::Connecting | ClientMetadataStatus::Loading
+        ) && self
+            .workspace
+            .variables
+            .get("MACHINE")
+            .is_none_or(|machine| machine.is_empty())
+    }
+}
+
 pub(crate) fn begin_image_artifact_inventory(app: &mut App) -> Option<Effect> {
-    let machine = app
+    // The deploy watcher schedules the scan once the initial workspace arrives.
+    if app.waiting_for_image_machine() {
+        return None;
+    }
+    let Some(machine) = app
         .workspace
         .variables
         .get("MACHINE")
+        .filter(|machine| !machine.is_empty())
         .cloned()
-        .unwrap_or_default();
+    else {
+        app.notification = Some(
+            "Image artifacts require MACHINE. Check the build environment and refresh.".into(),
+        );
+        return None;
+    };
     let request = ImageArtifactRequest {
         generation: next_image_artifact_generation(app),
         machine,

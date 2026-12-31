@@ -67,7 +67,21 @@ pub(crate) fn daemon_client_view(
                 },
                 label: job.label.clone(),
                 lifecycle: client_daemon_lifecycle(job.lifecycle),
-                progress_current: job.progress_current,
+                // BitBake can send hundreds of setscene completions between
+                // job summaries. Use the same aggregate as Tasks for the live
+                // build only, leaving previous jobs and other operations alone.
+                progress_current: match snapshot.build_progress {
+                    Some(progress)
+                        if job.kind == yoctui_protocol::daemon::JobKind::BitBakeBuild
+                            && job.lifecycle
+                                == yoctui_protocol::daemon::LifecycleState::Running
+                            && progress.total.is_some()
+                            && progress.total.map(|n| n as u64) == job.progress_total =>
+                    {
+                        job.progress_current.max(Some(progress.completed as u64))
+                    }
+                    _ => job.progress_current,
+                },
                 progress_total: job.progress_total,
                 exit_code: job.exit_code,
             })

@@ -146,6 +146,17 @@ class AcceptanceHelpers(unittest.TestCase):
         with patch("pty_acceptance.os.write"), self.assertRaisesRegex(AssertionError, "not entered and restored"):
             terminal.finish()
 
+    def test_last_terminal_mode_change_must_restore_shell_input(self):
+        for mode in (1049, 1000, 1002, 1003, 1006, 2004):
+            with self.subTest(mode=mode), patch("pty_acceptance.os.write"):
+                terminal = self.terminal()
+                prefix = f"\x1b[?{mode}".encode()
+                terminal.raw.extend(prefix + b"h" + prefix + b"l" + prefix + b"h")
+                with self.assertRaisesRegex(AssertionError, "not entered and restored|left terminal mode"):
+                    terminal.finish()
+                terminal.raw.extend(prefix + b"l")
+                terminal.finish()
+
     def test_visible_footer_does_not_return_while_frame_output_is_pending(self):
         terminal = self.terminal()
         terminal.screen.feed("Quit")

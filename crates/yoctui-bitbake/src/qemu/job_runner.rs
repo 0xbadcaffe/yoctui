@@ -60,7 +60,7 @@ impl QemuJobRunner {
             .stderr(Stdio::piped());
         #[cfg(unix)]
         process.process_group(0);
-        let mut child = process.spawn().map_err(|error| {
+        let mut child = crate::process_output::spawn_process(&mut process).await.map_err(|error| {
             if error.kind() == std::io::ErrorKind::NotFound {
                 QemuAdapterError::MissingExecutable(command.executable.clone())
             } else {

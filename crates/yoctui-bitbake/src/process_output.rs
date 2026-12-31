@@ -8,6 +8,27 @@ pub(crate) const MAX_DEPENDENCY_NODES: usize = 2_000;
 pub(crate) const MAX_DEPENDENCY_EDGES: usize = 4_000;
 pub(crate) const DEPENDENCY_GRAPH_TIMEOUT: Duration = Duration::from_secs(120);
 
+const SPAWN_ATTEMPTS: usize = 4;
+pub(crate) const SPAWN_RETRY_DELAY: Duration = Duration::from_millis(5);
+
+/// Retry only ETXTBSY, before a process exists. Never repeat a running command.
+pub async fn spawn_process(
+    process: &mut tokio::process::Command,
+) -> std::io::Result<tokio::process::Child> {
+    for attempt in 1..=SPAWN_ATTEMPTS {
+        match process.spawn() {
+            Ok(child) => return Ok(child),
+            Err(error)
+                if attempt < SPAWN_ATTEMPTS && yoctui_utils::is_transient_spawn_error(&error) =>
+            {
+                tokio::time::sleep(SPAWN_RETRY_DELAY).await;
+            }
+            Err(error) => return Err(error),
+        }
+    }
+    unreachable!("the bounded spawn loop always returns")
+}
+
 #[derive(Debug)]
 pub(crate) enum ProcessPipeEvent<S> {
     Output {

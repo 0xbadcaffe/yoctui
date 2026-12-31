@@ -15,13 +15,23 @@ with tempfile.TemporaryDirectory(prefix="yoctui-flow-", dir="/tmp") as tmp:
                               "--backend", "process", "--build-dir", build, "--no-color")
     try:
         terminal.dismiss_onboarding()
-        os.write(terminal.master, b"\t\x1b[Zyrlt\x1b[Z?")
+        def press(key, expected, absent=None):
+            os.write(terminal.master, key)
+            terminal.wait_for(expected, absent=absent)
+
+        press(b"\x1bOQ", "Tasks · ", "Build Overview")
+        press(b"\t", "Overall", "[Navigator]")
+        terminal.resize(100, 30)
+        terminal.wait_for("Overall")
+        press(b"\x1b[19~", "1 Artifacts", "Overall")
+        press(b"\x1b[24~", "Yoctui Application Menu")
+        press(b"\x1b", "1 Artifacts", "Yoctui Application Menu")
         # Require the real unsupported-size frame, then recover the wide shell.
         terminal.resize(40, 12)
         terminal.wait_for("Yoctui needs at least 80x24")
         terminal.resize(160, 48)
-        terminal.wait_for("Quit", absent="needs at least 80x24")
-        terminal.unwind()
+        terminal.wait_for("1 Artifacts", absent="needs at least 80x24")
+        press(b"\x1bOS", "Build Overview", "1 Artifacts")
         terminal.finish()
         assert b"yoctui" in terminal.raw.lower(), "missing product identity"
     finally:

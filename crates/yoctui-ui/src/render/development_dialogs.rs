@@ -110,13 +110,13 @@ fn render_development_dialogs(frame: &mut Frame, app: &App, area: Rect) -> bool 
         clear_popup(frame, app, popup);
         frame.render_widget(
             Paragraph::new(format!(
-                "Run `bitbake {}{} {}`?\n{}\n\nPress Enter to continue or Esc to cancel.",
+                "Run `bitbake {}{}{}`?\n{}\n\nPress Enter to continue or Esc to cancel.",
                 if request.force { "-f " } else { "" },
                 request.targets.join(" "),
                 request
                     .task
                     .as_deref()
-                    .map_or(String::new(), |task| format!("-c {task}")),
+                    .map_or(String::new(), |task| format!(" -c {task}")),
                 if app.sstate_cache_profile().is_some() { format!("{}\n{}", app.build_performance_profile_label(), app.sstate_cache_build_summary()) } else { app.build_performance_profile_label() }
             ))
             .block(dialog_block(

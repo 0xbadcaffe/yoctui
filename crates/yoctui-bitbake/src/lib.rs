@@ -260,7 +260,7 @@ pub use yoctui_utils::strip_ansi;
 mod tests;
 
 mod process_output;
-pub use process_output::{BackendError, output_text};
+pub use process_output::{BackendError, output_text, spawn_process as spawn_with_busy_retry};
 use process_output::{
     DEPENDENCY_GRAPH_TIMEOUT, MAX_BRIDGE_STDERR_BYTES, MAX_DEPENDENCY_EDGES,
     MAX_DEPENDENCY_GRAPH_FILE_BYTES, MAX_DEPENDENCY_NODES, read_output,
