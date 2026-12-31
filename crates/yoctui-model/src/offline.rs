@@ -3,6 +3,9 @@ use crate::{App, BuildEnvironmentState, ClientReplicaStatus};
 use std::time::SystemTime;
 
 impl App {
+    pub(crate) const BUILD_RECONNECT_NOTICE: &'static str =
+        "Build status unavailable. Reconnecting to the daemon.";
+
     pub fn is_offline(&self) -> bool {
         self.require_daemon && self.daemon.status != ClientReplicaStatus::Current
     }
@@ -42,6 +45,9 @@ impl App {
         self.require_daemon = true;
         if current {
             self.last_daemon_update = Some(now);
+            if self.notification.as_deref() == Some(Self::BUILD_RECONNECT_NOTICE) {
+                self.notification = None;
+            }
         }
     }
 }

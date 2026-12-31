@@ -76,9 +76,7 @@ pub(super) fn reduce_actions(app: &mut App, action: Action) -> Option<Effect> {
                     Severity::Warning,
                     format!("Build authority lost: {message}"),
                 );
-                app.notification = Some(format!(
-                    "Build authority lost: {message}. Reconnecting to the daemon."
-                ));
+                app.notification = Some(App::BUILD_RECONNECT_NOTICE.into());
             }
         }
         _ => unreachable!("action routed to the wrong reducer"),

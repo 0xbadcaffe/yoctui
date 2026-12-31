@@ -440,6 +440,14 @@ fn build_authority_loss_retires_every_nonterminal_task_without_faking_failure() 
             .as_deref()
             .is_some_and(|message| message.contains("Reconnecting to the daemon"))
     );
+    app.observe_daemon(false, std::time::UNIX_EPOCH);
+    assert!(app.notification.is_some());
+    app.observe_daemon(true, std::time::UNIX_EPOCH);
+    assert!(app.notification.is_none());
+    assert_eq!(app.build.status, BuildStatus::Lost);
+    app.notification = Some("Keep this message".into());
+    app.observe_daemon(true, std::time::UNIX_EPOCH);
+    assert_eq!(app.notification.as_deref(), Some("Keep this message"));
 }
 
 #[test]

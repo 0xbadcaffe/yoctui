@@ -274,20 +274,24 @@ pub fn recover_persisted_snapshot(
         .collect();
     current.recent_logs.clone_from(&persisted.recent_logs);
     let current_warnings = std::mem::take(&mut current.recovery_warnings);
-    current
-        .recovery_warnings
-        .clone_from(&persisted.recovery_warnings);
-    for warning in current_warnings {
-        if !current.recovery_warnings.contains(&warning) {
-            current.recovery_warnings.push(warning);
-        }
-    }
-    current.recovery_warnings.push(if previous_boot_changed {
+    let boundary_warning = if previous_boot_changed {
         "host boot changed; all previously nonterminal jobs and PTYs were classified Lost".into()
     } else {
         "daemon instance restarted; all unrecoverable nonterminal jobs and PTYs were classified Lost"
             .into()
-    });
+    };
+    // Old state files can already contain one copy per daemon restart.
+    let mut seen = std::collections::HashSet::new();
+    for warning in persisted
+        .recovery_warnings
+        .iter()
+        .chain(&current_warnings)
+        .chain(std::iter::once(&boundary_warning))
+    {
+        if seen.insert(warning) {
+            current.recovery_warnings.push(warning.clone());
+        }
+    }
     current.clients.clear();
     (
         current,

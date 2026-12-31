@@ -1,6 +1,25 @@
 use super::support::*;
 
 #[test]
+fn repeated_restart_collapses_old_warnings_and_keeps_distinct_diagnostics() {
+    let snapshot = raw_history_snapshot(raw_history_record());
+    let mut saved = DaemonPersistedState::capture(
+        &snapshot,
+        1,
+        "same-boot".into(),
+        vec![],
+        PersistedPreferences::default(),
+    );
+    saved.recovery_warnings = vec!["first".into(), "second".into(), "first".into()];
+    for _ in 0..3 {
+        let (recovered, _) = recover_persisted_snapshot(snapshot.clone(), &saved, "same-boot");
+        assert_eq!(&recovered.recovery_warnings[..2], &["first", "second"]);
+        assert_eq!(recovered.recovery_warnings.len(), 3);
+        saved.recovery_warnings = recovered.recovery_warnings;
+    }
+}
+
+#[test]
 fn daemon_persist_writes_safe_metadata_without_live_process_identity() {
     let binary = Path::new(env!("CARGO_BIN_EXE_yoctui"));
     let root = unique_temp_root("yoctui-cli-daemon-persist");
