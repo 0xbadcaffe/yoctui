@@ -32,6 +32,23 @@ assert d.getVar('BB_NUMBER_PARSE_THREADS') == '2'
 assert 'gnu-hosttools:' in d.getVar('PATH')
 assert d.getVar('PATH').endswith('unchanged-host-path')
 assert d.getVar('HOSTTOOLS_DIR') is None
+
+keys = ('BB_NUMBER_THREADS', 'BB_NUMBER_PARSE_THREADS', 'PARALLEL_MAKE')
+for before, expected in [
+    (('1', '1', '-j 1'), ('1', '1', '-j1')),
+    (('1', '8', '-j8'), ('1', '1', '-j1')),
+    (('4', '1', '-j1 -l2'), ('2', '1', '-j1 -l2')),
+    (('8', '8', '--jobs=8 -l4'), ('2', '2', '-j2 -l4')),
+    (('8', '8', ''), ('2', '2', '')),
+]:
+    local = bb.data.init()
+    local.setVar('TOPDIR', sys.argv[3])
+    local.setVar('BBPATH', sys.argv[3])
+    for key, value in zip(keys, before):
+        local.setVar(key, value)
+    bb.parse.handle(sys.argv[1], local)
+    actual = tuple(local.getVar(key) for key in keys)
+    assert actual == expected, (before, actual, expected)
 "#,
         ])
         .arg(&config)

@@ -42,12 +42,15 @@ async fn menuconfig_native_keyboard_and_reattach() {
         screen.application_cursor,
         "ncurses must report application cursor mode"
     );
-    let lines = screen
-        .cells
-        .iter()
-        .filter(|cell| cell.contents == "─")
-        .count();
-    assert!(lines > 80, "missing horizontal borders: {lines} cells");
+    // Native ncurses can emit ASCII rules when its terminfo lacks ACS.
+    // Require a continuous border in either encoding, never raw ACS 'q's.
+    let has_rule = screen.cells.chunks(110).any(|row| {
+        row.windows(81).any(|run| {
+            matches!(run[0].contents.as_str(), "─" | "-")
+                && run.iter().all(|cell| cell.contents == run[0].contents)
+        })
+    });
+    assert!(has_rule, "missing continuous horizontal border");
     let client = PtyClientId([42; 16]);
     supervisor.attach(id, client).unwrap();
     let epoch = supervisor.take(id, client, 0).unwrap();

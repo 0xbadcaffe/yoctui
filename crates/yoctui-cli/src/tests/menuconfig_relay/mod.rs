@@ -17,7 +17,10 @@ fn relay_configuration_overrides_cached_terminal_selection_and_is_reusable() {
     let contents = fs::read_to_string(&config).unwrap();
     assert!(contents.starts_with("OE_TERMINAL = \"custom\"\n"));
     assert!(contents.contains("\nOE_TERMINAL_CUSTOMCMD = \"${@bytes.fromhex('"));
-    assert!(contents.lines().all(|line| line.contains(" = \"")));
+    assert!(contents.lines().all(|line| {
+        let immediate = line.starts_with("BB_NUMBER_") || line.starts_with("PARALLEL_MAKE ");
+        line.contains(if immediate { " := \"" } else { " = \"" })
+    }));
     assert!(!contents.contains("__anonymous"));
     assert!(contents.contains("PATH:prepend:task-devshell"));
     assert!(!contents.contains("HOSTTOOLS_DIR"));

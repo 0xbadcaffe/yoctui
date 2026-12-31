@@ -59,8 +59,16 @@ pub(super) fn create(
     }
     let custom = conf_value(custom_command);
     let path = conf_value(&format!("{}:", tools.display()));
+    // This is a post-read file. Expand immediately against BitBake's existing
+    // values, keeping stricter local limits and unrelated make options.
     let contents = format!(
-        "OE_TERMINAL = \"custom\"\nBB_NUMBER_THREADS = \"2\"\nBB_NUMBER_PARSE_THREADS = \"2\"\nPARALLEL_MAKE = \"-j2\"\nOE_TERMINAL_CUSTOMCMD = {custom}\nPATH:prepend:task-devshell = {path}\n"
+        r#"OE_TERMINAL = "custom"
+BB_NUMBER_THREADS := "${{@'1' if d.getVar('BB_NUMBER_THREADS') == '1' else '2'}}"
+BB_NUMBER_PARSE_THREADS := "${{@'1' if '1' in (d.getVar('BB_NUMBER_THREADS'), d.getVar('BB_NUMBER_PARSE_THREADS')) else '2'}}"
+PARALLEL_MAKE := "${{@__import__('re').sub(r'(?<!\S)(?:-j|--jobs)(?:(?:\s*|=)([0-9]+))?(?!\S)', lambda m, limit=d.getVar('BB_NUMBER_THREADS'): '-j1' if '1' in (m.group(1), limit) else '-j2', d.getVar('PARALLEL_MAKE') or '')}}"
+OE_TERMINAL_CUSTOMCMD = {custom}
+PATH:prepend:task-devshell = {path}
+"#
     );
     let config = directory.join("terminal.conf");
     match fs::symlink_metadata(&config) {
