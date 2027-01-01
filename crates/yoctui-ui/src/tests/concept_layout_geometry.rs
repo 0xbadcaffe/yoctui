@@ -114,7 +114,7 @@ fn task_log_sits_beside_a_wide_table_and_below_a_narrow_one() {
                 .collect::<String>()
         };
         assert!(row(4).contains("▌ do_compile"), "{}", row(4));
-        assert!(row(4).contains("━━━━━━━─── 72%"), "{}", row(4));
+        assert!(row(4).contains("▇▇▇▓▇▇▇▏░░ 72%"), "{}", row(4));
         if width == 160 {
             assert!(
                 row(0).contains("Tasks:") && row(0).contains("Log Viewer"),

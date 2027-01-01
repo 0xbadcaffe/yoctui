@@ -1,5 +1,4 @@
 use super::*;
-use ratatui::widgets::Gauge;
 use yoctui_model::{HARDWARE_BRINGUP_STAGES, HardwareProjectForm};
 
 pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
@@ -34,11 +33,16 @@ pub(super) fn render(frame: &mut Frame, app: &App, area: Rect) {
             rows[0].width.saturating_sub(2),
             rows[0].height.saturating_sub(3).min(1),
         );
+        let percent = project.percent();
         frame.render_widget(
-            Gauge::default()
-                .percent(project.percent())
-                .label(format!("User-reported bring-up {}%", project.percent()))
-                .gauge_style(Style::default().fg(palette.accent)),
+            crate::level_bar::labeled(
+                app,
+                gauge.width,
+                format!("User-reported bring-up {percent}%"),
+                u64::from(percent),
+                100,
+                palette.role(palette.accent, Modifier::BOLD),
+            ),
             gauge,
         );
     } else {

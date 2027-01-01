@@ -228,10 +228,9 @@ fn next_generation_build_summary_is_determinate_only_with_a_real_total() {
     let line: String = (1..99)
         .map(|x| terminal.backend().buffer()[(x, 1)].symbol())
         .collect();
-    assert_eq!(line.matches('●').count(), 1, "{line}");
-    assert!(line.contains("━●─"), "{line}");
-    let filled = line.matches(['━', '●']).count();
-    let remaining = line.matches('─').count();
+    assert!(line.contains("▇▇▇▓▇▇▇▓"), "{line}");
+    let filled = line.matches(['▇', '▓']).count();
+    let remaining = line.matches('░').count();
     assert!(filled > 0 && remaining > 0, "{line}");
     assert_eq!(filled, (filled + remaining) * 30 / 100, "{line}");
     assert!(!known.contains("Sstate"), "{known}");

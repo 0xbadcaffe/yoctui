@@ -148,7 +148,7 @@ pub(crate) fn render_resource_meters(frame: &mut Frame, app: &App, area: Rect) -
             && show_charts
         {
             spans.push(Span::raw(" "));
-            // A cursor shows current disk usage. Keep full history
+            // A block meter shows current disk usage. Keep full history
             // for CPU, memory and network rates.
             let bar = if index == 2 && chart_width >= 4 && unicode {
                 chart_width - 1

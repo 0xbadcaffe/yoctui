@@ -1,6 +1,7 @@
 // Shared fixtures and regression modules.
 
 use super::*;
+mod block_progress;
 mod branding;
 mod build_directory;
 mod build_performance;

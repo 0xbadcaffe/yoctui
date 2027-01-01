@@ -93,7 +93,7 @@ fn motion_free_sky_and_real_daemon_operations_survive_repaint() {
 }
 
 #[test]
-fn gradient_track_preserves_the_measured_thumb_and_width() {
+fn gradient_track_preserves_block_spacing_and_width() {
     let mut app = dashboard();
     app.build.status = BuildStatus::Running;
     for width in [0, 1, 11, 12, 48, 201] {

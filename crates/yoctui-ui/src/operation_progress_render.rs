@@ -41,21 +41,9 @@ pub(crate) fn progress_line(
     palette: &ThemePalette,
 ) -> Line<'static> {
     const BAR_WIDTH: usize = 8;
-    let (position, filled, detail) = match operation.units {
-        Some((done, total)) => {
-            let filled =
-                ((u128::from(done) * BAR_WIDTH as u128) / u128::from(total.max(1))) as usize;
-            (0, filled.min(BAR_WIDTH), format!("{done}/{total}"))
-        }
-        None => {
-            let frame = if app.reduced_motion {
-                0
-            } else {
-                app.animation_frame
-            };
-            let position = (frame % (BAR_WIDTH as u64 - 2)) as usize;
-            (position, 3, "Working".into())
-        }
+    let detail = match operation.units {
+        Some((done, total)) => format!("{done}/{total}"),
+        None => "Working".into(),
     };
     let label = if width >= 54 && operation.stage != "Working" {
         format!("{} · {}", operation.label, operation.stage)
@@ -72,15 +60,32 @@ pub(crate) fn progress_line(
         ),
         Span::raw(" ["),
     ];
-    for index in 0..BAR_WIDTH {
-        let bar = index >= position && index < position + filled;
+    let unicode = app.preferences.symbols == SymbolPreference::Unicode;
+    let track = Style::default().fg(palette.inactive_border);
+    let active = Style::default().fg(palette.accent);
+    if let Some((done, total)) = operation.units {
+        spans.extend(crate::level_bar::level_bar(
+            BAR_WIDTH as u16,
+            done,
+            total,
+            unicode,
+            active,
+            track,
+        ));
+    } else {
+        const PULSE: usize = 3;
+        let frame = if app.reduced_motion {
+            0
+        } else {
+            app.animation_frame
+        };
+        let position = (frame % (BAR_WIDTH - PULSE + 1) as u64) as usize;
+        let empty = crate::level_bar::empty(unicode);
+        spans.push(Span::styled(empty.repeat(position), track));
+        spans.push(Span::styled(if unicode { "▓█▓" } else { "###" }, active));
         spans.push(Span::styled(
-            if bar { "━" } else { "─" },
-            Style::default().fg(if bar {
-                palette.accent
-            } else {
-                palette.inactive_border
-            }),
+            empty.repeat(BAR_WIDTH - position - PULSE),
+            track,
         ));
     }
     spans.extend([

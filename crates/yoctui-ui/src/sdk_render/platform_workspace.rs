@@ -72,20 +72,16 @@ pub(crate) fn platform_workspace(
             .areas(inner);
             let done = stage.completed_steps();
             let total = yoctui_model::PlatformInspectionStage::TOTAL_STEPS;
-            let (filled, unfilled) = if app.preferences.symbols == SymbolPreference::Unicode {
-                ("━", "─")
-            } else {
-                ("#", "-")
-            };
             frame.render_widget(Paragraph::new(lines), tabs);
             frame.render_widget(
-                ratatui::widgets::LineGauge::default()
-                    .label(Line::styled(format!("{done}/{total} steps complete"), style))
-                    .ratio(f64::from(done) / f64::from(total))
-                    .filled_style(style)
-                    .unfilled_style(palette.role(palette.muted, Modifier::DIM))
-                    .filled_symbol(filled)
-                    .unfilled_symbol(unfilled),
+                crate::level_bar::labeled(
+                    app,
+                    progress.width,
+                    format!("{done}/{total} steps complete"),
+                    u64::from(done),
+                    u64::from(total),
+                    style,
+                ),
                 progress,
             );
             frame.render_widget(Paragraph::new(stage.label()), status);

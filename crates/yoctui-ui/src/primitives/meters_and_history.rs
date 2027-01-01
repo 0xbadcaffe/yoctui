@@ -153,51 +153,24 @@ pub fn render_semantic_meter(
     );
     let style = styles.state(projection.state, projection.role);
     if let Some(fraction) = projection.fraction {
-        render_segmented_dot_meter(
-            frame,
+        frame.render_widget(
+            Line::from(crate::level_bar::level_bar(
+                area.width,
+                fraction.current,
+                fraction.total,
+                options.unicode,
+                style,
+                styles.muted,
+            )),
             area,
-            fraction.ratio(),
-            &label,
-            style,
-            styles.muted,
-            options.unicode,
+        );
+        frame.render_widget(
+            Paragraph::new(label).style(style).alignment(ratatui::prelude::Alignment::Center),
+            area,
         );
     } else {
         frame.render_widget(Paragraph::new(label).style(style), area);
     }
-}
-
-fn render_segmented_dot_meter(
-    frame: &mut ratatui::Frame,
-    area: Rect,
-    ratio: f64,
-    label: &str,
-    filled_style: Style,
-    muted_style: Style,
-    unicode: bool,
-) {
-    let filled = (ratio.clamp(0.0, 1.0) * f64::from(area.width)).ceil() as usize;
-    for index in 0..usize::from(area.width) {
-        let Some(cell) = frame
-            .buffer_mut()
-            .cell_mut((area.x.saturating_add(index as u16), area.y))
-        else {
-            continue;
-        };
-        if index < filled {
-            cell.set_symbol(if unicode { "▪" } else { "#" })
-                .set_style(filled_style);
-        } else {
-            cell.set_symbol(if unicode { "▫" } else { "." })
-                .set_style(muted_style);
-        }
-    }
-    frame.render_widget(
-        Paragraph::new(label)
-            .style(filled_style)
-            .alignment(ratatui::prelude::Alignment::Center),
-        area,
-    );
 }
 
 fn ascii_history(points: &[u64], width: u16) -> String {

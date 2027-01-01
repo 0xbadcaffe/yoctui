@@ -1,4 +1,4 @@
-//! Telemetry threshold styles and segmented dot-meter rendering.
+//! Telemetry threshold styles and segmented block meter rendering.
 
 use super::*;
 
@@ -70,7 +70,7 @@ pub(super) fn cpu_meter_style(app: &App, percent: u8) -> Style {
     }
 }
 
-pub(super) fn render_dot_meter(
+pub(super) fn render_block_meter(
     frame: &mut Frame,
     app: &App,
     area: Rect,
@@ -100,7 +100,7 @@ pub(super) fn render_resource_track(
     }
     let percent = percent.min(100);
     let palette = ThemePalette::for_app(app);
-    let filled = (usize::from(percent) * usize::from(area.width)).div_ceil(100);
+    let filled = crate::level_bar::filled_cells(usize::from(area.width), u64::from(percent), 100);
     let unicode = app.preferences.symbols == SymbolPreference::Unicode;
     for index in 0..usize::from(area.width) {
         let Some(cell) = frame
@@ -119,10 +119,10 @@ pub(super) fn render_resource_track(
             } else {
                 palette.role(palette.success, Modifier::BOLD)
             };
-            cell.set_symbol(if unicode { "▪" } else { "#" })
+            cell.set_symbol(crate::level_bar::block(index, unicode))
                 .set_style(style);
         } else {
-            cell.set_symbol(if unicode { "▫" } else { "." })
+            cell.set_symbol(crate::level_bar::empty(unicode))
                 .set_style(palette.role(palette.muted, Modifier::DIM));
         }
     }

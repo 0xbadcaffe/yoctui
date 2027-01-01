@@ -16,11 +16,14 @@ fn text(terminal: &Terminal<TestBackend>) -> String {
 #[test]
 fn progress_layout_bars_are_contiguous_bounded_and_ascii_safe() {
     let mut app = App::new(16, 4096);
-    assert_eq!(task_progress_bar(&app, 42), "████▏░░░░░ 42%");
+    assert_eq!(
+        crate::level_bar::task(&app, 42, Style::default()).to_string(),
+        "▇▇▇▓▏░░░░░ 42%"
+    );
     for symbols in [SymbolPreference::Unicode, SymbolPreference::Ascii] {
         app.preferences.symbols = symbols;
         for value in [0, 1, 42, 100, 255] {
-            let bar = task_progress_bar(&app, value);
+            let bar = crate::level_bar::task(&app, value, Style::default()).to_string();
             assert!(bar.ends_with(&format!(" {}%", value.min(100))));
             assert_eq!(bar.split_once(' ').unwrap().0.chars().count(), 10);
             assert!(!bar.contains(['▪', '▫']));

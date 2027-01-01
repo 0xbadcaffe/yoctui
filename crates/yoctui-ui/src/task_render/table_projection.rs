@@ -270,7 +270,7 @@ pub(crate) fn task_table_cell(
         (TaskRowRef::Task { task, state }, TaskTableColumn::Progress) => {
             let style = task_state_style(app, *state);
             if let Some(progress) = task.progress {
-                Cell::from(task_progress_track(app, progress, style))
+                Cell::from(crate::level_bar::task(app, progress, style))
             } else if *state == TaskState::Active {
                 let activity = task_activity(app, None);
                 let label = if show_elapsed_in_progress && let Some(elapsed) = task.elapsed_at(now)
@@ -291,26 +291,6 @@ pub(crate) fn task_table_cell(
             Cell::from(task.pid.map_or_else(|| "--".into(), |pid| pid.to_string()))
         }
     }
-}
-
-fn task_progress_track(app: &App, progress: u8, style: Style) -> Line<'static> {
-    if app.preferences.symbols == SymbolPreference::Ascii {
-        return Line::styled(task_progress_bar(app, progress), style);
-    }
-    const WIDTH: usize = 10;
-    let progress = progress.min(100);
-    let filled = usize::from(progress) * WIDTH / 100;
-    let partial = usize::from(progress) * WIDTH % 100 >= 50;
-    let palette = ThemePalette::for_app(app);
-    Line::from(vec![
-        Span::styled("━".repeat(filled), style),
-        Span::styled(if partial { "╸" } else { "" }, style),
-        Span::styled(
-            "─".repeat(WIDTH - filled - usize::from(partial)),
-            palette.role(palette.muted, Modifier::DIM),
-        ),
-        Span::styled(format!(" {progress}%"), style),
-    ])
 }
 
 pub(crate) fn task_table_row_style(app: &App, state: TaskState, selected: bool) -> Style {

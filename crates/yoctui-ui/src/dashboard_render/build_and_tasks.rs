@@ -300,10 +300,10 @@ pub(crate) fn render_dashboard_tasks(frame: &mut Frame, app: &App, area: Rect) {
             palette.role(palette.progress, Modifier::BOLD)
         };
         let status = match completed {
-            Some(true) => "complete".into(),
-            Some(false) => "failed".into(),
-            None if task.progress.is_some() => task_progress_bar(app, progress),
-            None => format!("active {}", task_activity(app, None)),
+            Some(true) => Line::styled("complete", style),
+            Some(false) => Line::styled("failed", style),
+            None if task.progress.is_some() => crate::level_bar::task(app, progress, style),
+            None => Line::styled(format!("active {}", task_activity(app, None)), style),
         };
         let columns = Layout::horizontal([Constraint::Min(1), Constraint::Length(18)]).split(row);
         let identity = format!(" {}:{}", task.recipe, task.task);
@@ -311,6 +311,6 @@ pub(crate) fn render_dashboard_tasks(frame: &mut Frame, app: &App, area: Rect) {
             Paragraph::new(bounded_cell_text(&identity, columns[0].width)).style(style),
             columns[0],
         );
-        frame.render_widget(Paragraph::new(status).style(style), columns[1]);
+        frame.render_widget(status, columns[1]);
     }
 }

@@ -159,7 +159,7 @@ fn header_braille_meters_plot_two_independent_samples_in_each_cell() {
 }
 
 #[test]
-fn load_cursor_never_overreports_completion_or_overflows_the_track() {
+fn block_meter_never_overreports_completion_or_overflows_the_track() {
     let bar = |value, maximum| {
         Line::from(crate::level_bar::level_bar(
             6,
@@ -171,12 +171,12 @@ fn load_cursor_never_overreports_completion_or_overflows_the_track() {
         ))
         .to_string()
     };
-    assert_eq!(bar(0, 0), "──────");
-    assert_eq!(bar(1, 100), "●─────");
-    assert_eq!(bar(50, 100), "━━●───");
-    assert_eq!(bar(u64::MAX - 1, u64::MAX), "━━━━●─");
-    assert_eq!(bar(100, 100), "━━━━━●");
-    assert_eq!(bar(102, 100), "━━━━━●");
+    assert_eq!(bar(0, 0), "░░░░░░");
+    assert_eq!(bar(1, 100), "▇░░░░░");
+    assert_eq!(bar(50, 100), "▇▇▇░░░");
+    assert_eq!(bar(u64::MAX - 1, u64::MAX), "▇▇▇▓▇░");
+    assert_eq!(bar(100, 100), "▇▇▇▓▇▇");
+    assert_eq!(bar(102, 100), "▇▇▇▓▇▇");
     let mut app = App::new(10, 1024);
     app.host_telemetry.cpu_utilization_percent = Some(50);
     app.host_telemetry.memory_total_bytes = Some(100);
@@ -190,5 +190,5 @@ fn load_cursor_never_overreports_completion_or_overflows_the_track() {
         history.contains("CPU 50%") && history.contains("RAM 50%"),
         "{header}"
     );
-    assert!(!history.contains('●'), "{header}");
+    assert!(!history.contains(['▇', '▓', '░']), "{header}");
 }

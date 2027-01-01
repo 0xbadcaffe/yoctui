@@ -71,7 +71,7 @@ pub(crate) fn render_disk_gauge(frame: &mut Frame, app: &App, area: Rect) {
         available,
         build_dir,
     ) {
-        render_dot_meter(
+        render_block_meter(
             frame,
             app,
             area,
