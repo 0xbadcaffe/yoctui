@@ -136,10 +136,17 @@ pub fn focus_action_for_app(app: &yoctui_model::App, key: Input) -> Option<Actio
     }
     if key == Input::Left
         && app.focus == FocusTarget::Workspace
+        && let Some(action) = previous_tab::action(app)
+    {
+        return Some(action);
+    }
+    if key == Input::Left
+        && app.focus == FocusTarget::Workspace
         && match app.screen {
             Screen::Settings | Screen::Dependencies | Screen::Hardware | Screen::BuildPerformance
             | Screen::DiffTool | Screen::Workbench => true,
             Screen::Layers => app.layer_browser.is_some(),
+            Screen::BuildEnvironment => crate::bitbake_setup_action(app, key).is_some(),
             Screen::Images => app.images_view == ImagesView::RootfsFilesystem && app.rootfs_browser().is_some(),
             Screen::Logs => app.log_workspace_view == LogWorkspaceView::BitBake && app.logs.horizontal_offset > 0,
             Screen::BuildHistory => app.saved_builds.view.is_some(),

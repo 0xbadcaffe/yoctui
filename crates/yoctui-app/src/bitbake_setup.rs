@@ -52,6 +52,8 @@ pub fn bitbake_setup_action(app: &App, key: Input) -> Option<Action> {
             return None;
         }
         match key {
+            Input::Left if app.bitbake_setup.management.visible => A::Catalogue,
+            Input::Left if app.bitbake_setup.catalogue => A::Environment,
             Input::Char('1') => A::Environment,
             Input::Char('2') => A::Catalogue,
             Input::Char('w') => A::New,

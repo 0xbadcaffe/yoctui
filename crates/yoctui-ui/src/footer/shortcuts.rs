@@ -72,9 +72,9 @@ pub(crate) fn footer_shortcuts(app: &App) -> String {
         }
         Screen::BuildPerformance => "b Balanced | d existing config | 1/2/3 threshold | Left/Right adjust | Up/Down PgUp/PgDn scroll | c sstate cache | s signatures | Tab focus | Esc navigator",
         Screen::Insights if app.overview_view == yoctui_model::OverviewView::BuildStats => {
-            "s Sort | p Older | n Newer | r Latest | ↑/↓ task | 1-9 view | Tab focus"
+            "←/→ view | s Sort | p Older | n Newer | r Latest | ↑/↓ task | 1-9 view | Tab focus"
         }
-        Screen::Insights => "1-9 view | [/] previous/next | Tab focus | Esc dashboard",
+        Screen::Insights => "1-9 view | ←/→ or [/] previous/next | Tab focus | Esc back",
         Screen::Tasks => {
             "↑/↓ select | f state | Alt+f field | / edit filter | d duration | c cancel | Tab focus"
         }

@@ -1,5 +1,7 @@
 //! Workspace input.
 
+mod previous_tab;
+
 include!("workspace_input/global_and_logs.rs");
 
 include!("workspace_input/metadata_and_images.rs");

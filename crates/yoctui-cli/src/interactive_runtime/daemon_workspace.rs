@@ -197,7 +197,8 @@ impl InteractiveRuntime {
             return Ok(true);
         }
         match input {
-            Input::Char('1') => {
+            Input::Left if !state.logs_visible => return Ok(false),
+            Input::Char('1') | Input::Left => {
                 state.logs_visible = false;
                 state.scroll = 0;
             }

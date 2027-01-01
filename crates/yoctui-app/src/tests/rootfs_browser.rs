@@ -29,6 +29,19 @@ fn rootfs_browser_routes_tree_preview_search_and_images_tabs() {
         "Rootfs: image".into(),
         "/build/rootfs".into(),
     ));
+    let tree = app.layer_browser.as_mut().unwrap();
+    tree.entries.push(LayerBrowserEntry {
+        path: tree.root.join("usr"),
+        is_dir: true,
+        ..Default::default()
+    });
+    tree.expanded.insert(tree.root.join("usr"));
+    assert_eq!(focus_action_for_app(&app, Input::Left), None);
+    app.layer_browser.as_mut().unwrap().expanded.clear();
+    assert_eq!(
+        focus_action_for_app(&app, Input::Left),
+        Some(Action::ShiftImagesView { delta: -1 })
+    );
     assert_eq!(
         rootfs_browser_action(&app, Input::Down),
         Some(Action::SelectLayerBrowserEntry { delta: 1 })
@@ -50,6 +63,7 @@ fn rootfs_browser_routes_tree_preview_search_and_images_tabs() {
         Some(Action::ShiftImagesView { delta: -2 })
     );
     app.layer_browser.as_mut().unwrap().preview_focused = true;
+    assert_eq!(focus_action_for_app(&app, Input::Left), None);
     assert_eq!(
         rootfs_browser_action(&app, Input::Down),
         Some(Action::ScrollLayerBrowserPreview { delta: 1 })
@@ -201,8 +215,14 @@ fn rootfs_chart_slice_opens_package_pie_and_left_unwinds_to_navigator() {
     update(&mut app, action);
     let action = focus_action_for_app(&app, Input::Left).unwrap();
     update(&mut app, action);
+    assert_eq!(app.images_view, ImagesView::Artifacts);
+    assert_eq!(app.focus, FocusTarget::Workspace);
+    let action = focus_action_for_app(&app, Input::Left).unwrap();
+    update(&mut app, action);
     assert_eq!(app.focus, FocusTarget::Navigator);
 
+    app.images_view = ImagesView::RootfsPackages;
+    app.focus = FocusTarget::Workspace;
     update(&mut app, Action::SelectRootfsGroup { delta: 1 });
     update(&mut app, Action::ZoomRootfsGroup);
     assert_eq!(

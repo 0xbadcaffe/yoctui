@@ -72,8 +72,13 @@ Esc returns to the report list, then to the Navigator.
 | Checkbox / editor save | Space / Ctrl+S |
 | Editor file/workspace search | Ctrl+F / Alt+f |
 
-Navigator Enter/Right opens and focuses a destination. Zoom preserves selection
-and scroll. Dialogs trap focus; writers retain child keys.
+Navigator Enter/Right opens and focuses a destination. In a tabbed workspace,
+Left selects the previous tab. Press Left on the first tab to return to the
+Navigator. In Images, Left first closes a package detail or moves up the file
+tree. Esc keeps its usual back or cancel action.
+
+Zoom preserves selection and scroll. Dialogs trap focus. Terminal writers
+forward keys to the running program.
 
 Global `/` searches build/config/log/pkgdata/deploy/rootfs file contents using
 case-insensitive Rust regex. Tab (or Shift+Tab) switches between File contents and File names;

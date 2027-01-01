@@ -206,6 +206,11 @@ pub fn saved_build_workspace_action(
         Input::Char('r') => A::Refresh,
         Input::Enter if browsing => A::Open,
         Input::Esc if browsing && app.saved_builds.view.is_some() => A::Close,
+        Input::Left
+            if browsing && app.saved_builds.view == Some(yoctui_model::SavedBuildView::Summary) =>
+        {
+            return Some(Action::Focus(FocusTarget::Navigator));
+        }
         Input::Left if browsing && app.saved_builds.view.is_some() => A::ShiftView(-1),
         Input::Right if browsing && app.saved_builds.view.is_some() => A::ShiftView(1),
         input if browsing => {
